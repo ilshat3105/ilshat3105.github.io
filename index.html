@@ -311,31 +311,6 @@
     padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;}
   .editor-overlay{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;background:var(--surface);z-index:40;display:none;flex-direction:column;}
   .editor-overlay.show{display:flex;}
-  /* Схема кузова + «Грузовые места» */
-  .cargo-scheme-btn{margin-left:auto;align-self:center;min-height:30px;padding:3px 12px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:none;}
-  .scheme-overlay{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;background:var(--bg);z-index:41;display:none;flex-direction:column;}
-  .scheme-overlay.show{display:flex;}
-  .sc-title{font-size:17px;font-weight:700;color:var(--ink);margin:0 0 0 4px;flex:1;}
-  .sc-pill{margin:0 8px 0 0;min-height:30px;padding:3px 14px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;}
-  .sc-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 24px;}
-  .sc-draw{flex:1;min-height:0;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;}
-  .sc-draw svg{display:block;touch-action:none;}
-  .sc-bar{flex-shrink:0;display:flex;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));}
-  .sc-bar button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
-  .sc-bar button.sc-arr{flex:.55;font-size:22px;padding:0;color:var(--accent);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
-  .scheme-overlay.mode-draw .sc-scroll,.scheme-overlay.mode-edit .sc-draw,.scheme-overlay.mode-edit .sc-bar{display:none;}
-  .sc-body-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:8px;}
-  .sc-body-row input{flex:1 1 0;width:0;min-width:0;text-align:center;padding:7px 4px;border-radius:9px;border:1px solid var(--card-line,#d8dce1);background:var(--surface);color:var(--ink);font-size:14px;font-family:inherit;}
-  .sc-empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;}
-  .sc-req{border-radius:12px;padding:8px 10px;margin-bottom:8px;}
-  .sc-req-h{display:flex;align-items:center;font-size:14px;font-weight:600;margin:0 0 2px;}
-  .sc-req-h span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .sc-qty{flex:0 0 auto;font-size:12px;font-weight:500;margin-left:8px;}
-  .sc-qty input{width:38px;height:26px;text-align:center;padding:0;margin-left:4px;border-radius:7px;border:1px solid rgba(0,0,0,.35);background:#fff;color:#222;font-size:13px;font-family:inherit;}
-  .sc-wt{font-size:13px;margin:0 0 3px;opacity:.85;}
-  .sc-line{font-size:13px;line-height:2.1;}
-  .sc-line input{width:42px;height:28px;box-sizing:border-box;text-align:center;padding:0;border-radius:6px;border:1px solid rgba(0,0,0,.35);background:#fff;color:#222;font-size:14px;font-family:inherit;vertical-align:middle;}
-  .sc-line.sc-pal{border-top:1px dashed rgba(0,0,0,.25);margin-top:4px;padding-top:2px;}
 
   .editor-top{display:flex;align-items:center;gap:4px;padding:10px 6px;border-bottom:1px solid transparent;flex-shrink:0;}
   .editor-top .icon-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:9px;
@@ -1392,7 +1367,6 @@
     <div class="cargo-toggle" id="cargoToggle" style="display:none;">
       <button type="button" class="cargo-btn active" data-cargo="active">Доставляется<span class="cargo-total" id="cargoTotal" style="display:none;"></span></button>
       <button type="button" class="cargo-btn" data-cargo="delivered">Доставлено</button>
-      <button type="button" class="cargo-scheme-btn" id="schemeBtn">Схема</button>
     </div>
     <div class="compose" id="composeBar">Новая заявка</div>
     <div class="summary-bar" id="summaryBar" style="display:none;"></div>
@@ -1452,7 +1426,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 21:53 (Схема: стрелки ▲▼ на 10 см, цифры с одним знаком)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-27 14:30 (Примечание: «ещё»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1565,12 +1539,6 @@
     </div>
   </div>
 
-  <div class="scheme-overlay mode-draw" id="schemeOverlay">
-    <div class="nav-bar"><button type="button" class="nav-back" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><span class="sc-title" id="scTitle">Схема кузова</span><button type="button" class="sc-pill" id="scModeBtn">Заявки</button></div>
-    <div class="sc-scroll" id="schemeScroll"><div id="scEdit"></div></div>
-    <div class="sc-draw" id="scDraw"></div>
-    <div class="sc-bar"><button type="button" id="scBtnReq">Заявки</button><button type="button" id="scBtnRot">↻ Повернуть</button><button type="button" class="sc-arr" id="scBtnUp" aria-label="К кабине на 10 см">▲</button><button type="button" class="sc-arr" id="scBtnDn" aria-label="Назад на 10 см">▼</button><button type="button" id="scBtnReset">Заново</button></div>
-  </div>
   <div class="editor-overlay" id="editorOverlay">
     <div class="nav-bar"><button type="button" class="nav-back" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button></div>
     <div class="editor-fields">
@@ -7600,402 +7568,6 @@ document.getElementById('cashCheck').addEventListener('change', (e) => {
   pushHistory();
 });
 
-
-// ============================================================================
-// «Схема» — расстановка в кузове (вид сверху) на весь экран.
-// Размер груза берётся из текста заявки: «4x1.5 м (ДxШ), Ø 1 м»; для «палеты — 6 шт.» без размера берётся евро-паллета 1,2×0,8 м.
-// Числа правятся на экране «Заявки» и записываются в текст заявки. Если размера нет — он хранится в заявке: places[0] = { l, w, d, q } (метры).
-// Положения фигур (после переноса пальцем) хранятся только на этом телефоне (vr_scheme_pos); расстановка по умолчанию считается на лету.
-// ============================================================================
-function plNum(v){ const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; }
-// 10 спокойных цветов: заливка, рамка, цвет цифр (тёмный оттенок того же цвета).
-const SCH_PAL = [
-  { f: '#FAE08A', s: '#C9A92A', t: '#433100' }, { f: '#B5D4F4', s: '#6A9FD6', t: '#042C53' }, { f: '#C0DD97', s: '#84AC4E', t: '#173404' },
-  { f: '#CECBF6', s: '#8F8AD8', t: '#26215C' }, { f: '#F5C4B3', s: '#D8896A', t: '#4A1B0C' }, { f: '#9FE1CB', s: '#4FAE90', t: '#04342C' },
-  { f: '#F4C0D1', s: '#D07C9B', t: '#4B1528' }, { f: '#D3D1C7', s: '#98968B', t: '#2C2C2A' }, { f: '#F2CFA0', s: '#CFA05E', t: '#4A2A05' },
-  { f: '#A8DDEB', s: '#5BB0C7', t: '#0B3B4A' }
-];
-function schemeBody(){
-  let b = { L: 8.40, W: 2.45, N: 1 };
-  try{ const j = JSON.parse(localStorage.getItem('vr_scheme_body') || 'null'); if(j && j.L > 0 && j.W > 0) b = { L: j.L, W: j.W, N: j.N > 0 ? j.N : 1 }; }catch(e){}
-  return b;
-}
-// Полочная укладка (расстановка по умолчанию): ряды поперёк кузова; перебираются порядок и ориентация, берётся лучший результат.
-function schemePack(items, W, L){
-  function run(order, policy){
-    const rest = order.slice(), placed = []; const out = [];
-    let y = 0;
-    while(rest.length){
-      const first = rest.findIndex(it => [[it.l, it.w], [it.w, it.l]].some(o => o[1] <= W && y + o[0] <= L));
-      if(first < 0){ rest.forEach(it => out.push(it)); break; }
-      const f = rest.splice(first, 1)[0];
-      const opts = [[f.l, f.w], [f.w, f.l]].filter(o => o[1] <= W && y + o[0] <= L);
-      opts.sort((a, b) => policy === 'short' ? a[0] - b[0] : b[0] - a[0]);
-      const d = opts[0][0]; let x = 0;
-      placed.push({ it: f, x: 0, y: y, a: opts[0][0], b: opts[0][1] }); x = opts[0][1];
-      for(let k = 0; k < rest.length; ){
-        const it = rest[k];
-        const fit = [[it.l, it.w], [it.w, it.l]].filter(o => o[0] <= d && x + o[1] <= W).sort((a, b) => b[0] - a[0])[0];
-        if(fit){ placed.push({ it: it, x: x, y: y, a: fit[0], b: fit[1] }); x += fit[1]; rest.splice(k, 1); } else k++;
-      }
-      y += d;
-    }
-    return { placed: placed, left: out, used: y };
-  }
-  const bySize = items.slice().sort((a, b) => Math.max(b.l, b.w) - Math.max(a.l, a.w) || (b.l * b.w) - (a.l * a.w));
-  let best = null;
-  [[items, 'long'], [items, 'short'], [bySize, 'long'], [bySize, 'short']].forEach(c => {
-    const r = run(c[0], c[1]);
-    if(!best || r.placed.length > best.placed.length || (r.placed.length === best.placed.length && r.used < best.used)) best = r;
-  });
-  return best;
-}
-function schemeAllNotes(){ return notes.filter(n => n && !n.archived && !n.trashed && n.delivered !== true); }
-function schemeFmt(v){ return (Math.round(v * 100) / 100).toFixed(2).replace('.', ','); }
-function schemeFmtM(v){ return String(Math.round(v * 100) / 100).replace('.', ','); }
-function schemeFmtT(v){ return String(Math.round(v * 10) / 10).replace('.', ','); }
-// Название: пункт загрузки и город, от которого указан километраж («• Уфа (180 км от Октябрьский …)»).
-function schemeTitleOf(n){
-  const lines = String(n.text || '').split(/\r?\n/);
-  const li = lines.find(l => /^\s*•\s*\S/.test(l));
-  if(li){
-    const t = li.replace(/^\s*•\s*/, '');
-    const city = (t.split(/\s*[(,]/)[0] || '').trim();
-    const m = t.match(/от\s+([А-ЯЁA-Z][\p{L}-]*(?:\s[А-ЯЁA-Z][\p{L}-]*)?)/u);
-    const near = m ? m[1].replace(/\s+г\.?$/, '') : '';
-    if(city) return city + (near ? ' · ' + near : '');
-  }
-  const t2 = String(n.title || lines[0] || '').trim().slice(0, 34);
-  return (n.number ? '№' + n.number + (t2 ? ' · ' : '') : '') + t2;
-}
-function schemeWeightLine(n){
-  try{ const c = cargoInfo(n.text); return c && c.measure ? c.measure : ''; }catch(e){ return ''; }
-}
-const SCH_NUM = '\\d+(?:[.,]\\d+)?';
-// Размер «A x B м» и «Ø D м» в одной строке текста; позиции чисел нужны, чтобы править их на месте.
-function schemeParse(text){
-  text = String(text || '');
-  const m = new RegExp('(' + SCH_NUM + ')(\\s*[xхXХ×]\\s*)(' + SCH_NUM + ')(?=\\s*м(?![\\p{L}]))', 'u').exec(text);
-  if(!m) return null;
-  const ls = text.lastIndexOf('\n', m.index) + 1; let le = text.indexOf('\n', m.index); if(le < 0) le = text.length;
-  const r = [{ k: 'l', s: m.index, e: m.index + m[1].length }, { k: 'w', s: m.index + m[1].length + m[2].length, e: m.index + m[1].length + m[2].length + m[3].length }];
-  const od = new RegExp('([Øø∅⌀]\\s*)(' + SCH_NUM + ')(?=\\s*м(?![\\p{L}]))', 'u').exec(text.slice(ls, le));
-  if(od) r.push({ k: 'd', s: ls + od.index + od[1].length, e: ls + od.index + od[1].length + od[2].length });
-  r.sort((a, b) => a.s - b.s);
-  const v = {}; r.forEach(x => { v[x.k] = plNum(text.slice(x.s, x.e)); });
-  return { ls: ls, le: le, ranges: r, l: v.l, w: v.w, d: v.d || 0 };
-}
-// Количество паллет: «палеты — 6 шт.», «поддонов 4 шт», «6 паллет».
-function schemePallets(text){
-  text = String(text || '');
-  let m = new RegExp('(пал+ет[\\p{L}]*|поддон[\\p{L}]*|евро[\\p{L}]*)([^\\n]{0,12}?)(\\d+)(?=\\s*шт)', 'iu').exec(text), s0, e0, q;
-  if(m){ s0 = m.index + m[1].length + m[2].length; e0 = s0 + m[3].length; q = parseInt(m[3], 10); }
-  else {
-    m = new RegExp('(\\d+)(?=\\s*(?:пал+ет|поддон|евро))', 'iu').exec(text);
-    if(!m) return null;
-    s0 = m.index; e0 = s0 + m[1].length; q = parseInt(m[1], 10);
-  }
-  if(!(q > 0) || q > 60) return null;
-  const ls = text.lastIndexOf('\n', s0) + 1; let le = text.indexOf('\n', s0); if(le < 0) le = text.length;
-  return { q: q, ls: ls, le: le, ranges: [{ k: 'q', s: s0, e: e0 }] };
-}
-function schemeP(n, create){ if(Array.isArray(n.places) && n.places[0]) return n.places[0]; if(!create) return null; n.places = [{}]; return n.places[0]; }
-function schemeInfoOf(n){
-  const ps = schemeParse(n.text), pq = schemePallets(n.text), p = schemeP(n) || {};
-  const qty = pq ? pq.q : (Math.floor(plNum(p.q)) || 1);
-  let shape = null, pal = false;
-  if(ps && ps.l && ps.w) shape = { l: ps.l, w: ps.d || ps.w };
-  else if(plNum(p.l) && (plNum(p.w) || plNum(p.d))) shape = { l: plNum(p.l), w: plNum(p.d) || plNum(p.w) };
-  else if(pq){ shape = { l: plNum(p.l) || 1.2, w: plNum(p.w) || 0.8 }; pal = true; }
-  return { ps: ps, pq: pq, qty: qty, shape: shape, pal: pal };
-}
-// Все числа, которые можно править в тексте заявки.
-function schemeTextRanges(text){
-  const ps = schemeParse(text), pq = schemePallets(text);
-  return (ps ? ps.ranges : []).concat(pq ? pq.ranges : []);
-}
-// ---- положения фигур (на этом телефоне) ----
-function schemeLoadPos(){ try{ return JSON.parse(localStorage.getItem('vr_scheme_pos') || '{}') || {}; }catch(e){ return {}; } }
-function schemeSavePos(P){ try{ localStorage.setItem('vr_scheme_pos', JSON.stringify(P)); }catch(e){} }
-let schemeSel = null, schemeLive = null, schemeGeo = null;
-// Фигуры: из заявок «Доставляется»; положения — сохранённые, остальные по умолчанию (плотная укладка после уже стоящих), не влезшие — рядом с кузовом.
-function schemePieces(){
-  const B = schemeBody(), Lc = Math.round(B.L * 100), Wc = Math.round(B.W * 100), P = schemeLoadPos();
-  const groups = [], pcs = [], noSize = [];
-  schemeAllNotes().forEach((n, gi) => {
-    const inf = schemeInfoOf(n), tons = cargoTonsOf(n.text), pal = SCH_PAL[gi % SCH_PAL.length];
-    const g = { n: n, title: schemeTitleOf(n), pal: pal, tons: tons, qty: inf.qty, sh: inf.shape };
-    groups.push(g);
-    if(!inf.shape){ noSize.push(g); return; }
-    for(let k = 0; k < inf.qty; k++) pcs.push({ key: n.id + ':' + k, g: g, l: Math.round(inf.shape.l * 100), w: Math.round(inf.shape.w * 100), t: tons / inf.qty });
-  });
-  const auto = [];
-  pcs.forEach(pc => {
-    const st = (schemeLive && schemeLive.key === pc.key) ? schemeLive : P[pc.key];
-    if(st && isFinite(st.x) && isFinite(st.y)){ pc.x = st.x; pc.y = st.y; pc.r = st.r ? 1 : 0; pc.a = pc.r ? pc.w : pc.l; pc.b = pc.r ? pc.l : pc.w; pc.stored = true; }
-    else auto.push(pc);
-  });
-  let y0 = 0;
-  pcs.forEach(pc => { if(pc.stored && schemeInBody(pc, Wc, Lc)) y0 = Math.max(y0, Math.min(Lc, pc.y + pc.a)); });
-  const r = schemePack(auto.map(pc => ({ l: pc.l, w: pc.w, pc: pc })), Wc, Math.max(0, Lc - y0));
-  r.placed.forEach(pl => { const pc = pl.it.pc; pc.x = pl.x; pc.y = pl.y + y0; pc.a = pl.a; pc.b = pl.b; pc.r = (pl.a === pc.l) ? 0 : 1; });
-  let px = Wc + 8, py = 0;
-  r.left.forEach(it => { const pc = it.pc; pc.a = pc.l; pc.b = pc.w; pc.r = 0; if(py + pc.a > Lc){ px += 100; py = 0; } pc.x = px; pc.y = py; py += pc.a + 8; });
-  return { B: B, Lc: Lc, Wc: Wc, groups: groups, pcs: pcs, noSize: noSize };
-}
-function schemeInBody(pc, Wc, Lc){ const cx = pc.x + pc.b / 2, cy = pc.y + pc.a / 2; return cx >= 0 && cx <= Wc && cy >= 0 && cy <= Lc; }
-// Вес нарастающим итогом от кабины: участок «перегружен», если вес от кабины до него больше нормы (т/м) × длина.
-function schemeLoadStrip(C, inb){
-  const step = 10, n = Math.ceil(C.Lc / step), bad = new Array(n).fill(false);
-  const pl = inb.filter(p => p.t > 0);
-  if(!pl.length) return null;
-  let lastBad = -1;
-  for(let i = 0; i < n; i++){
-    const y = Math.min(C.Lc, (i + 1) * step);
-    let cum = 0;
-    pl.forEach(p => { const ov = Math.max(0, Math.min(y, p.y + p.a) - Math.max(0, p.y)); cum += p.t * ov / p.a; });
-    if(cum > C.B.N * (y / 100) + 1e-9){ bad[i] = true; lastBad = i; }
-  }
-  let endBad = lastBad < 0 ? 0 : Math.min(C.Lc, (lastBad + 1) * step);
-  if(lastBad >= 0 && endBad < C.Lc){
-    // уточняем границу с точностью до 1 см: где нагрузка от кабины впервые становится в норме
-    const cumAt = y => pl.reduce((a, p) => a + p.t * Math.max(0, Math.min(y, p.y + p.a) - Math.max(0, p.y)) / p.a, 0);
-    let y = (lastBad) * step;
-    while(y < C.Lc && cumAt(y) > C.B.N * (y / 100) + 1e-9) y += 1;
-    endBad = Math.min(C.Lc, y);
-    for(let i = 0; i * step < endBad; i++) bad[i] = true;
-  }
-  return { bad: bad, step: step, endBad: endBad };
-}
-function schemeIsOpen(){ return document.getElementById('schemeOverlay').classList.contains('show'); }
-function schemeDraw(){
-  const box = document.getElementById('scDraw'); if(!box || !schemeIsOpen() || !document.getElementById('schemeOverlay').classList.contains('mode-draw')) return;
-  const Wpx = box.clientWidth, Hpx = box.clientHeight; if(!Wpx || !Hpx) return;
-  const C = schemePieces();
-  if(!C.pcs.length){
-    box.innerHTML = '<div class="sc-empty">Нет грузов с размером.<br>Откройте «Заявки» и впишите размер или число палет.</div>';
-    schemeGeo = null; return;
-  }
-  const leftPx = 50, topPx = 22, botPx = 6, rightMin = 118;
-  const s = Math.max(0.1, Math.min((Hpx - topPx - botPx) / C.Lc, (Wpx - leftPx - rightMin) / C.Wc));
-  const bx0 = leftPx, by0 = topPx, bw = C.Wc * s, bh = C.Lc * s;
-  schemeGeo = { s: s, bx0: bx0, by0: by0, Wc: C.Wc, Lc: C.Lc, Wpx: Wpx, Hpx: Hpx, left: box.getBoundingClientRect().left, top: box.getBoundingClientRect().top };
-  const inb = C.pcs.filter(pc => schemeInBody(pc, C.Wc, C.Lc));
-  const usedCm = inb.length ? Math.max(0, Math.min(C.Lc, Math.max.apply(null, inb.map(p => p.y + p.a)))) : 0;
-  const usedM = usedCm / 100, freeM = Math.max(0, C.B.L - usedM);
-  const tons = inb.reduce((a, p) => a + p.t, 0);
-  let svg = `<svg width="${Wpx}" height="${Hpx}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема кузова, вид сверху">`;
-  svg += `<text x="${bx0 + bw / 2}" y="14" text-anchor="middle" font-size="11" fill="var(--muted)">кабина</text>`;
-  svg += `<rect x="${bx0}" y="${by0}" width="${bw}" height="${bh}" rx="5" fill="var(--surface-alt)" stroke="var(--muted)" stroke-width="1.8"/>`;
-  for(let m = 1; m * 100 <= C.Lc; m++){
-    const yy = by0 + m * 100 * s;
-    svg += `<line x1="${bx0 - 7}" y1="${yy}" x2="${bx0}" y2="${yy}" stroke="var(--muted)" stroke-width="1"/><text x="${bx0 - 10}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${m}</text>`;
-  }
-  const strip = schemeLoadStrip(C, inb);
-  if(strip){
-    strip.bad.forEach((b, i) => { const y0 = by0 + i * strip.step * s, hh = Math.min(strip.step, C.Lc - i * strip.step) * s; svg += `<rect class="sc-strip ${b ? 'bad' : 'ok'}" x="${bx0 - 44}" y="${y0}" width="6" height="${hh + 0.5}" fill="${b ? '#E24B4A' : '#639922'}"/>`; });
-    if(strip.endBad > 0){
-      const ly = by0 + strip.endBad * s;
-      svg += `<line class="sc-limit" x1="${bx0 - 46}" y1="${ly}" x2="${bx0 + bw + 4}" y2="${ly}" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-      svg += `<text class="sc-hint-bad" x="${bx0 + bw / 2}" y="${ly + 16}" text-anchor="middle" font-size="12" fill="#E24B4A" stroke="var(--surface-alt)" stroke-width="3" paint-order="stroke">сдвинуть назад до линии</text>`;
-    }
-  }
-  const order = C.pcs.slice().sort((a, b) => (a.key === schemeSel ? 1 : 0) - (b.key === schemeSel ? 1 : 0));
-  order.forEach(pc => {
-    const x = bx0 + pc.x * s, y = by0 + pc.y * s, w = pc.b * s, h = pc.a * s, pal = pc.g.pal, sel = pc.key === schemeSel;
-    svg += `<g data-pk="${escapeHtml(pc.key)}"><rect x="${x + 0.75}" y="${y + 0.75}" width="${Math.max(1, w - 1.5)}" height="${Math.max(1, h - 1.5)}" rx="4" fill="${pal.f}" stroke="${sel ? '#0C447C' : pal.s}" stroke-width="${sel ? 3 : 1.5}"/>`;
-    const tx = `font-size="11" fill="${pal.t}" style="pointer-events:none"`;
-    if(w > 34 && h > 20) svg += `<text x="${x + w / 2}" y="${y + 13}" text-anchor="middle" ${tx}>${schemeFmtM(pc.b / 100)}</text>`;
-    if(w > 56 && h > 46) svg += `<text transform="translate(${x + 12} ${y + h / 2}) rotate(-90)" text-anchor="middle" ${tx}>${schemeFmtM(pc.a / 100)}</text>`;
-    if(pc.t > 0 && w > 36 && h > 26) svg += `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" ${tx}>${schemeFmtT(pc.t)} т</text>`;
-    svg += '</g>';
-  });
-  const rx = bx0 + bw + 8, tx2 = bx0 + bw + 16;
-  if(usedCm > 0){
-    svg += `<path d="M${rx} ${by0} L${rx + 6} ${by0} L${rx + 6} ${by0 + usedCm * s} L${rx} ${by0 + usedCm * s}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
-    const my = by0 + usedCm * s / 2;
-    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">занято</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtT(usedM)} м</text>`;
-  }
-  if(C.Lc - usedCm > 15){
-    svg += `<path d="M${rx} ${by0 + usedCm * s + 3} L${rx + 6} ${by0 + usedCm * s + 3} L${rx + 6} ${by0 + bh - 2} L${rx} ${by0 + bh - 2}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
-    const my = by0 + usedCm * s + (bh - usedCm * s) / 2;
-    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">свободно</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtT(freeM)} м</text>`;
-    const cy = by0 + usedCm * s + (bh - usedCm * s) * 0.3;
-    svg += `<text x="${bx0 + bw / 2}" y="${cy}" text-anchor="middle" font-size="14" fill="var(--muted)">мест ${inb.length} из ${C.pcs.length}</text>`;
-    if(tons > 0) svg += `<text x="${bx0 + bw / 2}" y="${cy + 22}" text-anchor="middle" font-size="14" fill="var(--muted)">вес всего ${schemeFmtT(tons)} т</text>`;
-    if(strip && strip.endBad === 0) svg += `<text class="sc-hint-ok" x="${bx0 + bw / 2}" y="${cy + 46}" text-anchor="middle" font-size="13" fill="#3B6D11">✓ нагрузка в норме</text>`;
-  }
-  if(C.noSize.length){
-    svg += `<text class="sc-nosize" x="${tx2}" y="${Hpx - 24}" font-size="11" fill="#E24B4A">без размера:</text><text x="${tx2}" y="${Hpx - 10}" font-size="11" fill="#E24B4A">${escapeHtml(C.noSize[0].title.slice(0, 14))}${C.noSize.length > 1 ? ' +' + (C.noSize.length - 1) : ''}</text>`;
-  }
-  svg += '</svg>';
-  box.innerHTML = svg;
-}
-// ---- перенос и поворот пальцем ----
-function schemeMaterialize(){
-  const C = schemePieces(), P = schemeLoadPos(), keep = {};
-  C.pcs.forEach(pc => { keep[pc.key] = P[pc.key] || { x: pc.x, y: pc.y, r: pc.r }; });
-  schemeSavePos(keep);
-  return C;
-}
-(function(){
-  const box = document.getElementById('scDraw'); let drag = null;
-  box.addEventListener('pointerdown', (e) => {
-    const g = e.target.closest ? e.target.closest('[data-pk]') : null;
-    if(!g){ if(schemeSel){ schemeSel = null; schemeDraw(); } return; }
-    e.preventDefault();
-    const key = g.getAttribute('data-pk'); schemeSel = key;
-    const C = schemeMaterialize(), pc = C.pcs.find(p => p.key === key), P = schemeLoadPos(), geo = schemeGeo;
-    if(!pc || !geo || !P[key]) { schemeDraw(); return; }
-    const r = box.getBoundingClientRect();
-    drag = { id: e.pointerId, key: key, ox: (e.clientX - r.left - geo.bx0) / geo.s - P[key].x, oy: (e.clientY - r.top - geo.by0) / geo.s - P[key].y, a: pc.a, b: pc.b, r: P[key].r ? 1 : 0 };
-    try{ box.setPointerCapture(e.pointerId); }catch(err){}
-    schemeDraw();
-  });
-  box.addEventListener('pointermove', (e) => {
-    if(!drag || e.pointerId !== drag.id || !schemeGeo) return;
-    const geo = schemeGeo, r = box.getBoundingClientRect();
-    let x = (e.clientX - r.left - geo.bx0) / geo.s - drag.ox, y = (e.clientY - r.top - geo.by0) / geo.s - drag.oy;
-    x = Math.max(-(geo.bx0 - 2) / geo.s, Math.min((geo.Wpx - geo.bx0) / geo.s - drag.b - 2, x));
-    y = Math.max(0, Math.min(geo.Lc - drag.a, y));
-    schemeLive = { key: drag.key, x: x, y: y, r: drag.r };
-    schemeDraw();
-  });
-  function end(e){
-    if(!drag || e.pointerId !== drag.id) return;
-    if(schemeLive){ const P = schemeLoadPos(); P[schemeLive.key] = { x: Math.round(schemeLive.x * 10) / 10, y: Math.round(schemeLive.y * 10) / 10, r: schemeLive.r }; schemeSavePos(P); }
-    schemeLive = null; drag = null;
-    try{ box.releasePointerCapture(e.pointerId); }catch(err){}
-    schemeDraw();
-  }
-  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
-})();
-document.getElementById('scBtnRot').addEventListener('click', () => {
-  if(!schemeSel) return;
-  const C = schemeMaterialize(), pc = C.pcs.find(p => p.key === schemeSel), P = schemeLoadPos(), st = P[schemeSel];
-  if(!pc || !st) return;
-  const a = pc.a, b = pc.b, cx = st.x + b / 2, cy = st.y + a / 2;
-  st.r = st.r ? 0 : 1; st.x = cx - a / 2; st.y = cy - b / 2;
-  schemeSavePos(P); schemeDraw();
-});
-// Стрелки ▲▼: выбранную фигуру — на 10 см (по сетке 10 см от задней кромки), при удержании — повторять
-function schemeNudge(dir){
-  const C0 = schemePieces();
-  if(!schemeSel && C0.pcs.length === 1) schemeSel = C0.pcs[0].key;
-  if(!schemeSel) return false;
-  const C = schemeMaterialize(), pc = C.pcs.find(p => p.key === schemeSel), P = schemeLoadPos(), st = P[schemeSel];
-  if(!pc || !st) return false;
-  const e = st.y + pc.a;
-  let ne = dir < 0 ? (Math.ceil(e / 10 - 1e-6) - 1) * 10 : (Math.floor(e / 10 + 1e-6) + 1) * 10;
-  let ny = Math.max(0, Math.min(C.Lc - pc.a, ne - pc.a));
-  if(Math.abs(ny - st.y) < 0.01) return false;
-  st.y = Math.round(ny * 10) / 10; schemeSavePos(P); schemeDraw();
-  return true;
-}
-(function(){
-  let t1 = null, t2 = null;
-  function stop(){ clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
-  [['scBtnUp', -1], ['scBtnDn', 1]].forEach(a => {
-    const b = document.getElementById(a[0]);
-    b.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); stop();
-      schemeNudge(a[1]);
-      t1 = setTimeout(() => { t2 = setInterval(() => { if(!schemeNudge(a[1])) stop(); }, 110); }, 400);
-    });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
-  });
-})();
-document.getElementById('scBtnReset').addEventListener('click', () => { try{ localStorage.removeItem('vr_scheme_pos'); }catch(e){} schemeSel = null; schemeLive = null; schemeDraw(); });
-// ---- экран «Заявки»: карточки ----
-function schemeRenderEdit(){
-  const box = document.getElementById('scEdit'); if(!box) return;
-  const B = schemeBody();
-  let h = `<div class="sc-body-row">Кузов, м:<input id="scL" inputmode="decimal" value="${schemeFmt(B.L)}" aria-label="Длина"> ×<input id="scW" inputmode="decimal" value="${schemeFmt(B.W)}" aria-label="Ширина"> · т/м<input id="scN" inputmode="decimal" value="${schemeFmtM(B.N)}" aria-label="Норма, тонн на метр"></div>`;
-  const all = schemeAllNotes();
-  if(!all.length) h += '<div class="sc-empty">Нет заявок «Доставляется».</div>';
-  const lineHtml = (t, ls, le, ranges) => {
-    let pos = ls, line = '';
-    ranges.forEach(r => { line += escapeHtml(t.slice(pos, r.s)) + `<input class="sc-n" data-k="${r.k}" inputmode="decimal" value="${escapeHtml(t.slice(r.s, r.e))}" aria-label="${r.k === 'l' ? 'Длина' : r.k === 'w' ? 'Ширина' : r.k === 'd' ? 'Диаметр' : 'Количество'}">`; pos = r.e; });
-    return line + escapeHtml(t.slice(pos, le));
-  };
-  all.forEach((n, gi) => {
-    const pal = SCH_PAL[gi % SCH_PAL.length], inf = schemeInfoOf(n), wl = schemeWeightLine(n), t = String(n.text || ''), p = schemeP(n) || {};
-    h += `<div class="sc-req" data-scn="${escapeHtml(String(n.id))}" style="background:${pal.f};border:1px solid ${pal.s};color:${pal.t}"><div class="sc-req-h"><span>${escapeHtml(schemeTitleOf(n) || 'Заявка')}</span><label class="sc-qty">шт<input class="sc-q" inputmode="numeric" value="${inf.qty}" aria-label="Количество мест"></label></div>`;
-    if(wl) h += `<div class="sc-wt">${escapeHtml(wl)}</div>`;
-    if(inf.ps && inf.ps.l && inf.ps.w){
-      h += `<div class="sc-line">${lineHtml(t, inf.ps.ls, inf.ps.le, inf.ps.ranges)}</div>`;
-    } else if(inf.pq){
-      h += `<div class="sc-line">${lineHtml(t, inf.pq.ls, inf.pq.le, inf.pq.ranges)}</div>`;
-      h += `<div class="sc-line sc-pal">Размер паллеты (евро), м: <input class="sc-pl" data-k="l" inputmode="decimal" placeholder="1.2" value="${escapeHtml(String(p.l || '1.2'))}"> x <input class="sc-pl" data-k="w" inputmode="decimal" placeholder="0.8" value="${escapeHtml(String(p.w || '0.8'))}"></div>`;
-    } else {
-      h += `<div class="sc-line">Размер не указан, м: <input class="sc-fb" data-k="l" inputmode="decimal" placeholder="длина" style="width:58px" value="${escapeHtml(String(p.l || ''))}"> x <input class="sc-fb" data-k="w" inputmode="decimal" placeholder="шир." style="width:52px" value="${escapeHtml(String(p.w || ''))}"> Ø <input class="sc-fb" data-k="d" inputmode="decimal" placeholder="—" value="${escapeHtml(String(p.d || ''))}"></div>`;
-    }
-    h += '</div>';
-  });
-  box.innerHTML = h;
-}
-// Сохранение правок в заявку (как у примечания: editedAt + saveState), с задержкой при вводе цифр.
-let schemeSaveTimer = 0, schemeDirtyIds = new Set();
-function schemeMarkDirty(n){ schemeDirtyIds.add(String(n.id)); clearTimeout(schemeSaveTimer); schemeSaveTimer = setTimeout(schemeFlushSave, 700); }
-function schemeFlushSave(){
-  clearTimeout(schemeSaveTimer); schemeSaveTimer = 0;
-  if(!schemeDirtyIds.size) return false;
-  const t = Date.now();
-  schemeDirtyIds.forEach(id => { const n = notes.find(x => String(x.id) === id); if(n) n.editedAt = t; });
-  schemeDirtyIds.clear();
-  saveState();
-  return true;
-}
-function schemeNoteOf(el){ const r = el.closest('[data-scn]'); return r ? notes.find(x => String(x.id) === r.getAttribute('data-scn')) : null; }
-(function(){
-  const sc = document.getElementById('schemeScroll');
-  sc.addEventListener('change', (e) => {
-    if(['scL', 'scW', 'scN'].includes(e.target.id)){
-      const L = plNum(document.getElementById('scL').value), W = plNum(document.getElementById('scW').value), N = plNum(document.getElementById('scN').value);
-      if(L && W){ try{ localStorage.setItem('vr_scheme_body', JSON.stringify({ L: L, W: W, N: N || 1 })); }catch(err){} }
-      schemeRenderEdit();
-    }
-  });
-  sc.addEventListener('input', (e) => {
-    const el = e.target, n = schemeNoteOf(el); if(!n) return;
-    const val = el.value.trim(), num = /^\d+(?:[.,]\d+)?$/.test(val) && plNum(val) > 0;
-    const editText = (k) => {
-      const r = schemeTextRanges(n.text).find(x => x.k === k); if(!r) return false;
-      const t = String(n.text);
-      if(t.slice(r.s, r.e) !== val){ n.text = t.slice(0, r.s) + val + t.slice(r.e); schemeMarkDirty(n); }
-      return true;
-    };
-    if(el.classList.contains('sc-n')){ if(num) editText(el.getAttribute('data-k')); }
-    else if(el.classList.contains('sc-q')){
-      const q = Math.floor(plNum(val)); if(!(q > 0)) return;
-      if(!editText('q')){ const p = schemeP(n, true); if(q === 1) delete p.q; else p.q = q; if(!Object.keys(p).length) delete n.places; schemeMarkDirty(n); }
-    }
-    else if(el.classList.contains('sc-fb') || el.classList.contains('sc-pl')){
-      const p = schemeP(n, true), k = el.getAttribute('data-k');
-      if(num) p[k] = val; else delete p[k];
-      if(!Object.keys(p).length) delete n.places;
-      schemeMarkDirty(n);
-    }
-  });
-})();
-function schemeSetMode(m){
-  const ov = document.getElementById('schemeOverlay');
-  ov.classList.toggle('mode-draw', m === 'draw'); ov.classList.toggle('mode-edit', m === 'edit');
-  document.getElementById('scTitle').textContent = m === 'draw' ? 'Схема кузова' : 'Заявки';
-  document.getElementById('scModeBtn').textContent = m === 'draw' ? 'Заявки' : 'Схема';
-  if(m === 'edit'){ schemeFlushSave(); schemeRenderEdit(); document.getElementById('schemeScroll').scrollTop = 0; }
-  else requestAnimationFrame(schemeDraw);
-}
-function schemeToggleMode(){ schemeSetMode(document.getElementById('schemeOverlay').classList.contains('mode-draw') ? 'edit' : 'draw'); }
-document.getElementById('scModeBtn').addEventListener('click', schemeToggleMode);
-document.getElementById('scBtnReq').addEventListener('click', schemeToggleMode);
-function schemeOpen(){ schemeSel = null; schemeLive = null; document.getElementById('schemeOverlay').classList.add('show'); schemeSetMode('draw'); }
-function schemeClose(){ schemeFlushSave(); document.getElementById('schemeOverlay').classList.remove('show'); renderContent(); }
-window.addEventListener('resize', () => { if(schemeIsOpen()) schemeDraw(); });
-document.getElementById('schemeBtn').addEventListener('click', schemeOpen);
-function schemeBtnUpdate(show){ const b = document.getElementById('schemeBtn'); if(b) b.style.display = show ? 'inline-block' : 'none'; }
-
 const ocrPendingPhotos = new Set(); // id фото, которые сейчас в процессе распознавания
 
 function renderEditorPhotos(){
@@ -11917,7 +11489,6 @@ function cargoApplyLayout(){
   diagSafe(pstripUpdate);
   document.getElementById('cargoToggle').style.display = main ? 'flex' : 'none';
   cargoTotalUpdate(main && !del);
-  schemeBtnUpdate(main && !del);
   document.querySelectorAll('#cargoToggle .cargo-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-cargo') === cargoTab));
   if(!inNotes) return;
   document.getElementById('content').style.display = del ? 'none' : 'block';
@@ -18035,7 +17606,6 @@ const NAV_LAYERS = [
   { n:'changePass',  open:() => navFlex('changePassOverlay'),  close:() => document.getElementById('cpCancelBtn').click() },
   { n:'pdf',         open:() => navShow('pdfViewer'),          close:() => document.getElementById('pdfClose').click() },
   { n:'lightbox',    open:() => navShow('lightbox'),           close:() => document.getElementById('lbClose').click() },
-  { n:'scheme',      open:() => navShow('schemeOverlay'),     close:() => schemeClose() },
   { n:'expSheet',    open:() => navShow('expSheetOverlay'),    close:() => expRequestClose() },
   { n:'svcMove',     open:() => navShow('svcMoveOverlay'),     close:() => closeSvcMovePicker() },
   { n:'svcSheet',    open:() => navShow('svcSheetOverlay'),    close:() => closeSvcSheet() },
