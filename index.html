@@ -609,6 +609,16 @@
   .note .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
   .note.lay2 .note-firm{font-size:14.5px;line-height:1.3;margin:0 0 6px;padding-right:0;}
   /* Фирма внизу карточки «Доставляется»: тонкая разделительная линия, отступы 12 px над ней и 13 px под ней, шрифт 13 px полужирностью 500 (по образцу) */
+  .firm-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--steel);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .firm-more svg{transition:transform .15s;}
+  .firm-more.open svg{transform:rotate(180deg);}
+  .firm-panel{margin-top:6px;border-top:1px solid var(--line);}
+  .firm-row{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .firm-row:last-child{border-bottom:0;padding-bottom:0;}
+  .firm-row-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-weight:400;}
+  .firm-row-main{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--ink);margin-top:2px;}
+  .firm-row-main b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .firm-row-main b:last-child{flex:0 0 auto;}
   .note .note-firm.firm-below{font-size:13px;font-weight:500;margin:12px 0 0;padding:13px 0 0;border-top:1px solid var(--line);padding-right:0;}
   .note.lay2 .note-side.has-att{align-self:stretch;}
   .note.lay2 .side-att{margin-top:auto;padding-top:6px;flex:none;}
@@ -1426,7 +1436,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-27 14:30 (Примечание: «ещё»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 22:59 (Фирма: метка с другими заявками)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4612,7 +4622,7 @@ function noteCardHtml(n, favInfo){
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
     <div class="note-row"><div class="note-main">${titleShown ? `<h4${titleOrder ? ' class="rt"' : ''}>${escapeHtml(titleShown)}</h4>` : ''}${body}</div>${(amountH || flagsH || oneThumbHtml) ? `<div class="note-side${oneThumbHtml ? ' has-att' : ''}">${amountH}${flagsH}${oneThumbHtml ? `<div class="side-att">${oneThumbHtml}</div>` : ''}</div>` : ''}</div>
     ${remarkRowHtml(n)}
-    ${firmShownHtml(n, 'note-firm firm-below', false)}
+    ${firmShownHtml(n, 'note-firm firm-below', false, true)}
   </div>`;
   }
   return `<div class="note ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
@@ -4815,15 +4825,39 @@ function firmShownName(text){
   }catch(e){ return ''; }
 }
 // Строка «Фирма: …» для карточки (фирма из строки «ФИРМА:» текста заявки). Нет фирмы — ничего не выводится.
-function firmShownHtml(n, cls, withCount){
+function firmShownHtml(n, cls, withCount, withOthers){
   try{
     const q = firmLineParts(n);
     if(!q) return '';
     const name = firmShownName(n.text) || q.name;
     const full = 'Фирма: ' + name + (withCount ? ' · ' + q.count : '');
+    const oth = withOthers ? firmOthersOf(n) : [];
+    const isOpen = oth.length > 0 && firmOpenSet.has(String(n.id));
+    const chip = oth.length ? '<span class="firm-more' + (isOpen ? ' open' : '') + '" data-firmtog="' + n.id + '" role="button" aria-expanded="' + isOpen + '" aria-label="Другие заявки этой фирмы: ' + oth.length + '"><span>' + oth.length + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>' : '';
     return '<div class="' + cls + '" title="' + escapeHtml(full) + '"><span class="firm-cnt">Фирма: </span><span class="firm-name">' + escapeHtml(name) + '</span>'
-      + (withCount ? '<span class="firm-cnt"> · ' + escapeHtml(q.count) + '</span>' : '') + '</div>';
+      + (withCount ? '<span class="firm-cnt"> · ' + escapeHtml(q.count) + '</span>' : '') + chip + '</div>'
+      + (isOpen ? firmPanelHtml(oth) : '');
   }catch(e){ return ''; }
+}
+// Другие заявки той же фирмы (по тем же ключам, что и счётчик рейсов): все, кроме корзины и самой заявки, новые сверху. Ничего не хранится.
+const firmOpenSet = new Set();   // какие карточки раскрыты — только в памяти, при перезапуске все свёрнуты
+function firmOthersOf(n){
+  try{
+    const st = firmStats();
+    const key = st.keyOf.get(String(n.id));
+    if(!key) return [];
+    return notes.filter(x => x && !x.trashed && String(x.id) !== String(n.id) && st.keyOf.get(String(x.id)) === key)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }catch(e){ return []; }
+}
+function firmPanelHtml(list){
+  return '<div class="firm-panel">' + list.map(x => {
+    let ttl = '';
+    try{ ttl = x.title ? (cargoOrderOk(x.text) ? cargoRouteClean(x.title) : x.title) : ''; }catch(e){ ttl = x.title || ''; }
+    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Доставляется');
+    return '<div class="firm-row" data-firmgo="' + x.id + '"><div class="firm-row-top"><span>' + (x.number ? '№' + escapeHtml(String(x.number)) : '') + (x.createdAt ? ' · ' + escapeHtml(formatNoteDate(x.createdAt)) : '') + '</span><span>' + st + '</span></div>'
+      + '<div class="firm-row-main"><b>' + escapeHtml(ttl || 'Заявка') + '</b>' + (x.amount ? '<b>' + escapeHtml(String(formatAmount(x.amount))) + '</b>' : '') + '</div></div>';
+  }).join('') + '</div>';
 }
 
 // Название фирмы под миниатюрами PDF на карточке «Доставляется» (один раз под блоком; нет фирмы — пусто).
@@ -5160,6 +5194,23 @@ document.getElementById('content').addEventListener('click', (e) => {
     renderContent();
     return;
   }
+  const firmTog = e.target.closest('[data-firmtog]');
+  if(firmTog){
+    e.stopPropagation();
+    if(swipedNoteId != null){ swipedNoteId = null; return; }
+    const fid = firmTog.getAttribute('data-firmtog');
+    if(firmOpenSet.has(fid)) firmOpenSet.delete(fid); else firmOpenSet.add(fid);
+    renderContent();
+    return;
+  }
+  const firmGo = e.target.closest('[data-firmgo]');
+  if(firmGo){
+    e.stopPropagation();
+    if(swipedNoteId != null){ swipedNoteId = null; return; }
+    const gn = notes.find(x => String(x.id) === firmGo.getAttribute('data-firmgo'));
+    if(gn) openEditor(gn);
+    return;
+  }
   const rmOk = e.target.closest('[data-remark-ok]');
   if(rmOk){ e.stopPropagation(); remarkCommit(rmOk.getAttribute('data-remark-ok')); return; }
   const rmMore = e.target.closest('[data-rmmore]');
@@ -5289,7 +5340,7 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]')) return;
+  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
