@@ -322,6 +322,7 @@
   .sc-draw svg{display:block;touch-action:none;}
   .sc-bar{flex-shrink:0;display:flex;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));}
   .sc-bar button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .sc-bar button.sc-arr{flex:.55;font-size:22px;padding:0;color:var(--accent);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
   .scheme-overlay.mode-draw .sc-scroll,.scheme-overlay.mode-edit .sc-draw,.scheme-overlay.mode-edit .sc-bar{display:none;}
   .sc-body-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:8px;}
   .sc-body-row input{flex:1 1 0;width:0;min-width:0;text-align:center;padding:7px 4px;border-radius:9px;border:1px solid var(--card-line,#d8dce1);background:var(--surface);color:var(--ink);font-size:14px;font-family:inherit;}
@@ -1451,7 +1452,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 21:22 (Схема на весь экран: перетаскивание, цвета, паллеты)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 21:53 (Схема: стрелки ▲▼ на 10 см, цифры с одним знаком)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1568,7 +1569,7 @@
     <div class="nav-bar"><button type="button" class="nav-back" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><span class="sc-title" id="scTitle">Схема кузова</span><button type="button" class="sc-pill" id="scModeBtn">Заявки</button></div>
     <div class="sc-scroll" id="schemeScroll"><div id="scEdit"></div></div>
     <div class="sc-draw" id="scDraw"></div>
-    <div class="sc-bar"><button type="button" id="scBtnReq">Заявки</button><button type="button" id="scBtnRot">↻ Повернуть</button><button type="button" id="scBtnReset">Заново</button></div>
+    <div class="sc-bar"><button type="button" id="scBtnReq">Заявки</button><button type="button" id="scBtnRot">↻ Повернуть</button><button type="button" class="sc-arr" id="scBtnUp" aria-label="К кабине на 10 см">▲</button><button type="button" class="sc-arr" id="scBtnDn" aria-label="Назад на 10 см">▼</button><button type="button" id="scBtnReset">Заново</button></div>
   </div>
   <div class="editor-overlay" id="editorOverlay">
     <div class="nav-bar"><button type="button" class="nav-back" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button></div>
@@ -7755,7 +7756,16 @@ function schemeLoadStrip(C, inb){
     pl.forEach(p => { const ov = Math.max(0, Math.min(y, p.y + p.a) - Math.max(0, p.y)); cum += p.t * ov / p.a; });
     if(cum > C.B.N * (y / 100) + 1e-9){ bad[i] = true; lastBad = i; }
   }
-  return { bad: bad, step: step, endBad: lastBad < 0 ? 0 : Math.min(C.Lc, (lastBad + 1) * step) };
+  let endBad = lastBad < 0 ? 0 : Math.min(C.Lc, (lastBad + 1) * step);
+  if(lastBad >= 0 && endBad < C.Lc){
+    // уточняем границу с точностью до 1 см: где нагрузка от кабины впервые становится в норме
+    const cumAt = y => pl.reduce((a, p) => a + p.t * Math.max(0, Math.min(y, p.y + p.a) - Math.max(0, p.y)) / p.a, 0);
+    let y = (lastBad) * step;
+    while(y < C.Lc && cumAt(y) > C.B.N * (y / 100) + 1e-9) y += 1;
+    endBad = Math.min(C.Lc, y);
+    for(let i = 0; i * step < endBad; i++) bad[i] = true;
+  }
+  return { bad: bad, step: step, endBad: endBad };
 }
 function schemeIsOpen(){ return document.getElementById('schemeOverlay').classList.contains('show'); }
 function schemeDraw(){
@@ -7804,12 +7814,12 @@ function schemeDraw(){
   if(usedCm > 0){
     svg += `<path d="M${rx} ${by0} L${rx + 6} ${by0} L${rx + 6} ${by0 + usedCm * s} L${rx} ${by0 + usedCm * s}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
     const my = by0 + usedCm * s / 2;
-    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">занято</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtM(usedM)} м</text>`;
+    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">занято</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtT(usedM)} м</text>`;
   }
   if(C.Lc - usedCm > 15){
     svg += `<path d="M${rx} ${by0 + usedCm * s + 3} L${rx + 6} ${by0 + usedCm * s + 3} L${rx + 6} ${by0 + bh - 2} L${rx} ${by0 + bh - 2}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
     const my = by0 + usedCm * s + (bh - usedCm * s) / 2;
-    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">свободно</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtM(freeM)} м</text>`;
+    svg += `<text x="${tx2}" y="${my - 2}" font-size="12" fill="var(--ink)">свободно</text><text x="${tx2}" y="${my + 15}" font-size="14" font-weight="600" fill="var(--ink)">${schemeFmtT(freeM)} м</text>`;
     const cy = by0 + usedCm * s + (bh - usedCm * s) * 0.3;
     svg += `<text x="${bx0 + bw / 2}" y="${cy}" text-anchor="middle" font-size="14" fill="var(--muted)">мест ${inb.length} из ${C.pcs.length}</text>`;
     if(tons > 0) svg += `<text x="${bx0 + bw / 2}" y="${cy + 22}" text-anchor="middle" font-size="14" fill="var(--muted)">вес всего ${schemeFmtT(tons)} т</text>`;
@@ -7868,6 +7878,34 @@ document.getElementById('scBtnRot').addEventListener('click', () => {
   st.r = st.r ? 0 : 1; st.x = cx - a / 2; st.y = cy - b / 2;
   schemeSavePos(P); schemeDraw();
 });
+// Стрелки ▲▼: выбранную фигуру — на 10 см (по сетке 10 см от задней кромки), при удержании — повторять
+function schemeNudge(dir){
+  const C0 = schemePieces();
+  if(!schemeSel && C0.pcs.length === 1) schemeSel = C0.pcs[0].key;
+  if(!schemeSel) return false;
+  const C = schemeMaterialize(), pc = C.pcs.find(p => p.key === schemeSel), P = schemeLoadPos(), st = P[schemeSel];
+  if(!pc || !st) return false;
+  const e = st.y + pc.a;
+  let ne = dir < 0 ? (Math.ceil(e / 10 - 1e-6) - 1) * 10 : (Math.floor(e / 10 + 1e-6) + 1) * 10;
+  let ny = Math.max(0, Math.min(C.Lc - pc.a, ne - pc.a));
+  if(Math.abs(ny - st.y) < 0.01) return false;
+  st.y = Math.round(ny * 10) / 10; schemeSavePos(P); schemeDraw();
+  return true;
+}
+(function(){
+  let t1 = null, t2 = null;
+  function stop(){ clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+  [['scBtnUp', -1], ['scBtnDn', 1]].forEach(a => {
+    const b = document.getElementById(a[0]);
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); stop();
+      schemeNudge(a[1]);
+      t1 = setTimeout(() => { t2 = setInterval(() => { if(!schemeNudge(a[1])) stop(); }, 110); }, 400);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+})();
 document.getElementById('scBtnReset').addEventListener('click', () => { try{ localStorage.removeItem('vr_scheme_pos'); }catch(e){} schemeSel = null; schemeLive = null; schemeDraw(); });
 // ---- экран «Заявки»: карточки ----
 function schemeRenderEdit(){
