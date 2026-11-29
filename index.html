@@ -612,6 +612,9 @@
   .firm-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--steel);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .firm-more svg{transition:transform .15s;}
   .firm-more.open svg{transform:rotate(180deg);}
+  .inc-card .inc-right .firm-more{margin:3px 0 0;}
+  .inc-card .firm-panel{flex:0 0 100%;order:4;min-width:0;}
+  .inc-card .inc-pay{font-size:11px;}
   .firm-panel{margin-top:6px;border-top:1px solid var(--line);}
   .firm-row{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .firm-row:last-child{border-bottom:0;padding-bottom:0;}
@@ -1436,7 +1439,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 23:14 (Вставка заявки: без лишнего скачка)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 23:37 (Доставлено: метка фирмы, колонка суммы)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4849,6 +4852,17 @@ function firmOthersOf(n){
     return notes.filter(x => x && !x.trashed && String(x.id) !== String(n.id) && st.keyOf.get(String(x.id)) === key)
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }catch(e){ return []; }
+}
+function firmChipHtml(n){
+  const oth = firmOthersOf(n);
+  if(!oth.length) return '';
+  const isOpen = firmOpenSet.has(String(n.id));
+  return '<span class="firm-more' + (isOpen ? ' open' : '') + '" data-firmtog="' + n.id + '" role="button" aria-expanded="' + isOpen + '" aria-label="Другие заявки этой фирмы: ' + oth.length + '"><span>' + oth.length + '</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>';
+}
+function firmPanelOpenHtml(n){
+  if(!firmOpenSet.has(String(n.id))) return '';
+  const oth = firmOthersOf(n);
+  return oth.length ? firmPanelHtml(oth) : '';
 }
 function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
@@ -11818,19 +11832,22 @@ function renderIncome(){
       : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const rmT = String(n.remark || '').trim();
     const rmOpen = rmT && remarkOpenIds.has(String(n.id));
+    const fpOpen = firmPanelOpenHtml(n);
     return `
-      <div class="inc-card${rmT ? ' has-rm' : ''}" data-incopen="${n.id}">
+      <div class="inc-card${(rmT || fpOpen) ? ' has-rm' : ''}" data-incopen="${n.id}">
         <div class="inc-main">
           <span class="inc-route">${escapeHtml(route)}</span>
           <span class="inc-meta">${n.number ? '№' + n.number + ' · ' : ''}${n.createdAt ? formatNoteDate(n.createdAt) : ''}</span>
-          ${firmShownHtml(n, 'inc-firm', true)}
+          ${firmShownHtml(n, 'inc-firm', false)}
         </div>
         <div class="inc-right">
           <span class="inc-amount">${amountLine}</span>
-          <span class="inc-status ${status}">${statusLabel}</span>
           ${payKind ? `<span class="inc-pay">${payKind}</span>` : ''}
+          <span class="inc-status ${status}">${statusLabel}</span>
+          ${firmChipHtml(n)}
         </div>
         ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
+        ${fpOpen}
       </div>`;
   }).join('');
 }
@@ -11841,6 +11858,7 @@ const incListEl = document.getElementById('incList');
 incListEl.addEventListener('touchstart', (e) => {
   const card = e.target.closest('.inc-card');
   if(!card || e.touches.length !== 1) return;
+  if(e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
   const id = card.getAttribute('data-incopen');
   const n = notes.find(x => x.id == id);
   if(!n || !n.delivered) return;
@@ -11885,6 +11903,21 @@ incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
 document.getElementById('incList').addEventListener('click', (e) => {
   if(Date.now() - incSwipedAt < 400) return; // клик сразу после свайпа не открывает заявку
+  const firmTog2 = e.target.closest('[data-firmtog]');
+  if(firmTog2){
+    e.stopPropagation();
+    const fid = firmTog2.getAttribute('data-firmtog');
+    if(firmOpenSet.has(fid)) firmOpenSet.delete(fid); else firmOpenSet.add(fid);
+    renderIncome();
+    return;
+  }
+  const firmGo2 = e.target.closest('[data-firmgo]');
+  if(firmGo2){
+    e.stopPropagation();
+    const gn2 = notes.find(x => String(x.id) === firmGo2.getAttribute('data-firmgo'));
+    if(gn2) openEditor(gn2);
+    return;
+  }
   const rmMore = e.target.closest('[data-rmmore]');
   if(rmMore){ e.stopPropagation(); remarkToggleMore(rmMore); return; }
   const card = e.target.closest('[data-incopen]');
