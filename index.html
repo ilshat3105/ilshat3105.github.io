@@ -559,9 +559,14 @@
   .pstrip-sum{color:#9aa6b8;overflow:hidden;text-overflow:ellipsis;margin-left:2px;}
   .pstrip-sum b{color:#dbe3ee;font-weight:700;}
   .pstrip-days{flex:0 0 auto;font-weight:500;}
+  .pstrip-fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 2px 9px;}
+  .pstrip-col{display:flex;flex-direction:column;gap:2px;min-width:0;padding-left:12px;border-left:1px solid rgba(255,255,255,.12);}
+  .pstrip-col:first-child{padding-left:0;border-left:0;}
+  .pstrip-lbl{font-size:11px;font-weight:500;color:#9aa6b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pstrip-val{font-size:16px;font-weight:700;color:#dbe3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pstrip-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden;}
   .pstrip-fill{height:100%;width:0;border-radius:3px;background:rgba(120,160,230,.55);}
-  @media (max-width:385px){ .pstrip-row{font-size:11.5px;} .pstrip-arr{padding:6px 7px;} }
+  @media (max-width:385px){ .pstrip-val{font-size:15px;} .pstrip-row{font-size:11.5px;} .pstrip-arr{padding:6px 7px;} }
   #monthStartBanner{display:none !important;} /* плашка «Начался новый месяц» скрыта по просьбе; код и данные топлива не тронуты */
   #incOwedBanner{display:none !important;} /* баннер «Вам должны» скрыт по просьбе; код расчёта сохранён */
   #incOverdueBtn.has-overdue.active{color:var(--ink);}
@@ -1361,8 +1366,13 @@
 
   <div class="pstrip" id="progStrip" style="display:none;">
     <div class="pstrip-row">
-      <span class="pstrip-l"><button type="button" class="pstrip-arr" id="pstripPrev" aria-label="Предыдущий месяц">‹</button><span class="pstrip-mon" id="pstripMon"></span><button type="button" class="pstrip-arr" id="pstripNext" aria-label="Следующий месяц">›</button><span class="pstrip-sum" id="pstripSum"></span></span>
+      <span class="pstrip-l"><button type="button" class="pstrip-arr" id="pstripPrev" aria-label="Предыдущий месяц">‹</button><span class="pstrip-mon" id="pstripMon"></span><button type="button" class="pstrip-arr" id="pstripNext" aria-label="Следующий месяц">›</button></span>
       <span class="pstrip-days" id="pstripDays"></span>
+    </div>
+    <div class="pstrip-fig">
+      <div class="pstrip-col"><span class="pstrip-lbl" id="pstripIncL">Доходы</span><b class="pstrip-val" id="pstripInc"></b></div>
+      <div class="pstrip-col"><span class="pstrip-lbl">Расходы</span><b class="pstrip-val" id="pstripExp"></b></div>
+      <div class="pstrip-col"><span class="pstrip-lbl">Остаток</span><b class="pstrip-val" id="pstripRes"></b></div>
     </div>
     <div class="pstrip-bar"><div class="pstrip-fill" id="pstripFill"></div></div>
   </div>
@@ -1440,7 +1450,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-01 00:36 (Доставлено: заявки фирмы карточками)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-01 01:24 (Шапка: доходы, расходы, остаток)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -11538,7 +11548,13 @@ function pstripUpdate(){
   const res = { list, key, total: list.reduce((a, n) => a + (n.amount || 0), 0) };
   const y = Number(key.split('-')[0]);
   document.getElementById('pstripMon').textContent = monthNameOf(key) + (y !== now.getFullYear() ? ' ' + y : '');
-  document.getElementById('pstripSum').innerHTML = '· <b>' + incZayavok(res.list.length) + ' · ' + formatAmount(res.total) + '</b>';
+  // Доходы — как раньше в этой полосе (заявки месяца); Расходы — расходы того же месяца со вкладки «Расходы»; Остаток — разница
+  let expSum = 0;
+  try{ expSum = computeExpenseMonth(pstripOffset).total || 0; }catch(e){ expSum = 0; }
+  document.getElementById('pstripIncL').textContent = 'Доходы · ' + incZayavok(res.list.length);
+  document.getElementById('pstripInc').textContent = formatAmount(res.total);
+  document.getElementById('pstripExp').textContent = formatAmount(expSum);
+  document.getElementById('pstripRes').textContent = formatAmount(res.total - expSum);
   const [ky, km] = key.split('-').map(Number);
   const dim = new Date(ky, km, 0).getDate();
   const cur = key === curKey;
