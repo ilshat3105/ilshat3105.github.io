@@ -613,7 +613,8 @@
   .firm-more svg{transition:transform .15s;}
   .firm-more.open svg{transform:rotate(180deg);}
   .inc-card .inc-right .firm-more{margin:3px 0 0;}
-  .inc-card .firm-panel{flex:0 0 100%;order:4;min-width:0;}
+  .inc-card.firm-rel{margin-left:20px;background:#e9edf3;border-color:#d2d8e2;}
+  .phone[data-theme="dark"] .inc-card.firm-rel{background:var(--concrete);border-color:var(--card-line);}
   .inc-card .inc-pay{font-size:11px;}
   .firm-panel{margin-top:6px;border-top:1px solid var(--line);}
   .firm-row{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -1439,7 +1440,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-11-29 23:37 (Доставлено: метка фирмы, колонка суммы)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-01 00:36 (Доставлено: заявки фирмы карточками)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4862,7 +4863,35 @@ function firmChipHtml(n){
 function firmPanelOpenHtml(n){
   if(!firmOpenSet.has(String(n.id))) return '';
   const oth = firmOthersOf(n);
-  return oth.length ? firmPanelHtml(oth) : '';
+  return oth.length ? firmRelCardsHtml(oth) : '';
+}
+// «Доставлено»: другие заявки той же фирмы — обычные карточки этой вкладки (маршрут, номер, сумма, статус, комментарий), без строки фирмы, с отступом слева и серым фоном.
+function firmRelCardsHtml(list){
+  return list.map(n => {
+    const status = getPaymentStatus(n);
+    const payLabel = status === 'full' ? 'Оплачено' : status === 'partial' ? 'Частично оплачено' : 'Не оплачено';
+    const statusLabel = n.delivered ? 'Доставлено · ' + payLabel : (n.archived ? 'В архиве' : 'Доставляется');
+    const route = n.title || (n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия';
+    const amountLine = !n.amount ? '<span style="font-size:12.5px;font-weight:600;color:var(--muted);">Сумма не указана</span>'
+      : status === 'partial' ? `${formatAmount(n.paidAmount || 0)} из ${formatAmount(n.amount)}` : formatAmount(n.amount);
+    const payKind = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ')
+      : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
+    const rmT = String(n.remark || '').trim();
+    const rmOpen = rmT && remarkOpenIds.has(String(n.id));
+    return `
+      <div class="inc-card firm-rel${rmT ? ' has-rm' : ''}" data-firmgo="${n.id}">
+        <div class="inc-main">
+          <span class="inc-route">${escapeHtml(route)}</span>
+          <span class="inc-meta">${n.number ? '№' + n.number + ' · ' : ''}${n.createdAt ? formatNoteDate(n.createdAt) : ''}</span>
+        </div>
+        <div class="inc-right">
+          <span class="inc-amount">${amountLine}</span>
+          ${payKind ? `<span class="inc-pay">${payKind}</span>` : ''}
+          <span class="inc-status ${n.delivered ? status : 'none'}">${statusLabel}</span>
+        </div>
+        ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
+      </div>`;
+  }).join('');
 }
 function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
@@ -11834,7 +11863,7 @@ function renderIncome(){
     const rmOpen = rmT && remarkOpenIds.has(String(n.id));
     const fpOpen = firmPanelOpenHtml(n);
     return `
-      <div class="inc-card${(rmT || fpOpen) ? ' has-rm' : ''}" data-incopen="${n.id}">
+      <div class="inc-card${rmT ? ' has-rm' : ''}" data-incopen="${n.id}">
         <div class="inc-main">
           <span class="inc-route">${escapeHtml(route)}</span>
           <span class="inc-meta">${n.number ? '№' + n.number + ' · ' : ''}${n.createdAt ? formatNoteDate(n.createdAt) : ''}</span>
@@ -11847,8 +11876,7 @@ function renderIncome(){
           ${firmChipHtml(n)}
         </div>
         ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
-        ${fpOpen}
-      </div>`;
+      </div>${fpOpen}`;
   }).join('');
 }
 // Свайп вправо по ДОСТАВЛЕННОМУ грузу в «Доставлено» → «↩ Вернуть в «Доставляется»» (тот же жест и слой, что на главной).
@@ -11911,6 +11939,8 @@ document.getElementById('incList').addEventListener('click', (e) => {
     renderIncome();
     return;
   }
+  const rmMore0 = e.target.closest('[data-rmmore]');
+  if(rmMore0){ e.stopPropagation(); remarkToggleMore(rmMore0); return; }
   const firmGo2 = e.target.closest('[data-firmgo]');
   if(firmGo2){
     e.stopPropagation();
