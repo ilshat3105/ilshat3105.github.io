@@ -1461,7 +1461,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 19:33 (Очередь заявок: перенос и номер очереди)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 19:43 (Очередь заявок: автопрокрутка при переносе)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5441,12 +5441,16 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
       cardGesture.origPos = sibEls.filter(el => el.getBoundingClientRect().top < cr.top).length;
       cardGesture.shift = cr.height + 12;
       cardGesture.sibEls = sibEls;
+      cardGesture.sc = qScrollerOf(card);
+      cardGesture.sc0 = cardGesture.sc.scrollTop;
+      cardGesture.curY = cardGesture.startY;
       cardGesture.siblings = sibEls.map(el => ({
         id: el.getAttribute('data-open'),
-        mid: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2
+        mid: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 + cardGesture.sc0
       }));
       cardGesture.hoverIndex = null;
       sibEls.forEach(el => el.classList.add('q-shift'));
+      cardGesture.raf = requestAnimationFrame(qAutoScroll);
       card.classList.add('drag-q');
       card.style.transition = 'none';
       if(navigator.vibrate) navigator.vibrate(12);
@@ -5488,6 +5492,12 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
     swpUpdate(cardGesture, dx);
     return;
   }
+  if(cardGesture.mode === 'drag' && cardGesture.q){
+    e.preventDefault();
+    cardGesture.curY = t.clientY;
+    qDragUpdate();
+    return;
+  }
   if(cardGesture.mode === 'drag'){
     e.preventDefault();
     const y = t.clientY;
@@ -5497,15 +5507,6 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
       if(y < cardGesture.siblings[i].mid){ idx = i; break; }
     }
     cardGesture.hoverIndex = idx;
-    if(cardGesture.q){
-      const op = cardGesture.origPos, sh = cardGesture.shift;
-      cardGesture.sibEls.forEach((el, i) => {
-        let dy = 0;
-        if(idx > op && i >= op && i < idx) dy = -sh;
-        else if(idx < op && i >= idx && i < op) dy = sh;
-        el.style.transform = dy ? `translateY(${dy}px)` : '';
-      });
-    }
   }
 }, { passive: false });
 // Длинный свайп влево: «Доставлено и оплачено». Без окон: платёж на остаток долга с датой «сегодня».
@@ -5752,6 +5753,51 @@ function saveStatusNotify(kind, id, opts){
   }, 700);
   saveStatusWatch = w;
 }
+// Перенос в очереди: положение карточки и соседей с учётом прокрутки списка; у края экрана список сам едет вверх/вниз.
+function qScrollerOf(el){
+  let p = el.parentElement;
+  while(p && p !== document.body && p !== document.documentElement){
+    const cs = getComputedStyle(p);
+    if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 2) return p;
+    p = p.parentElement;
+  }
+  return document.scrollingElement || document.documentElement;
+}
+function qDragUpdate(){
+  const g = cardGesture;
+  if(!g || !g.q || g.mode !== 'drag') return;
+  const delta = g.sc.scrollTop - g.sc0;
+  g.card.style.transform = `translateY(${g.curY - g.startY + delta}px) scale(1.02)`;
+  const fy = g.curY + g.sc.scrollTop;
+  let idx = g.siblings.length;
+  for(let i = 0; i < g.siblings.length; i++){
+    if(fy < g.siblings[i].mid){ idx = i; break; }
+  }
+  g.hoverIndex = idx;
+  const op = g.origPos, sh = g.shift;
+  g.sibEls.forEach((el, i) => {
+    let dy = 0;
+    if(idx > op && i >= op && i < idx) dy = -sh;
+    else if(idx < op && i >= idx && i < op) dy = sh;
+    el.style.transform = dy ? `translateY(${dy}px)` : '';
+  });
+}
+function qAutoScroll(){
+  const g = cardGesture;
+  if(!g || !g.q || g.mode !== 'drag') return;
+  const isWin = (g.sc === document.scrollingElement || g.sc === document.documentElement);
+  const r = isWin ? { top: 0, bottom: window.innerHeight } : g.sc.getBoundingClientRect();
+  const top = Math.max(r.top, 0) + 90, bottom = Math.min(r.bottom, window.innerHeight) - 90;
+  let v = 0;
+  if(g.curY < top) v = -Math.min(14, (top - g.curY) / 6 + 2);
+  else if(g.curY > bottom) v = Math.min(14, (g.curY - bottom) / 6 + 2);
+  if(v){
+    const before = g.sc.scrollTop;
+    g.sc.scrollTop = before + v;
+    if(g.sc.scrollTop !== before) qDragUpdate();
+  }
+  g.raf = requestAnimationFrame(qAutoScroll);
+}
 function finishCardGesture(e){
   clearTimeout(longPressTimer);
   if(!cardGesture) return;
@@ -5808,6 +5854,7 @@ function finishCardGesture(e){
     swipedNoteId = id; // клик сразу после долгого нажатия не должен открывать редактор
     setTimeout(() => { if(swipedNoteId === id) swipedNoteId = null; }, 400);
     if(g.q){
+      if(g.raf) cancelAnimationFrame(g.raf);
       (g.sibEls || []).forEach(el => { el.classList.remove('q-shift'); el.style.transform = ''; });
       if(hoverIndex == null || !siblings || !siblings.length) return;
       const grid = card.parentElement;
