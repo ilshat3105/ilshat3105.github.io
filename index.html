@@ -609,6 +609,13 @@
   .note .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
   .note.lay2 .note-firm{font-size:14.5px;line-height:1.3;margin:0 0 6px;padding-right:0;}
   /* Фирма внизу карточки «Доставляется»: тонкая разделительная линия, отступы 12 px над ней и 13 px под ней, шрифт 13 px полужирностью 500 (по образцу) */
+  .section-label.stage-hdr{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;}
+  .stage-chip{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .stage-chip svg{flex:0 0 auto;}
+  .stage-menu{position:fixed;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.22);overflow:hidden;}
+  .stage-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:0 18px;height:52px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;}
+  .stage-row:last-child{border-bottom:0;}
+  .stage-row.cur{font-weight:700;}
   .firm-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--steel);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .firm-more svg{transition:transform .15s;}
   .firm-more.open svg{transform:rotate(180deg);}
@@ -1451,7 +1458,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-01 22:16 (Автосервис: подсказки — «уже в этом ТО» и «из другого ТО»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 18:03 (Статус заявки: Создан, Доставляется, Доставлено)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4626,6 +4633,7 @@ function noteCardHtml(n, favInfo){
       : (n.amount && incCategoryOf(n) === 'nds' ? '<div class="flag-tags"><span class="flag-tag">с НДС</span></div>' : '');
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
+    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     return `<div class="note lay2 ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
@@ -4635,7 +4643,7 @@ function noteCardHtml(n, favInfo){
     ${numberBlockHtml}
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
-    <div class="note-row"><div class="note-main">${titleShown ? `<h4${titleOrder ? ' class="rt"' : ''}>${escapeHtml(titleShown)}</h4>` : ''}${body}</div>${(amountH || flagsH || oneThumbHtml) ? `<div class="note-side${oneThumbHtml ? ' has-att' : ''}">${amountH}${flagsH}${oneThumbHtml ? `<div class="side-att">${oneThumbHtml}</div>` : ''}</div>` : ''}</div>
+    <div class="note-row"><div class="note-main">${titleShown ? `<h4${titleOrder ? ' class="rt"' : ''}>${escapeHtml(titleShown)}</h4>` : ''}${body}</div>${`<div class="note-side${oneThumbHtml ? ' has-att' : ''}">${amountH}${flagsH}${stageChip}${oneThumbHtml ? `<div class="side-att">${oneThumbHtml}</div>` : ''}</div>`}</div>
     ${remarkRowHtml(n)}
     ${firmShownHtml(n, 'note-firm firm-below', false, true)}
   </div>`;
@@ -5225,8 +5233,13 @@ function buildGrids(list){
     html += `<div class="section-label">Закреплённые</div><div class="grid">${pinned.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
   }
   if(others.length){
-    if(favs.length || pinned.length || overdueList.length) html += `<div class="section-label">Остальные</div>`;
-    html += `<div class="grid">${others.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
+    // два блока: «Доставляется» (в кузове) выше, «Создан» ниже; в заголовке — вес по всем заявкам этого статуса
+    const going = others.filter(n => noteStageOf(n) === 'going'), created = others.filter(n => noteStageOf(n) === 'created');
+    [['going', 'Доставляется', going], ['created', 'Создан', created]].forEach(([k, t, arr]) => {
+      if(!arr.length) return;
+      const w = stageTons(k);
+      html += `<div class="section-label stage-hdr">${t}${w ? ' · ' + w : ''}</div><div class="grid">${arr.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
+    });
   }
   return html;
 }
@@ -5246,6 +5259,13 @@ document.getElementById('content').addEventListener('click', (e) => {
     n.editedAt = Date.now();
     saveState();
     renderContent();
+    return;
+  }
+  const stageChipEl = e.target.closest('[data-stagechip]');
+  if(stageChipEl){
+    e.stopPropagation();
+    if(swipedNoteId != null){ swipedNoteId = null; return; }
+    stageMenuOpen(stageChipEl.getAttribute('data-stagechip'), stageChipEl);
     return;
   }
   const firmTog = e.target.closest('[data-firmtog]');
@@ -5394,7 +5414,7 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
+  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]')) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
@@ -5903,7 +5923,7 @@ const palette = document.getElementById('palette');
 
 document.getElementById('composeBar').addEventListener('click', () => {
   isNewNote = true;
-  editingNote = { id:null, title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
+  editingNote = { id:null, stage:'created', title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
   openEditor(editingNote, true);
 });
 
@@ -11575,6 +11595,56 @@ function cargoTonsOf(text){
     return /^кг$/i.test(m[2]) ? v / 1000 : v;
   }catch(e){ return 0; }
 }
+// ---- Статус заявки: Создан → Доставляется → Доставлено ----
+// Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
+const STAGES = [{ k: 'created', t: 'Создан' }, { k: 'going', t: 'Доставляется' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
+function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
+function stageTons(st){
+  let sum = 0;
+  for(const n of notes){ if(n && !n.archived && !n.trashed && !n.delivered && noteStageOf(n) === st) sum += cargoTonsOf(n.text); }
+  const r = Math.round(sum * 10) / 10;
+  return r > 0 ? String(r).replace('.', ',') + ' т' : '';
+}
+function stageSet(id, st){
+  const n = notes.find(x => String(x.id) === String(id));
+  if(!n || noteStageOf(n) === st) return;
+  if(st === 'delivered'){ n.delivered = true; n.deliveredAt = Date.now(); n.stage = 'going'; }
+  else { n.stage = st; if(n.delivered){ n.delivered = false; n.deliveredAt = null; } }
+  n.editedAt = Date.now();
+  saveState();
+  renderContent();
+  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Доставлено»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+}
+let stageMenuEl = null;
+function stageMenuClose(){ if(stageMenuEl){ stageMenuEl.remove(); stageMenuEl = null; } }
+function stageMenuOpen(id, anchor){
+  stageMenuClose();
+  const n = notes.find(x => String(x.id) === String(id));
+  if(!n) return;
+  const cur = noteStageOf(n);
+  const el = document.createElement('div');
+  el.id = 'stageMenu'; el.className = 'stage-menu';
+  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  (document.getElementById('toast').parentNode || document.body).appendChild(el);
+  const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-stageset]');
+    if(!b) return;
+    ev.stopPropagation();
+    stageMenuClose();
+    const k = b.getAttribute('data-stageset');
+    if(k === 'paid'){ const nn = notes.find(x => String(x.id) === String(id)); if(nn && !nn.delivered) confirmSwipeDeliverAndPay(nn); return; }   // как длинный свайп: с окном подтверждения и отменой
+    stageSet(id, k);
+  });
+  stageMenuEl = el;
+}
+document.addEventListener('click', (e) => { if(stageMenuEl && !e.target.closest('#stageMenu') && !e.target.closest('[data-stagechip]')) stageMenuClose(); }, true);
+document.getElementById('main').addEventListener('scroll', stageMenuClose, { passive: true });
 function cargoTotalUpdate(show){
   const el = document.getElementById('cargoTotal');
   if(!el) return;
@@ -11582,10 +11652,7 @@ function cargoTotalUpdate(show){
   if(show){
     for(const n of notes){ if(!n.archived && !n.trashed && n.delivered !== true) sum += cargoTonsOf(n.text); }
   }
-  const r = Math.round(sum * 10) / 10;
-  if(!show || !(r > 0)){ el.style.display = 'none'; return; }
-  el.textContent = ' · ' + String(r).replace('.', ',') + ' т';
-  el.style.display = '';
+  el.style.display = 'none';   // вес теперь показан в заголовках групп «Доставляется» / «Создан» (см. buildGrids)
 }
 function cargoApplyLayout(){
   const inNotes = currentSection === 'notes';
