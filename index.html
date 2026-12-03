@@ -100,6 +100,9 @@
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
   .note.drag-active{filter:brightness(.82);box-shadow:0 14px 30px rgba(0,0,0,.32) !important;
     z-index:30;transition:none !important;}
+  .note.drag-q{box-shadow:0 0 0 3px #2563eb,0 14px 30px rgba(0,0,0,.32) !important;z-index:30;transition:none !important;}
+  .note.q-shift{transition:transform .15s ease !important;}
+  .note .q-num{display:inline-block;font-size:15px;font-weight:700;line-height:1;color:var(--ink);margin-right:19px;vertical-align:baseline;}
   .note h4{margin:0 0 6px;font-size:27.5px;font-weight:700;color:var(--ink);padding-right:24px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex-shrink:0;}
   .note p{margin:0;font-size:14.5px;color:var(--ink);white-space:pre-wrap;line-height:1.5;
@@ -1458,7 +1461,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 18:03 (Статус заявки: Создан, Доставляется, Доставлено)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 19:33 (Очередь заявок: перенос и номер очереди)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4574,7 +4577,7 @@ function remarkCommit(id){
   renderContent();
 }
 
-function noteCardHtml(n, favInfo){
+function noteCardHtml(n, favInfo, qn){
   const isFav = !!n.favorite && !n.trashed; // в корзине избранное не показываем
   const photos = n.photos || [];
   const pdfs = (n.pdfFiles || []).filter(Boolean);
@@ -4617,7 +4620,7 @@ function noteCardHtml(n, favInfo){
         <span class="fav-num">${favNum || ''}</span>
         ${n.number ? `<span>№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}</span>` : ''}
       </div>`
-    : (n.number ? `<div class="note-num">№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}</div>` : '');
+    : ((n.number || qn) ? `<div class="note-num">${qn ? `<span class="q-num">${qn}</span>` : ''}${n.number ? `№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}` : ''}</div>` : '');
   const firmHtml = firmLineHtml(n, 'note-firm');
   // «Доставляется»: на карточке только одна миниатюра (первое фото, а если фото нет — первый PDF); остальные открываются внутри заявки
   let oneThumbHtml = '';
@@ -5210,6 +5213,12 @@ document.getElementById('goalSaveBtn').addEventListener('click', () => {
   showToast(monthlyGoal ? 'Цель сохранена' : 'Цель убрана');
 });
 
+// Очередь выгрузки внутри группы («Доставляется» / «Создан»): у кого есть queuePos — по нему; заявки без queuePos (новые) — сверху в прежнем порядке.
+function queueSort(arr){
+  const withQ = arr.filter(n => typeof n.queuePos === 'number').sort((a,b) => a.queuePos - b.queuePos);
+  const noQ = arr.filter(n => typeof n.queuePos !== 'number');
+  return noQ.concat(withQ);
+}
 function buildGrids(list){
   const overdueList = view === 'notes' ? list.filter(n => isOverdue(n)) : [];
   const rest = view === 'notes' ? list.filter(n => !isOverdue(n)) : list;
@@ -5235,10 +5244,11 @@ function buildGrids(list){
   if(others.length){
     // два блока: «Доставляется» (в кузове) выше, «Создан» ниже; в заголовке — вес по всем заявкам этого статуса
     const going = others.filter(n => noteStageOf(n) === 'going'), created = others.filter(n => noteStageOf(n) === 'created');
-    [['going', 'Доставляется', going], ['created', 'Создан', created]].forEach(([k, t, arr]) => {
-      if(!arr.length) return;
+    [['going', 'Доставляется', going], ['created', 'Создан', created]].forEach(([k, t, arr0]) => {
+      if(!arr0.length) return;
+      const arr = queueSort(arr0); // очередь выгрузки: порядок, заданный переносом; новые заявки — сверху
       const w = stageTons(k);
-      html += `<div class="section-label stage-hdr">${t}${w ? ' · ' + w : ''}</div><div class="grid">${arr.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
+      html += `<div class="section-label stage-hdr">${t}${w ? ' · ' + w : ''}</div><div class="grid" data-qgroup="${k}">${arr.map((n, i) => noteCardHtml(n, favInfo[n.id], i + 1)).join('')}</div>`;
     });
   }
   return html;
@@ -5419,7 +5429,29 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
   cardGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending' };
-  if(n && n.favorite){
+  const qGrid = (n && !n.favorite && card.parentElement && card.parentElement.getAttribute('data-qgroup') && !String(searchQuery || '').trim()) ? card.parentElement : null;
+  if(qGrid){
+    const sibEls = Array.from(qGrid.children).filter(el => el.classList.contains('note') && el !== card);
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      if(!cardGesture || cardGesture.id !== id || cardGesture.mode !== 'pending' || !sibEls.length) return;
+      cardGesture.mode = 'drag';
+      cardGesture.q = true;
+      const cr = card.getBoundingClientRect();
+      cardGesture.origPos = sibEls.filter(el => el.getBoundingClientRect().top < cr.top).length;
+      cardGesture.shift = cr.height + 12;
+      cardGesture.sibEls = sibEls;
+      cardGesture.siblings = sibEls.map(el => ({
+        id: el.getAttribute('data-open'),
+        mid: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2
+      }));
+      cardGesture.hoverIndex = null;
+      sibEls.forEach(el => el.classList.add('q-shift'));
+      card.classList.add('drag-q');
+      card.style.transition = 'none';
+      if(navigator.vibrate) navigator.vibrate(12);
+    }, LONG_PRESS_MS);
+  } else if(n && n.favorite){
     const grid = card.parentElement;
     const siblingEls = Array.from(grid.children).filter(el => el.classList.contains('note') && el !== card);
     clearTimeout(longPressTimer);
@@ -5465,6 +5497,15 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
       if(y < cardGesture.siblings[i].mid){ idx = i; break; }
     }
     cardGesture.hoverIndex = idx;
+    if(cardGesture.q){
+      const op = cardGesture.origPos, sh = cardGesture.shift;
+      cardGesture.sibEls.forEach((el, i) => {
+        let dy = 0;
+        if(idx > op && i >= op && i < idx) dy = -sh;
+        else if(idx < op && i >= idx && i < op) dy = sh;
+        el.style.transform = dy ? `translateY(${dy}px)` : '';
+      });
+    }
   }
 }, { passive: false });
 // Длинный свайп влево: «Доставлено и оплачено». Без окон: платёж на остаток долга с датой «сегодня».
@@ -5763,9 +5804,28 @@ function finishCardGesture(e){
   card.style.transition = '';
   card.style.transform = '';
   if(mode === 'drag'){
-    card.classList.remove('drag-active');
+    card.classList.remove('drag-active', 'drag-q');
     swipedNoteId = id; // клик сразу после долгого нажатия не должен открывать редактор
     setTimeout(() => { if(swipedNoteId === id) swipedNoteId = null; }, 400);
+    if(g.q){
+      (g.sibEls || []).forEach(el => { el.classList.remove('q-shift'); el.style.transform = ''; });
+      if(hoverIndex == null || !siblings || !siblings.length) return;
+      const grid = card.parentElement;
+      const ids = Array.from(grid.children).filter(el => el.classList.contains('note')).map(el => el.getAttribute('data-open'));
+      const before = ids.slice();
+      const fi = ids.indexOf(String(id));
+      if(fi === -1) return;
+      ids.splice(fi, 1);
+      ids.splice(hoverIndex, 0, String(id));
+      if(ids.join('|') === before.join('|')) return; // не сдвинули — ничего не меняем
+      ids.forEach((nid, i) => {
+        const nn = notes.find(x => String(x.id) === nid);
+        if(nn && nn.queuePos !== i){ nn.queuePos = i; nn.editedAt = Date.now(); }
+      });
+      saveState();
+      renderContent();
+      return;
+    }
     if(hoverIndex == null || !siblings || !siblings.length) return;
     const favs = notes.filter(n => n.favorite && !n.trashed && !n.archived)
       .sort((a,b) => (a.favoriteOrder||0) - (b.favoriteOrder||0));
@@ -11611,6 +11671,7 @@ function stageSet(id, st){
   if(!n || noteStageOf(n) === st) return;
   if(st === 'delivered'){ n.delivered = true; n.deliveredAt = Date.now(); n.stage = 'going'; }
   else { n.stage = st; if(n.delivered){ n.delivered = false; n.deliveredAt = null; } }
+  n.queuePos = null; // другая группа — в очереди встаёт сверху
   n.editedAt = Date.now();
   saveState();
   renderContent();
