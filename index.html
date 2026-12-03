@@ -1461,7 +1461,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 19:43 (Очередь заявок: автопрокрутка при переносе)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-03 23:33 (Исправлено: цепочка сохранений, вставка из буфера)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1889,6 +1889,7 @@ const DIAG = (() => {
     owner: ownerInit, authAt: 0, lsCache: null, flags: {}, enableGen: 0, cleaning: false, cleanTry: 0, cleanFailLogged: false,
     cloudSent: 0, remote: [], internalErrors: 0, lastKey: '', lastKeyTs: 0, inCon: false, viewSig: '', restore: null };
   let opGetter = null;   // Супердиагностика подставляет operationId текущей операции
+  let etHook = null;     // этап 2: каждое замеченное изменение editedAt передаётся в EDG (только наблюдение)
   const opNow = () => { try{ return opGetter ? (opGetter() || '') : ''; }catch(_){ return ''; } };
   let dev = '';
   try{ dev = localStorage.getItem(DEV_KEY) || ''; if(!dev){ dev = Math.random().toString(36).slice(2, 6); localStorage.setItem(DEV_KEY, dev); } }catch(e){ dev = dev || ('t' + Math.random().toString(36).slice(2, 5)); }
@@ -2055,7 +2056,16 @@ const DIAG = (() => {
           return;
         }
         const ch = changes(p, c);
-        if(ch) log(typeFor(ch), 'info', srcNow(), { id, num: c.num, msg: 'Изменение заявки (' + where + ')', d: { ch } });
+        if(ch){
+          // этап 2: отличаем правку содержимого от чисто служебной (меняется только editedAt) и называем источник editedAt только если он известен
+          const sres = srcNow();
+          const svcOnly = Object.keys(ch).every(k => k === 'et');
+          const known = sres.indexOf('код приложения (источник не определён)') !== 0;
+          const dd = { ch, svc: svcOnly };
+          if(ch.et) dd.etSrc = known ? sres : 'неизвестно';
+          log(typeFor(ch), 'info', sres, { id, num: c.num, msg: 'Изменение заявки (' + where + ')' + (svcOnly ? ' — только служебное поле editedAt' : ''), d: dd });
+          if(ch.et && etHook){ try{ etHook(id, ch.et[0], ch.et[1], known ? sres : 'неизвестно', svcOnly, where); }catch(_){} }
+        }
       });
       // Заявки, которые пропали по списку замены выбранной копии (восстановление), — это ожидаемая замена: информация.
       // Всё, чего в этом списке нет, остаётся предупреждением / ошибкой, как и раньше.
@@ -2597,10 +2607,146 @@ const DIAG = (() => {
   return {
     log, diff, mark, user, replaceIntent, internalError, flush, viewTick, sum, status,
     restoreBegin, restorePlan, restoreApplied, restoreOk, restoreFail, restoreExpected,
-    sid, dev: devLabel, S, setOpGetter: (f) => { opGetter = f; },
+    sid, dev: devLabel, S, setOpGetter: (f) => { opGetter = f; }, setEtHook: (f) => { etHook = f; }, op: opNow,
     entries: () => S.buf.filter(visible).concat(S.remote).sort((a, b) => b.ts - a.ts || (b.n || 0) - (a.n || 0)),
     setOwner, hash: hashUid, cleanupNow: maybeCleanup, cloudOn: cloudOnNow, enableCloud, disableCloud, loadRemote, storageError: () => S.err
   };
+})();
+
+// ==================== СУПЕРДИАГНОСТИКА · ЭТАП 2: редактор заявки и источник editedAt ====================
+// Только НАБЛЮДЕНИЕ: ничего не читает из Firebase, не пишет в него и не меняет данные. Пишет в тот же журнал (DIAG.log), события
+// получают тот же operationId. Содержимого заявок нет: только id, номера, длины, версии (editedAt) и признаки состояния.
+// Любая ошибка здесь гасится (вызывается только через diagSafe) и работе приложения не мешает.
+const EDG = (() => {
+  const st = { openSeq: 0, cur: null, closed: new Map(), etLog: new Map(), txSeq: 0, prevN: 0, lastSaveAt: 0, lastCloseAt: 0, lastCloseCommit: null };
+  const g = (fn, d) => { try{ const v = fn(); return v === undefined ? d : v; }catch(_){ return d; } };
+  const safeSum = (n) => { const x = DIAG.sum(n); delete x.t; return x; };
+  // версии одной заявки «сейчас»: живая в notes, база редактора, очередь проверки, летящая транзакция, подтверждённая облаком
+  function versions(id){
+    const sid = String(id);
+    const n = g(() => notes.find(x => String(x.id) === sid), null);
+    const pe = g(() => notesPendingVersionCheck.get(sid), null);
+    return {
+      live: n ? (n.editedAt || n.createdAt || 0) : null,
+      base: g(() => (editorBaseVersion && String(editorBaseVersion.id) === sid) ? editorBaseVersion.editedAt : null, null),
+      pend: !!pe, pendExp: pe ? pe.expectedServerEditedAt : null,
+      tx: g(() => notesUnderTransaction.has(sid), null),
+      synced: g(() => { const v = lastSyncedNotes.get(sid); return v == null ? null : v; }, null),
+      flag: n ? !!n.syncConflict : null,
+      inFlight: g(() => !!cloudSaveInFlight, null)
+    };
+  }
+  // кто и когда менял editedAt (по данным DIAG.diff): источник «неизвестно», если он не отмечен достоверно
+  function etPush(id, from, to, src, svc, where){
+    const k = String(id); let a = st.etLog.get(k);
+    if(!a){ a = []; st.etLog.set(k, a); if(st.etLog.size > 60) st.etLog.delete(st.etLog.keys().next().value); }
+    a.push({ t: Date.now(), from, to, src, svc: !!svc, where });
+    if(a.length > 8) a.shift();
+  }
+  function etSince(id, t){ return (st.etLog.get(String(id)) || []).filter(x => x.t >= t); }
+  function open(note, isNew){
+    const id = isNew ? '' : String(note.id);
+    const lc = id ? st.closed.get(id) : null;
+    st.openSeq++;
+    st.cur = { o: st.openSeq, id, t: Date.now() };
+    DIAG.log('editor.open', 'info', 'editor', { id, num: note.number,
+      msg: isNew ? 'Открыт редактор новой заявки' : (lc ? 'ПОВТОРНОЕ открытие редактора той же заявки' : 'Открыт редактор заявки'),
+      d: { o: st.openSeq, isNew: !!isNew, reopen: !!lc, sinceCloseMs: lc ? Date.now() - lc.t : null, prevCloseCommit: lc ? lc.commit : null, prevChanged: lc ? lc.changed : null, ver: id ? versions(id) : null, sum: safeSum(note) } });
+  }
+  function close(commit){
+    const c = st.cur, id = (c && c.id) || g(() => editingNote && editingNote.id != null ? String(editingNote.id) : '', '');
+    st.lastCloseAt = Date.now(); st.lastCloseCommit = !!commit;
+    if(id) st.closed.set(id, { t: Date.now(), commit: !!commit, changed: null });
+    if(st.closed.size > 40) st.closed.delete(st.closed.keys().next().value);
+    DIAG.log('editor.close', 'info', 'editor', { id, num: g(() => editingNote && editingNote.number, null),
+      msg: 'Закрытие редактора (' + (commit ? 'с сохранением' : 'без сохранения') + ')',
+      d: { o: c ? c.o : null, commit: !!commit, openMs: c ? Date.now() - c.t : null, editingNoteNull: !g(() => editingNote, null), isNew: g(() => !!isNewNote, null), ver: id ? versions(id) : null } });
+  }
+  function decided(changed){
+    const c = st.cur, id = c && c.id;
+    const r = id ? st.closed.get(id) : null; if(r) r.changed = !!changed;
+    if(changed) st.lastSaveAt = Date.now();
+    else DIAG.log('editor.close.nochange', 'info', 'editor', { id: id || '', msg: 'Содержимое не изменено: сохранения и записи editedAt не будет', d: { o: c ? c.o : null } });
+  }
+  // результат каждого условия проверки конфликта в closeEditor
+  function check(o){
+    const c = st.cur, id = o.id, since = c ? etSince(id, c.t) : [];
+    const bySrc = {}; since.forEach(x => { bySrc[x.src] = (bySrc[x.src] || 0) + 1; });
+    const own = since.length > 0 && since.every(x => /tx\.confirm/.test(x.src));
+    const conflict = !!(o.deletedElsewhere || o.externallyChanged);
+    DIAG.log(conflict ? 'editor.conflict' : 'editor.check', conflict ? 'warn' : 'info', 'editor', { id, now: conflict,
+      msg: conflict
+        ? (o.deletedElsewhere ? 'Показано окно: заявка «удалена на другом телефоне»' : 'Показано окно: заявка «изменена на другом телефоне, пока вы её редактировали»')
+        : 'Проверка версии при сохранении: конфликта нет',
+      d: { o: c ? c.o : null, deletedElsewhere: !!o.deletedElsewhere, externallyChanged: !!o.externallyChanged, isPendingDraft: !!o.isPendingDraft,
+        liveEt: o.liveEt, editorBase: o.base, liveEqBase: o.liveEt === o.base, ver: versions(id),
+        etChangesSinceOpen: since.map(x => ({ agoMs: Date.now() - x.t, etFrom: x.from, etTo: x.to, src: x.src, svcOnly: x.svc })),
+        etSources: bySrc, onlyOwnTxConfirm: own,
+        reason: conflict ? (own ? 'вероятно: собственное подтверждение сохранения облаком (в журнале нет входящих изменений от других устройств)' : (since.length ? 'неизвестно: среди изменений editedAt есть не только своё подтверждение' : 'неизвестно: изменений editedAt после открытия редактора в журнале нет')) : null } });
+  }
+  function choice(id, yes, kind){
+    DIAG.user(yes ? 'editor.conflict.yes' : 'editor.conflict.no', { id, now: true,
+      msg: 'Выбор в окне конфликта: «' + (yes ? 'Да' : 'Нет') + '» (' + kind + ')',
+      d: { kind, ver: versions(id),
+        result: yes ? (kind === 'deleted' ? 'сохраняется как новая заявка' : 'версия пользователя уйдёт на сервер через проверенную запись; итог — события tx.ok / tx.fail')
+                    : 'свежая версия оставлена как есть, черновик отброшен, данные в облаке не менялись' } });
+  }
+  function saveTx(id, expected){
+    DIAG.log('editor.save.tx', 'info', 'editor', { id, msg: 'Сохранение существующей заявки: запись через проверку версии на сервере', d: { expected, ver: versions(id) } });
+  }
+  // ---- транзакции сохранения ----
+  function txStart(note, expected, liveUI, retriesLeft){
+    const n = ++st.txSeq, id = String(note.id);
+    DIAG.log('tx.start', 'info', 'firebase:commitNoteWithServerCheck', { id, num: note.number, msg: 'Старт проверенной записи заявки #' + n,
+      d: { tx: n, expected, noteEt: note.editedAt || null, liveUI: !!liveUI, retriesLeft, ver: versions(id), editorOpenSameNote: !!g(() => editingNote && String(editingNote.id) === id && editorOverlay.classList.contains('show'), false) } });
+    return { n, id, t0: Date.now(), reads: 0 };
+  }
+  function txDedup(note, expected){
+    DIAG.log('tx.dedup', 'info', 'firebase:commitNoteWithServerCheck', { id: String(note.id), num: note.number, msg: 'Транзакция для этой заявки уже летит: новая не запущена, черновик обновлён в очереди', d: { expected, ver: versions(note.id) } });
+  }
+  function txRead(tx, serverEt, expected){
+    if(!tx) return; tx.reads++;
+    DIAG.log('tx.read', serverEt !== expected ? 'warn' : 'info', 'firebase:transaction', { id: tx.id, msg: 'Чтение версии на сервере внутри транзакции (попытка ' + tx.reads + ')',
+      d: { tx: tx.n, attempt: tx.reads, expected, serverEt, match: serverEt === expected } });
+  }
+  // подтверждение собственной записи: сразу после него локальный editedAt заявки заменяется на newEt
+  function txApply(tx, id, newEt){
+    const n = g(() => notes.find(x => String(x.id) === String(id)), null);
+    const open = !!g(() => editingNote && String(editingNote.id) === String(id) && editorOverlay.classList.contains('show'), false);
+    DIAG.mark('tx.confirm', 'cloud');   // источник ближайшего изменения editedAt в журнале — своя подтверждённая транзакция
+    DIAG.log('tx.ok', open ? 'warn' : 'info', 'firebase:commitNoteWithServerCheck', { id: String(id), num: n ? n.number : null,
+      msg: 'Своя запись подтверждена сервером: локальный editedAt заявки заменяется на новый' + (open ? ' ПОКА РЕДАКТОР ЭТОЙ ЗАЯВКИ ОТКРЫТ' : ''),
+      d: { tx: tx ? tx.n : null, ms: tx ? Date.now() - tx.t0 : null, reads: tx ? tx.reads : null, etFrom: n ? (n.editedAt || n.createdAt || 0) : null, etTo: newEt, editorOpenSameNote: open, editorBase: open ? g(() => editorBaseVersion.editedAt, null) : null, ver: versions(id) } });
+  }
+  function txFail(tx, id, err, expected){
+    const vc = !!(err && err.versionConflict);
+    DIAG.log(vc ? 'tx.conflict' : 'tx.fail', vc ? 'warn' : 'error', 'firebase:commitNoteWithServerCheck', { id: String(id), now: vc,
+      msg: vc ? 'Сервер сообщил о другой версии заявки: запись не выполнена' : 'Проверенная запись не выполнена: ' + (err && (err.code || err.message) || 'неизвестно'),
+      d: { tx: tx ? tx.n : null, ms: tx ? Date.now() - tx.t0 : null, reads: tx ? tx.reads : null, expected, serverEt: vc ? err.serverEt : null, serverExists: vc ? err.serverExists : null, code: err && err.code || null, ver: versions(id) } });
+  }
+  // ---- updateBodyPreview: вызов при закрытом редакторе (editingNote = null) ----
+  function preview(){
+    if(g(() => editingNote, null) && g(() => editorOverlay.classList.contains('show'), false)) return;
+    if(++st.prevN > 12) return;
+    let frames = [];
+    try{
+      frames = String(new Error().stack || '').split('\n').slice(2, 8).map(l => {
+        let m = l.match(/at\s+(.+?)\s+\(.*?:(\d+):(\d+)\)\s*$/) || l.match(/at\s+(.*?:)?(\d+):(\d+)\s*$/);
+        return m ? ((m[1] && !/:$/.test(m[1]) ? m[1] : 'анонимная') + ' L' + m[2] + ':' + m[3]) : l.trim().slice(0, 60);
+      });
+    }catch(_){}
+    const nul = !g(() => editingNote, null);
+    const c = st.cur;
+    DIAG.log('editor.preview.anomaly', nul ? 'error' : 'warn', 'editor:updateBodyPreview', { id: c ? c.id : '', now: true,
+      msg: nul ? 'updateBodyPreview вызван, когда editingNote = null (редактор уже закрыт): следующая строка функции вызовет ошибку JS'
+               : 'updateBodyPreview вызван при закрытом окне редактора (editingNote есть)',
+      d: { editingNoteNull: nul, overlayShown: g(() => editorOverlay.classList.contains('show'), null), callers: frames,
+        lastEditorId: c ? c.id : null, lastOpenAgeMs: c ? Date.now() - c.t : null, sinceCloseMs: st.lastCloseAt ? Date.now() - st.lastCloseAt : null,
+        lastCloseCommit: st.lastCloseCommit, sinceLastSaveMs: st.lastSaveAt ? Date.now() - st.lastSaveAt : null,
+        effect: st.lastSaveAt && st.lastCloseAt >= st.lastSaveAt ? 'closeEditor уже завершился (сохранение выполнено до этого вызова)' : 'неизвестно' } });
+  }
+  DIAG.setEtHook(etPush);
+  return { open, close, decided, check, choice, saveTx, txStart, txDedup, txRead, txApply, txFail, preview, versions };
 })();
 
 // ==================== СУПЕРДИАГНОСТИКА ====================
@@ -5244,7 +5390,7 @@ function buildGrids(list){
   if(others.length){
     // два блока: «Доставляется» (в кузове) выше, «Создан» ниже; в заголовке — вес по всем заявкам этого статуса
     const going = others.filter(n => noteStageOf(n) === 'going'), created = others.filter(n => noteStageOf(n) === 'created');
-    [['going', 'Доставляется', going], ['created', 'Создан', created]].forEach(([k, t, arr0]) => {
+    [['going', 'Доставляется', going], ['created', 'Создана', created]].forEach(([k, t, arr0]) => {
       if(!arr0.length) return;
       const arr = queueSort(arr0); // очередь выгрузки: порядок, заданный переносом; новые заявки — сверху
       const w = stageTons(k);
@@ -7339,6 +7485,7 @@ function openEditor(note, isNew){
   // создало бы ложный конфликт там, где его на сервере нет.
   const pendingEntryForOpen = isNew ? null : notesPendingVersionCheck.get(String(note.id));
   editorBaseVersion = isNew ? { id: null, editedAt: null } : { id: note.id, editedAt: pendingEntryForOpen ? pendingEntryForOpen.expectedServerEditedAt : (note.editedAt || note.createdAt || 0) };
+  diagSafe(() => EDG.open(note, isNew));
   // на случай старых заметок, где ID фото ещё не было — достраиваем недостающие
   if(!editingNote.photos) editingNote.photos = [];
   if(!editingNote.photoIds) editingNote.photoIds = [];
@@ -7482,6 +7629,7 @@ function renderBodyLinkified(text){
 }
 const bodyPreview = document.getElementById('bodyPreview');
 function updateBodyPreview(){
+  diagSafe(() => EDG.preview());
   // Предпросмотр только для обычного свободного текста: не во время редактирования,
   // не для чек-листа и не для пустого поля/плейсхолдера «Вставить заявку».
   if(editingNote.checklist || document.activeElement === bodyInput || !bodyInput.value.trim()){
@@ -7523,7 +7671,7 @@ bodyPreview.addEventListener('click', (e) => {
   const at = pos == null ? bodyInput.value.length : pos;
   bodyInput.setSelectionRange(at, at);
 });
-bodyInput.addEventListener('blur', () => setTimeout(updateBodyPreview, 0));
+bodyInput.addEventListener('blur', () => setTimeout(() => { if(editingNote) updateBodyPreview(); }, 0)); // редактор мог закрыться (нажали «Готово») раньше, чем сработал таймер
 
 // Высота текста поля считается на отдельном невидимом textarea с теми же шрифтом, отступами и шириной.
 // Раньше настоящее поле на каждый символ сначала сжималось до 'auto': содержимое редактора на миг становилось
@@ -7625,6 +7773,7 @@ function goToAmountAfterPaste(){
 }
 async function pasteOrderFromClipboard(){
   let text = '';
+  const noteAtStart = editingNote; // пока ждём буфер обмена, редактор могли закрыть или открыть другую заявку
   try{
     text = await navigator.clipboard.readText();
   } catch(err){
@@ -7635,6 +7784,7 @@ async function pasteOrderFromClipboard(){
   }
   text = (text || '').replace(/\s+$/, '');
   if(!text) return; // в буфере пусто — вставлять нечего
+  if(!editingNote || editingNote !== noteAtStart) return; // редактор уже другой — вставлять некуда
   bodyInput.value = text;
   lastBodyValue = text;
   editingNote.text = text;
@@ -11097,6 +11247,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
   if(retriesLeft == null) retriesLeft = 3;
   const id = String(note.id);
   if(notesUnderTransaction.has(id)){
+    diagSafe(() => EDG.txDedup(note, expectedServerEditedAt));
     // Транзакция для этой заявки уже летит — вторую параллельную не
     // запускаем (дедупликация), но и не теряем более свежую правку, которую
     // пользователь успел сделать, пока первая ещё выполняется: обновляем
@@ -11117,6 +11268,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
   // в очередь только в catch, и это самое опасное окно не было защищено.
   // При успешной транзакции запись снимается ниже через clearPendingVersionCheck().
   enqueuePendingVersionCheck(note, expectedServerEditedAt);
+  const dgTx = diagSafe(() => EDG.txStart(note, expectedServerEditedAt, liveUI, retriesLeft)) || null;
   // Снимок того, какой именно объект сейчас лежит в очереди как draft этой
   // заявки — именно его мы собираемся отправить. Если к моменту завершения
   // транзакции в очереди окажется уже ДРУГОЙ объект (см. ветку выше — туда
@@ -11137,6 +11289,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
     const ref = db.collection('users').doc(uid).collection('notes').doc(id);
     return db.runTransaction(tx => tx.get(ref).then(snap => {
       const serverEt = snap.exists ? (snap.data().editedAt || snap.data().createdAt || 0) : null;
+      diagSafe(() => EDG.txRead(dgTx, serverEt, expectedServerEditedAt));
       if(serverEt !== expectedServerEditedAt){
         const err = new Error('version-conflict');
         err.versionConflict = true;
@@ -11154,6 +11307,13 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       return newEt;
     })).then(newEt => {
       if(currentUID !== uid || authGeneration !== gen) return;
+      // Если эта же заявка сейчас снова открыта в редакторе и он стартовал от версии,
+      // которую только что заменило подтверждение (повторное открытие до ответа сервера),
+      // переносим его базу на подтверждённую версию. Делается до ветки повторного commit ниже, чтобы база шла по всей цепочке своих подтверждений (100 → 200 → 300). Иначе при «Готово» живой editedAt
+      // (уже newEt) не совпал бы с базой и появился бы ложный конфликт без другого телефона.
+      if(editingNote && editorBaseVersion && String(editorBaseVersion.id) === id && editorBaseVersion.editedAt === expectedServerEditedAt){
+        editorBaseVersion.editedAt = newEt;
+      }
       // Пока транзакция выполнялась, заявку могли открыть и изменить ещё раз
       // (см. ветку notesUnderTransaction.has(id) выше) — тогда в очереди уже
       // лежит объект, отличный от того, что мы отправляли. То, что мы сейчас
@@ -11170,6 +11330,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       }
       // Индекс пересчитываем только сейчас, уже ПОСЛЕ await — пока транзакция
       // летала, notes[] мог измениться (например, подоспел несвязанный рендер).
+      diagSafe(() => EDG.txApply(dgTx, id, newEt));
       const liveIdx = notes.findIndex(n => String(n.id) === id);
       const finalNote = Object.assign({}, note, { editedAt: newEt, syncConflict: false });
       if(liveIdx === -1) notes.unshift(finalNote); else notes[liveIdx] = finalNote;
@@ -11186,6 +11347,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       // отправить только что.
       const entryNow = notesPendingVersionCheck.get(id);
       const supersededNote = (entryNow && entryNow.draft !== submittedDraft) ? entryNow.draft : note;
+      diagSafe(() => EDG.txFail(dgTx, id, err, expectedServerEditedAt));
       if(err && err.versionConflict){
         handleVersionConflict(supersededNote, expectedServerEditedAt, err, liveUI);
         return;
@@ -11427,6 +11589,7 @@ function editorRequestExit(){
       third: { label: 'Выйти без сохранения', onClick: () => { editorDiscard(); } } });
 }
 function closeEditor(commit){
+  diagSafe(() => EDG.close(commit));
   if(!editingNote.checklist) editingNote.text = bodyInput.value;
   // "Реально изменил" — сравнение текущего содержимого со снимком, снятым
   // сразу при открытии редактора (history[0] — он не трогается undo/redo,
@@ -11437,6 +11600,7 @@ function closeEditor(commit){
   const changed = commit && !isEmptyNote(editingNote)
     && JSON.stringify(snapshotNote()) !== JSON.stringify(history[0]);
   const filePlan = editorFilePlan(); // что делать с файлами решаем ТОЛЬКО по итогу закрытия, а не по ходу правок
+  diagSafe(() => EDG.decided(changed));
   if(changed){
     diagSafe(() => DIAG.user(isNewNote ? 'editor.create' : 'editor.save', { id: editingNote.id, num: editingNote.number }));
     if(editingNote.checklist) editingNote.checklist = editingNote.checklist.filter(i => i.text.trim());
@@ -11459,6 +11623,7 @@ function closeEditor(commit){
       // commitNoteWithServerCheck() — ей и оставляем.
       const isPendingDraft = !deletedElsewhere && notesPendingVersionCheck.has(String(editorBaseVersion.id));
       const externallyChanged = !deletedElsewhere && !isPendingDraft && liveEt !== editorBaseVersion.editedAt;
+      diagSafe(() => EDG.check({ id: String(editorBaseVersion.id), deletedElsewhere, externallyChanged, isPendingDraft, liveEt, base: editorBaseVersion.editedAt }));
       if(deletedElsewhere || externallyChanged){
         // Чужая правка (или удаление) пришла с другого телефона, пока эта
         // заявка была открыта здесь, и пользователь СВОЮ заявку тоже
@@ -11472,6 +11637,7 @@ function closeEditor(commit){
           ? 'Эта заявка была удалена на другом телефоне, пока вы её редактировали. Сохранить вашу версию как новую заявку?'
           : 'Эта заявка была изменена на другом телефоне, пока вы её редактировали. Сохранить вашу версию поверх свежей? Свежие данные с другого телефона будут потеряны.';
         showConfirm(msg, () => {
+          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), true, deletedElsewhere ? 'deleted' : 'changed'));
           if(deletedElsewhere){
             // Диалог выше явно обещает "как новую заявку" — старый ID уже
             // подтверждённо удалён (подтверждение пришло с сервера, иначе
@@ -11495,6 +11661,7 @@ function closeEditor(commit){
             commitNoteWithServerCheck(pendingNote, liveEt, true);
           }
         }, () => {
+          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), false, deletedElsewhere ? 'deleted' : 'changed'));
           // Отмена — оставляем свежую версию как есть, черновик отбрасывается: файлы, добавленные только в
           // этом сеансе и оставшиеся в черновике, больше нигде не нужны. Убранные из черновика файлы,
           // которые были в заявке, лежат в 30-дневной очереди и вернутся в силу, если сохранённая версия на них ссылается.
@@ -11511,6 +11678,7 @@ function closeEditor(commit){
       // сервере прямо в момент записи (гонка между этой проверкой и самим
       // commit()), поэтому финальную проверку версии всегда делает
       // commitNoteWithServerCheck(), а не прямой commitEditingNoteLocally().
+      diagSafe(() => EDG.saveTx(String(editingNote.id), editorBaseVersion.editedAt));
       commitNoteWithServerCheck(editingNote, editorBaseVersion.editedAt, true);
     }
   }
@@ -11704,7 +11872,7 @@ function cargoTonsOf(text){
 }
 // ---- Статус заявки: Создан → Доставляется → Доставлено ----
 // Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
-const STAGES = [{ k: 'created', t: 'Создан' }, { k: 'going', t: 'Доставляется' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+const STAGES = [{ k: 'created', t: 'Создана' }, { k: 'going', t: 'Доставляется' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
 function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
 function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
 function stageTons(st){
@@ -17406,7 +17574,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
         // Если локальная версия новее — оставляем её как есть, ничего не
         // теряя: она и так будет отправлена в облако через flushCloudSave(),
         // как только к нему дойдёт очередь (сравнение там идёт по editedAt).
-        diagSafe(() => { if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
+        diagSafe(() => { if(incomingEt !== localEt) DIAG.mark('firestore.incoming', 'cloud'); if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
         if(incomingEt >= localEt){ fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; }
         else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
       }
@@ -19333,7 +19501,7 @@ function refreshFromCloudOnResume(){
       }
       else {
         const localEt = notes[idx].editedAt || notes[idx].createdAt || 0;
-        diagSafe(() => { if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
+        diagSafe(() => { if(incomingEt !== localEt) DIAG.mark('firestore.incoming', 'cloud'); if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
         if(incomingEt >= localEt){ fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; }
         else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
       }
