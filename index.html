@@ -1354,6 +1354,13 @@
   .phone:not([data-theme="dark"]) .pstrip-mon,.phone:not([data-theme="dark"]) .pstrip-arr,.phone:not([data-theme="dark"]) .pstrip-sum b{color:#fff;}
   .phone:not([data-theme="dark"]) .pstrip-bar{background:rgba(255,255,255,.22);}
   .phone:not([data-theme="dark"]) .pstrip-fill{background:rgba(255,255,255,.75);}
+
+  /* Статус слева рядом с цифрой очереди (цифра чёрная); внутри рамки статуса цветная точка по статусу; скрепка справа */
+  .note.lay2 .lz-r5 .q-num{min-width:16px;margin:0;font-size:20px;font-weight:700;color:var(--ink);}
+  .note.lay2 .stage-chip .st-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;flex:none;}
+  .note.lay2 .stage-chip .st-dot.going{background:#22A559;}
+  .note.lay2 .stage-chip .st-dot.created{background:#E3A008;}
+  .note.lay2 .stage-chip{display:inline-flex;align-items:center;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1461,8 +1468,8 @@
     <div class="ptr-indicator" id="ptrIndicator"><div class="spinner"></div></div>
     <div class="msb" id="monthStartBanner" role="button" aria-label="Начался новый месяц: запишите остаток топлива и пробег"><div class="msb-t"><b>Начался новый месяц</b><span>Запишите остаток топлива на начало и пробег.</span></div><button type="button" class="msb-x" id="monthStartBannerX" aria-label="Скрыть до завтра">✕</button></div>
     <div class="cargo-toggle" id="cargoToggle" style="display:none;">
-      <button type="button" class="cargo-btn active" data-cargo="active">Доставляется<span class="cargo-total" id="cargoTotal" style="display:none;"></span></button>
-      <button type="button" class="cargo-btn" data-cargo="delivered">Доставлено</button>
+      <button type="button" class="cargo-btn active" data-cargo="active">В работе<span class="cargo-total" id="cargoTotal" style="display:none;"></span></button>
+      <button type="button" class="cargo-btn" data-cargo="delivered">Выполнено</button>
     </div>
     <div class="compose" id="composeBar">Новая заявка</div>
     <div class="summary-bar" id="summaryBar" style="display:none;"></div>
@@ -1522,7 +1529,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-04 20:21 (Светлее шапка, макет карточки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-04 22:44 (Точка в статусе, В работе / Загрузился / Выполнено)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1640,7 +1647,7 @@
     <div class="editor-fields">
       <div class="ed-num" id="edNum" style="display:none;"></div>
       <div class="ed-reminder-badge" id="edReminderBadge" style="display:none;"></div>
-      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Доставляется»</button>
+      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «В работе»</button>
     </div>
     <div class="editor-body">
       <textarea class="body" id="bodyInput" placeholder="Заметка..."></textarea>
@@ -4843,7 +4850,7 @@ function noteCardHtml(n, favInfo, qn){
       : (n.amount && incCategoryOf(n) === 'nds' ? '<div class="flag-tags"><span class="flag-tag">с НДС</span></div>' : '');
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
-    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}"><span class="st-dot ${noteStageOf(n)}"></span>${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -4864,7 +4871,7 @@ function noteCardHtml(n, favInfo, qn){
     <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${n.amount ? `<span class="lz-amt">${formatAmount(n.amount)}</span>` : ''}</div>
     <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
     <div class="lz-r4">${remarkRowHtml(n)}</div>
-    <div class="lz-r5"><span class="lz-q">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : (qn ? `<span class="q-num">${qn}</span>` : '')}</span><span class="lz-act">${clipH}${stageChip}</span></div>
+    <div class="lz-r5"><span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : `<span class="q-num">${qn || ''}</span>`}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
   </div>`;
   }
@@ -5109,7 +5116,7 @@ function firmRelCardsHtml(list){
   return list.map(n => {
     const status = getPaymentStatus(n);
     const payLabel = status === 'full' ? 'Оплачено' : status === 'partial' ? 'Частично оплачено' : 'Не оплачено';
-    const statusLabel = n.delivered ? 'Доставлено · ' + payLabel : (n.archived ? 'В архиве' : 'Доставляется');
+    const statusLabel = n.delivered ? 'Доставлено · ' + payLabel : (n.archived ? 'В архиве' : 'Загрузился');
     const route = n.title || (n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия';
     const amountLine = !n.amount ? '<span style="font-size:12.5px;font-weight:600;color:var(--muted);">Сумма не указана</span>'
       : status === 'partial' ? `${formatAmount(n.paidAmount || 0)} из ${formatAmount(n.amount)}` : formatAmount(n.amount);
@@ -5136,7 +5143,7 @@ function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
     let ttl = '';
     try{ ttl = x.title ? (cargoOrderOk(x.text) ? cargoRouteClean(x.title) : x.title) : ''; }catch(e){ ttl = x.title || ''; }
-    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Доставляется');
+    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Загрузился');
     return '<div class="firm-row" data-firmgo="' + x.id + '"><div class="firm-row-top"><span>' + (x.number ? '№' + escapeHtml(String(x.number)) : '') + (x.createdAt ? ' · ' + escapeHtml(formatNoteDate(x.createdAt)) : '') + '</span><span>' + st + '</span></div>'
       + '<div class="firm-row-main"><b>' + escapeHtml(ttl || 'Заявка') + '</b>' + (x.amount ? '<b>' + escapeHtml(String(formatAmount(x.amount))) + '</b>' : '') + '</div></div>';
   }).join('') + '</div>';
@@ -5457,7 +5464,7 @@ function buildGrids(list){
   if(others.length){
     // два блока: «Доставляется» (в кузове) выше, «Создан» ниже; в заголовке — вес по всем заявкам этого статуса
     const going = others.filter(n => noteStageOf(n) === 'going'), created = others.filter(n => noteStageOf(n) === 'created');
-    [['going', 'Доставляется', going], ['created', 'Создана', created]].forEach(([k, t, arr0]) => {
+    [['going', 'Загрузился', going], ['created', 'Создана', created]].forEach(([k, t, arr0]) => {
       if(!arr0.length) return;
       const arr = queueSort(arr0); // очередь выгрузки: порядок, заданный переносом; новые заявки — сверху
       const w = stageTons(k);
@@ -6058,7 +6065,7 @@ function finishCardGesture(e){
       n.editedAt = Date.now();
       saveState();
       renderContent();
-      showToast(n.delivered ? 'Груз доставлен — перенесён в «Доставлено»' : 'Груз возвращён в «Доставляется»');
+      showToast(n.delivered ? 'Груз доставлен — перенесён в «Выполнено»' : 'Груз возвращён в «В работе»');
     }
     return;
   }
@@ -11764,7 +11771,7 @@ document.getElementById('edUndeliverBtn').addEventListener('click', () => {
   editingNote.delivered = false;
   editingNote.deliveredAt = null;
   closeEditor(true);
-  showToast('Груз возвращён в «Доставляется»');
+  showToast('Груз возвращён в «В работе»');
 });
 // Кнопка «Сохранить» в редакторе и «Сохранить» в вопросе при «Назад» — одна и та же функция.
 function editorSaveRequest(){
@@ -11941,7 +11948,7 @@ function cargoTonsOf(text){
 }
 // ---- Статус заявки: Создан → Доставляется → Доставлено ----
 // Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
-const STAGES = [{ k: 'created', t: 'Создана' }, { k: 'going', t: 'Доставляется' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+const STAGES = [{ k: 'created', t: 'Создана' }, { k: 'going', t: 'Загрузился' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
 function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
 function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
 function stageTons(st){
@@ -11959,7 +11966,7 @@ function stageSet(id, st){
   n.editedAt = Date.now();
   saveState();
   renderContent();
-  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Доставлено»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполнено»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
 }
 let stageMenuEl = null;
 function stageMenuClose(){ if(stageMenuEl){ stageMenuEl.remove(); stageMenuEl = null; } }
@@ -12012,7 +12019,7 @@ function cargoApplyLayout(){
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
   document.getElementById('globalFab').style.display = del ? 'none' : 'flex';
-  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: доставлено' : 'Поиск: доставляется') : 'Поиск';
+  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполнено' : 'Поиск: в работе') : 'Поиск';
 }
 document.getElementById('monthStartBanner').addEventListener('click', (e) => {
   if(e.target.closest && e.target.closest('#monthStartBannerX')){
@@ -12315,7 +12322,7 @@ incListEl.addEventListener('touchstart', (e) => {
   if(!n || !n.delivered) return;
   const t = e.touches[0];
   incGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending',
-    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Доставляется»', th: 0 }] };
+    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «В работе»', th: 0 }] };
 }, { passive: true });
 incListEl.addEventListener('touchmove', (e) => {
   const g = incGesture; if(!g) return;
@@ -12348,7 +12355,7 @@ function incFinishSwipe(e){
   rn.editedAt = Date.now();
   saveState();
   renderIncome();
-  showToast('Груз возвращён в «Доставляется»');
+  showToast('Груз возвращён в «В работе»');
 }
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
@@ -18630,7 +18637,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     const n = notes.find(x => String(x.id) === q || String(x.number) === q);
     if(n){
       const id = String(n.id);
-      const loc = n.trashed ? 'Корзина' : n.archived ? 'Архив' : n.delivered === true ? 'Доставлено' : 'Доставляется';
+      const loc = n.trashed ? 'Корзина' : n.archived ? 'Архив' : n.delivered === true ? 'Выполнено' : 'В работе';
       const sq = String(searchQuery || '').trim();
       return 'Заявка №' + esc(n.number) + ' (id ' + esc(id.slice(0, 12)) + ') сейчас <b>в памяти: да</b> · раздел: ' + loc + ' · синхронизирована с облаком: ' + (lastSyncedNotes.has(id) ? 'да' : 'нет') +
         ' · в очереди удаления: ' + (pendingDeletedNoteIds.indexOf(id) !== -1 ? 'да' : 'нет') + ' · поиск на главном экране: ' + (sq ? 'активен' : 'не активен') + ' · конфликт: ' + (n.syncConflict ? 'да' : 'нет');
