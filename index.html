@@ -1396,11 +1396,9 @@
   .global-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px));}
   .phone.kbd .global-fab{bottom:24px;}
 
-  /* номер очереди — внутри рамки статуса, перед точкой */
-  .note.lay2 .lz-r5 .stage-chip{padding:4px 12px 4px 12px;gap:0;}
-  .note.lay2 .lz-r5 .stage-chip .q-num{min-width:0;margin:0 9px 0 0;font-size:19px;line-height:1;}
-  .note.lay2 .lz-r5 .stage-chip .q-num:empty{display:none;}
-  .note.lay2 .lz-r5 .stage-chip svg{margin-left:6px;}
+  /* номер очереди — перед маршрутом, светло-серый и тонкий */
+  .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 10px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
+  .note.lay2 .lz-route .q-num:empty{display:none;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1571,7 +1569,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 12:21 (Номер очереди внутри рамки статуса)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 12:35 (Номер очереди перед маршрутом)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4893,7 +4891,7 @@ function noteCardHtml(n, favInfo, qn){
       : (n.amount && incCategoryOf(n) === 'nds' ? '<div class="flag-tags"><span class="flag-tag">с НДС</span></div>' : '');
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
-    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${isFav ? '' : `<span class="q-num">${qn || ''}</span>`}<span class="st-dot ${noteStageOf(n)}"></span>${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}"><span class="st-dot ${noteStageOf(n)}"></span>${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -4910,7 +4908,7 @@ function noteCardHtml(n, favInfo, qn){
     ${n.reminderAt ? `<span class="reminder-tag${n.reminderAt < Date.now() ? ' overdue' : ''}" style="right:${n.pinned ? 36 : 12}px;">🔔 ${formatReminderDate(n.reminderAt)}</span>` : ''}
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
-    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${routeH}${firmChipHtml(n)}</div>
+    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn || ''}</span>`}${routeH}${firmChipHtml(n)}</div>
     <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${n.amount ? `<span class="lz-amt">${formatAmount(n.amount)}</span>` : ''}</div>
     <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
     <div class="lz-r4">${remarkRowHtml(n)}</div>
