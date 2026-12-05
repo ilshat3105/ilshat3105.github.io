@@ -1414,6 +1414,9 @@
 .ed-cg input{width:100%;box-sizing:border-box;height:42px;padding:0 10px;font-size:16px;color:var(--text,inherit);background:#fff;border:1px solid #d6dbe4;border-radius:10px;outline:none;font-family:inherit;}
 .ed-cg input:focus{border-color:#9aa7bd;}
 .ed-cg-wide{grid-column:1 / -1;}
+.ed-cg textarea{width:100%;box-sizing:border-box;min-height:86px;padding:10px;font-size:16px;line-height:1.45;color:var(--text,inherit);background:#fff;border:1px solid #d6dbe4;border-radius:10px;outline:none;font-family:inherit;resize:none;overflow:hidden;display:block;}
+.ed-cg textarea:focus{border-color:#9aa7bd;}
+.phone[data-theme="dark"] .ed-cg textarea{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 .phone[data-theme="dark"] .ed-cg input{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -1585,7 +1588,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 13:59 (Окошки «Параметры груза» в заявке)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 14:10 (Заметки в окошках заявки)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1722,7 +1725,8 @@
           <label class="ed-cg"><span>Куда</span><input type="text" id="edCgTo" data-cgkey="to" placeholder="Город" autocomplete="off" enterkeyhint="next"></label>
           <label class="ed-cg"><span>Вес, т</span><input type="text" id="edCgW" data-cgkey="w" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
           <label class="ed-cg"><span>Объём, м³</span><input type="text" id="edCgV" data-cgkey="v" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
-          <label class="ed-cg ed-cg-wide"><span>Что везём</span><input type="text" id="edCgD" data-cgkey="d" placeholder="Груз, габариты" autocomplete="off" enterkeyhint="done"></label>
+          <label class="ed-cg ed-cg-wide"><span>Что везём</span><input type="text" id="edCgD" data-cgkey="d" placeholder="Груз, габариты" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg ed-cg-wide"><span>Заметки</span><textarea id="edCgR" rows="3" maxlength="200" placeholder="Заметки к заявке…" autocomplete="off"></textarea></label>
         </div>
       </div>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Заявка:</div>
@@ -7997,7 +8001,13 @@ function cargoFieldsRefresh(){
     const el = document.getElementById(CG_IDS[k]);
     if(el && document.activeElement !== el && el.value !== f[k]) el.value = f[k];
   });
+  const rEl = document.getElementById('edCgR');
+  if(rEl && document.activeElement !== rEl){ const rv = String(editingNote.remark || ''); if(rEl.value !== rv) rEl.value = rv; cgRemarkGrow(rEl); }
   if(!was) autoResizeBody();
+}
+function cgRemarkGrow(el){
+  el.style.height = 'auto';
+  el.style.height = Math.max(el.scrollHeight + 2, 86) + 'px';
 }
 function cargoFieldWrite(key, val){
   const nt = cargoApplyField(bodyInput.value, key, val);
@@ -8010,15 +8020,21 @@ function cargoFieldWrite(key, val){
   // остальные окошки (не то, что сейчас правят) подтягиваем из нового текста
   updatePasteOrderBtn();
 }
+{
+  const r = document.getElementById('edCgR');
+  r.addEventListener('input', () => { editingNote.remark = r.value.slice(0, 200); cgRemarkGrow(r); if(!bodyInput.value.trim()) autoResizeBody(); });
+  r.addEventListener('change', () => { pushHistory(); });
+  r.addEventListener('blur', () => { setTimeout(() => { if(!document.getElementById('edCargo').contains(document.activeElement)) cargoFieldsRefresh(); }, 0); });
+}
 document.querySelectorAll('#edCargo input[data-cgkey]').forEach(el => {
   el.addEventListener('input', () => cargoFieldWrite(el.dataset.cgkey, el.value));
   el.addEventListener('change', () => { pushHistory(); });
   el.addEventListener('keydown', e => {
     if(e.key !== 'Enter') return;
     e.preventDefault();
-    const order = ['edCgFrom','edCgTo','edCgW','edCgV','edCgD'];
+    const order = ['edCgFrom','edCgTo','edCgW','edCgV','edCgD'];   // после «Что везём» — в «Заметки»
     const i = order.indexOf(el.id);
-    if(i < order.length - 1) document.getElementById(order[i + 1]).focus(); else el.blur();
+    if(i < order.length - 1) document.getElementById(order[i + 1]).focus(); else document.getElementById('edCgR').focus();
   });
   el.addEventListener('blur', () => { setTimeout(() => { if(!document.getElementById('edCargo').contains(document.activeElement)) cargoFieldsRefresh(); }, 0); });
 });
