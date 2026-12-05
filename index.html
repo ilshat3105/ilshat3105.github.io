@@ -1405,6 +1405,16 @@
   .inc-rm.editing svg{margin-top:0;}
   .inc-card .rm-in{flex:1;min-width:0;border:0;border-bottom:1.5px solid var(--accent,#2563eb);background:transparent;font-family:inherit;font-size:16px;padding:3px 0;outline:none;color:inherit;border-radius:0;}
   .inc-card .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
+
+.ed-cargo{margin:14px 0 4px;}
+.ed-cargo-t{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 2px 6px;}
+.ed-cargo-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ed-cg{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.ed-cg span{font-size:11.5px;color:var(--muted);padding-left:2px;}
+.ed-cg input{width:100%;box-sizing:border-box;height:42px;padding:0 10px;font-size:16px;color:var(--text,inherit);background:#fff;border:1px solid #d6dbe4;border-radius:10px;outline:none;font-family:inherit;}
+.ed-cg input:focus{border-color:#9aa7bd;}
+.ed-cg-wide{grid-column:1 / -1;}
+.phone[data-theme="dark"] .ed-cg input{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1575,7 +1585,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 12:56 (Правка примечания в «Выполненные»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 13:59 (Окошки «Параметры груза» в заявке)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1703,6 +1713,16 @@
         <div class="cl-add">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <input id="clNewInput" placeholder="Добавить пункт">
+        </div>
+      </div>
+      <div class="ed-cargo" id="edCargo" style="display:none;">
+        <div class="ed-cargo-t">Параметры груза:</div>
+        <div class="ed-cargo-g">
+          <label class="ed-cg"><span>Откуда</span><input type="text" id="edCgFrom" data-cgkey="from" placeholder="Город" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Куда</span><input type="text" id="edCgTo" data-cgkey="to" placeholder="Город" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Вес, т</span><input type="text" id="edCgW" data-cgkey="w" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Объём, м³</span><input type="text" id="edCgV" data-cgkey="v" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg ed-cg-wide"><span>Что везём</span><input type="text" id="edCgD" data-cgkey="d" placeholder="Груз, габариты" autocomplete="off" enterkeyhint="done"></label>
         </div>
       </div>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Заявка:</div>
@@ -5261,7 +5281,7 @@ function cargoInfo(text){
   let out = null;
   const lines = src.split(/\r?\n/);
   if(cargoOrderOk(src)){
-    let mi = -1, measure = '', rest = '';
+    let mi = -1, measure = '', rest = '', m0 = -1, di = -1, inl = false;
     const labRe = /^\s*(?:вес|масса|объ[её]м|габариты?|размеры?|пал(?:л)?еты?)\s*[:\-–]?\s*/i;
     const measOf = (l) => {
       if(!l.trim() || /^\s*[•▪►→·*]/.test(l) || l.length > 160) return null;
@@ -5275,7 +5295,7 @@ function cargoInfo(text){
     for(let i = 1; i < lines.length; i++){
       const r = measOf(lines[i]);
       if(!r) continue;
-      mi = i; measure = r.body; rest = r.rest;
+      mi = i; m0 = i; measure = r.body; rest = r.rest;
       // следующие строки только из размеров/объёма («Вес: …» + «Объём: …», «20 т / 82 м³» + «6х2,4х2,4 м») — склеиваем
       while(!rest && mi + 1 < lines.length){
         const r2 = measOf(lines[mi + 1]);
@@ -5286,12 +5306,12 @@ function cargoInfo(text){
     }
     let desc = '';
     if(mi !== -1){
-      if(rest && cargoLineOk(rest)) desc = rest;
+      if(rest && cargoLineOk(rest)){ desc = rest; di = mi; inl = true; }
       else {
         // описание — первая непустая строка под весом; допускается одна пустая строка между ними
         let j = mi + 1;
         if(j < lines.length && !lines[j].trim()) j++;
-        if(j < lines.length && lines[j].trim() && cargoLineOk(lines[j])) desc = lines[j].trim();
+        if(j < lines.length && lines[j].trim() && cargoLineOk(lines[j])){ desc = lines[j].trim(); di = j; }
       }
     } else {
       // веса нет: описание — первая подходящая строка в блоке сразу после списка адресов («•…») или строки «RUS, 605 км»
@@ -5301,13 +5321,13 @@ function cargoInfo(text){
         for(let j = k + 1; j < lines.length && j <= k + 3; j++){
           const t = lines[j];
           if(!t.trim()) continue;
-          if(cargoLineOk(t)) desc = t.trim();
+          if(cargoLineOk(t)){ desc = t.trim(); di = j; }
           break;
         }
       }
     }
     desc = desc.replace(/\s+/g, ' ').replace(/[.…]+$/, m2 => m2.length > 1 || /…/.test(m2) ? '' : m2).trim();
-    if(measure || desc) out = { measure: measure, desc: desc };
+    if(measure || desc) out = { measure: measure, desc: desc, m0: m0, m1: mi, di: di, inl: inl };
   }
   if(cargoCache.size > 3000) cargoCache.clear();
   cargoCache.set(src, out);
@@ -5322,6 +5342,107 @@ function cargoBlockHtml(n){
     if(c.desc) h += '<div class="cargo-d' + (c.measure ? '' : ' two') + '">' + escapeHtml(c.desc) + '</div>';
     return h ? '<div class="note-cargo" title="' + escapeHtml((c.measure ? c.measure + '\n' : '') + c.desc) + '">' + h + '</div>' : '';
   }catch(e){ return ''; }
+}
+
+// ---- «Параметры груза» в редакторе: откуда / куда / вес / объём / что везём ----
+// Окошки — второй вид того же текста заявки: значения берутся разбором (cargoInfo и маршрут первой строки — как на карточке в ленте),
+// а правка окошка переписывает нужную строку текста. Отдельно ничего не хранится и в облако не пишется.
+const CG_W_RE = /(\d+(?:[.,]\d+)?)\s*(кг|тонн[а-я]*|тн|т)(?![\p{L}\p{N}])/iu;
+const CG_V_RE = /(\d+(?:[.,]\d+)?)\s*(куб(?:\.?\s*м)?|м3|м³|м\^3|м\.?\s*куб)(?![\p{L}\p{N}])/iu;
+const CG_CUT_RE = /\s*(?:[A-Z]{2,3}\s*,\s*\d[\d\s]*\s*км|[•▪►])/;
+function cgSplitRoute(s){ return String(s || '').split(/\s*(?:→|->|—|–)\s*|\s-\s/); }
+function cargoFieldsParse(text){
+  const src = String(text || '');
+  const out = { from: '', to: '', w: '', v: '', d: '' };
+  if(!src.trim()) return out;
+  const parts = cgSplitRoute(cargoRouteText(src));
+  out.from = (parts[0] || '').trim();
+  out.to = parts.slice(1).join(' → ').trim();
+  const c = cargoOrderOk(src) ? cargoInfo(src) : null;
+  if(c){
+    out.d = c.desc || '';
+    const m = c.measure || '';
+    const w = m.match(CG_W_RE); if(w) out.w = /^кг$/i.test(w[2]) ? w[1] + ' кг' : w[1];
+    const v = m.match(CG_V_RE); if(v) out.v = v[1];
+  }
+  return out;
+}
+let cgLastDesc = null;   // строка описания, которую только что записало окошко (если разбор её не узнаёт — всё равно правим её, а не добавляем вторую)
+function cargoInsPos(lines){
+  let k = 0;
+  for(let i = 1; i < lines.length; i++){
+    const l = lines[i];
+    if(/^\s*[•▪►→·*]/.test(l) || /^\s*[A-Za-zА-Яа-я]{2,4}\s*,\s*\d[\d\s]*\s*км\s*$/i.test(l)) k = i;
+    else if(l.trim()) break;
+  }
+  return k + 1;
+}
+function cargoApplyField(text, key, val){
+  val = String(val || '').replace(/\s+/g, ' ').trim();
+  let lines = String(text || '').split(/\r?\n/);
+  if(!lines.join('').trim()) lines = ['Груз:'];
+  if(key === 'from' || key === 'to'){
+    const raw = lines[0], pm = raw.match(/^\s*груз\s*:\s*/i);
+    const body = raw.slice(pm ? pm[0].length : 0);
+    const cut = body.search(CG_CUT_RE);
+    let head = cut > 0 ? body.slice(0, cut) : body, tail = cut > 0 ? body.slice(cut) : '';
+    const parts = cgSplitRoute(head).map(x => x.trim());
+    if(key === 'from') parts[0] = val; else parts[1] = val;
+    while(parts.length > 1 && parts[parts.length - 1] === '') parts.pop();
+    head = parts.join(' → ').trim();
+    const prefix = pm ? pm[0].replace(/\s*$/, head ? ' ' : '') : '';
+    lines[0] = prefix + head + (tail ? (head ? ' ' : '') + tail.replace(/^\s+/, '') : '');
+  } else {
+    const joined = lines.join('\n');
+    const info = cargoOrderOk(joined) ? cargoInfo(joined) : null;
+    const hasM = !!(info && info.m0 >= 0);
+    if(key === 'w' || key === 'v'){
+      const re = key === 'w' ? CG_W_RE : CG_V_RE;
+      const isNum = /^[\d.,]+$/.test(val);
+      const txt = key === 'w' ? (isNum ? val + ' т' : val) : (isNum ? val + ' куб.м' : val);
+      if(hasM){
+        let done = false;
+        for(let i = info.m0; i <= info.m1 && !done; i++){
+          if(!re.test(lines[i])) continue;
+          lines[i] = !val ? lines[i].replace(re, '-') : lines[i].replace(re, (m, num, unit) => isNum ? val + ' ' + unit : val);
+          done = true;
+        }
+        if(!done && val){
+          if(key === 'w'){
+            const dash = lines[info.m0].match(/^(\s*(?:(?:вес|масса)\s*[:\-–]?\s*)?)[-–—](?=\s*(?:\/|$))/i);
+            lines[info.m0] = dash ? lines[info.m0].replace(dash[0], dash[1] + txt) : txt + ' / ' + lines[info.m0];
+          } else {
+            let ok = false;
+            for(let i = info.m0; i <= info.m1 && !ok; i++){
+              if(/(\/\s*)[-–—](?=\s|$)/.test(lines[i])){ lines[i] = lines[i].replace(/(\/\s*)[-–—](?=\s|$)/, '$1' + txt); ok = true; }
+            }
+            if(!ok){
+              const L = lines[info.m1], lm = L.match(cargoLeadRe);
+              if(lm){ const lead = lm[0].replace(/[\s/,;]+$/, ''), rest = L.slice(lm[0].length).trim(); lines[info.m1] = lead + ' / ' + txt + (rest ? ' ' + rest : ''); }
+              else lines[info.m1] = L + ' / ' + txt;
+            }
+          }
+        }
+      } else if(val){
+        lines.splice(cargoInsPos(lines), 0, key === 'w' ? txt + ' / -' : '- / ' + txt);
+      }
+    } else if(key === 'd'){
+      if(info && info.di >= 0){
+        const i = info.di;
+        if(info.inl){ const lm = lines[i].match(cargoLeadRe); const lead = lm ? lm[0].replace(/\s+$/, '') : ''; lines[i] = lead + (val ? ' ' + val : ''); cgLastDesc = null; }
+        else if(val){ lines[i] = val; cgLastDesc = { idx: i, text: val }; }
+        else { lines.splice(i, 1); cgLastDesc = null; }
+      } else if(cgLastDesc && lines[cgLastDesc.idx] === cgLastDesc.text){
+        const i = cgLastDesc.idx;
+        if(val){ lines[i] = val; cgLastDesc = { idx: i, text: val }; } else { lines.splice(i, 1); cgLastDesc = null; }
+      } else if(val){
+        const at = hasM ? info.m1 + 1 : cargoInsPos(lines);
+        lines.splice(at, 0, val); cgLastDesc = { idx: at, text: val };
+      }
+    }
+  }
+  const outText = lines.join('\n');
+  return /^\s*груз\s*:?\s*$/i.test(outText) ? '' : outText;   // всё стёрли — заявка снова пустая
 }
 // Название маршрута для карточки (только отображение, текст заявки не меняется): без «Груз:», без прилипших к нему
 // «RUS, 517 км» и значков «•» (если строка при копировании склеилась), с заглавной буквой в начале и после стрелки/тире.
@@ -7587,6 +7708,7 @@ function sanitizeNoteForCloud(n){
 }
 
 function openEditor(note, isNew){
+  { const cgb = document.getElementById('edCargo'); if(cgb && cgb.contains(document.activeElement)) document.activeElement.blur(); }   // окошки груза не должны держать значения прежней заявки
   if(!isNew && note.syncConflict){
     // Эта заявка ждёт явного решения пользователя (см. handleVersionConflict()
     // и presentSyncConflictChoice()) — показываем выбор вместо обычного
@@ -7853,19 +7975,64 @@ function autoResizeBody(){
   } else {
     // заметка пустая — поле растянуто на всё доступное место, чтобы можно
     // было тапнуть в любом месте (текст при этом всегда начинается сверху)
-    const available = bodyInput.parentElement.clientHeight;
+    const cgBox = document.getElementById('edCargo');
+    const cgH = cgBox && cgBox.style.display !== 'none' ? cgBox.offsetHeight + 12 : 0;
+    const available = Math.max(150, bodyInput.parentElement.clientHeight - cgH);
     bodyInput.style.height = available + 'px';
   }
 }
+
+const CG_IDS = { from: 'edCgFrom', to: 'edCgTo', w: 'edCgW', v: 'edCgV', d: 'edCgD' };
+function cargoFieldsRefresh(){
+  const box = document.getElementById('edCargo');
+  if(!box || typeof editingNote === 'undefined' || !editingNote) return;
+  const txt = bodyInput.value;
+  const inBox = box.contains(document.activeElement);
+  const show = !editingNote.checklist && (inBox || (txt.trim() ? cargoOrderOk(txt) : !!isNewNote));
+  const was = box.style.display !== 'none';
+  box.style.display = show ? '' : 'none';
+  if(!show) return;
+  const f = cargoFieldsParse(txt);
+  Object.keys(CG_IDS).forEach(k => {
+    const el = document.getElementById(CG_IDS[k]);
+    if(el && document.activeElement !== el && el.value !== f[k]) el.value = f[k];
+  });
+  if(!was) autoResizeBody();
+}
+function cargoFieldWrite(key, val){
+  const nt = cargoApplyField(bodyInput.value, key, val);
+  if(nt === bodyInput.value) return;
+  bodyInput.value = nt;
+  lastBodyValue = nt;
+  editingNote.text = nt;
+  autoResizeBody();
+  if(typeof updateBodyPreview === 'function') updateBodyPreview();
+  // остальные окошки (не то, что сейчас правят) подтягиваем из нового текста
+  updatePasteOrderBtn();
+}
+document.querySelectorAll('#edCargo input[data-cgkey]').forEach(el => {
+  el.addEventListener('input', () => cargoFieldWrite(el.dataset.cgkey, el.value));
+  el.addEventListener('change', () => { pushHistory(); });
+  el.addEventListener('keydown', e => {
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    const order = ['edCgFrom','edCgTo','edCgW','edCgV','edCgD'];
+    const i = order.indexOf(el.id);
+    if(i < order.length - 1) document.getElementById(order[i + 1]).focus(); else el.blur();
+  });
+  el.addEventListener('blur', () => { setTimeout(() => { if(!document.getElementById('edCargo').contains(document.activeElement)) cargoFieldsRefresh(); }, 0); });
+});
 function updatePasteOrderBtn(){
+  cargoFieldsRefresh();
   const empty = !bodyInput.value.trim();
   if(isNewNote && empty && !editingNote.checklist){
     bodyInput.placeholder = 'Тап — печатать вручную, двойной тап или удержание — вставить заявку с АТИ';
     bodyInput.classList.add('body-dim');
     // сдвигаем плейсхолдер почти к самому низу поля — туда, где удобно
     // тапнуть/удержать большим пальцем, не тянясь наверх экрана
-    const parentH = bodyInput.parentElement.clientHeight || Math.round(window.innerHeight * 0.55);
-    bodyInput.style.paddingTop = Math.round(parentH * 0.82) + 'px';
+    const cgBox2 = document.getElementById('edCargo');
+    if(cgBox2 && cgBox2.style.display !== 'none') bodyInput.style.paddingTop = '';   // окошки параметров заняли низ — подсказка вверху поля
+    else { const parentH = bodyInput.parentElement.clientHeight || Math.round(window.innerHeight * 0.55); bodyInput.style.paddingTop = Math.round(parentH * 0.82) + 'px'; }
   } else {
     bodyInput.placeholder = 'Заметка...';
     bodyInput.classList.remove('body-dim');
