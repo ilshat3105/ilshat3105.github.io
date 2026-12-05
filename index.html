@@ -1361,6 +1361,40 @@
   .note.lay2 .stage-chip .st-dot.going{background:#22A559;}
   .note.lay2 .stage-chip .st-dot.created{background:#E3A008;}
   .note.lay2 .stage-chip{display:inline-flex;align-items:center;}
+
+  /* ===== Светлая шапка, вкладки грузов сверху, разделы — нижней панелью ===== */
+  .phone:not([data-theme="dark"]){--navy:#ffffff;}
+  .phone:not([data-theme="dark"]) header .icon-btn{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .search{background:#eef1f6;border-color:#d7dde6;box-shadow:none;}
+  .phone:not([data-theme="dark"]) .search svg{color:#6b7587;}
+  .phone:not([data-theme="dark"]) .search input{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .search input::placeholder{color:#6b7587;}
+  .phone:not([data-theme="dark"]) .search .search-clear{background:#d7dde6;color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip{border-bottom:1px solid #e1e6ee;}
+  .phone:not([data-theme="dark"]) .pstrip-row,.phone:not([data-theme="dark"]) .pstrip-sum{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip-mon,.phone:not([data-theme="dark"]) .pstrip-arr,.phone:not([data-theme="dark"]) .pstrip-sum b{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip-bar{background:#dfe4ec;}
+  .phone:not([data-theme="dark"]) .pstrip-fill{background:#2563eb;}
+
+  #cargoToggle.cargo-toggle{position:static;display:flex;gap:0;margin:0;padding:0;background:var(--surface);box-shadow:none;border:none;border-bottom:1px solid var(--line);flex-shrink:0;}
+  #cargoToggle .cargo-btn{flex:1 1 auto;min-width:0;min-height:54px;padding:0 6px;font-size:15px;font-weight:500;color:var(--muted);white-space:nowrap;position:relative;}
+  #cargoToggle .cargo-btn::before{display:none;}
+  #cargoToggle .cargo-btn.active{color:var(--ink);font-weight:700;font-size:15px;}
+  #cargoToggle .cargo-btn.active::after{left:10%;right:10%;bottom:0;height:3px;border-radius:2px;background:var(--ink);}
+  #cargoToggle .cargo-btn .cw{font-weight:700;}
+  #cargoToggle .cargo-btn.active .cw{color:#1a8a46;}
+
+  #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
+  #topTabs .top-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 4px 6px;border-radius:16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#6e788a;}
+  #topTabs .top-tab svg{width:26px;height:26px;flex:none;}
+  #topTabs .top-tab.active{background:#dbe6f8;color:#2563eb;font-size:12.5px;font-weight:700;}
+  #topTabs .top-tab.active::after{display:none;}
+  .phone[data-theme="dark"] #topTabs.top-tabs{background:var(--surface);border-top-color:var(--line);}
+  .phone[data-theme="dark"] #topTabs .top-tab{color:#94a3b8;}
+  .phone[data-theme="dark"] #topTabs .top-tab.active{background:rgba(59,130,246,.2);color:#93c5fd;}
+  .phone.kbd #topTabs{display:none;}
+  .global-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px));}
+  .phone.kbd .global-fab{bottom:24px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1458,19 +1492,15 @@
 
   <div id="syncBadge" style="display:none;padding:6px 16px;font-size:12px;text-align:center;cursor:pointer;"></div>
 
-  <div class="top-tabs" id="topTabs">
-    <button class="top-tab active" data-section="notes">Грузы</button>
-    <button class="top-tab" data-section="fuel">Расходы</button>
-    <button class="top-tab" data-section="service">Автосервис</button>
+  <div class="cargo-toggle" id="cargoToggle" style="display:none;">
+    <button type="button" class="cargo-btn" data-cargo="new">Новые</button>
+    <button type="button" class="cargo-btn active" data-cargo="going">Загружено</button>
+    <button type="button" class="cargo-btn" data-cargo="delivered">Выполненные</button>
   </div>
 
   <main id="main">
     <div class="ptr-indicator" id="ptrIndicator"><div class="spinner"></div></div>
     <div class="msb" id="monthStartBanner" role="button" aria-label="Начался новый месяц: запишите остаток топлива и пробег"><div class="msb-t"><b>Начался новый месяц</b><span>Запишите остаток топлива на начало и пробег.</span></div><button type="button" class="msb-x" id="monthStartBannerX" aria-label="Скрыть до завтра">✕</button></div>
-    <div class="cargo-toggle" id="cargoToggle" style="display:none;">
-      <button type="button" class="cargo-btn active" data-cargo="active">В работе<span class="cargo-total" id="cargoTotal" style="display:none;"></span></button>
-      <button type="button" class="cargo-btn" data-cargo="delivered">Выполнено</button>
-    </div>
     <div class="compose" id="composeBar">Новая заявка</div>
     <div class="summary-bar" id="summaryBar" style="display:none;"></div>
     <div id="content"></div>
@@ -1523,13 +1553,19 @@
     </div>
   </main>
 
+  <div class="top-tabs" id="topTabs">
+    <button class="top-tab active" data-section="notes"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="14" height="12" rx="1.5"/><path d="M15 8h4l3 3.5V16h-7z"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="18.5" r="2"/></svg><span>Грузы</span></button>
+    <button class="top-tab" data-section="fuel"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10.5 16.5V8h3a2.3 2.3 0 0 1 0 4.6h-3M8.5 14.6h5"/></svg><span>Расходы</span></button>
+    <button class="top-tab" data-section="service"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Автосервис</span></button>
+  </div>
+
   <button class="global-fab" id="globalFab" type="button" aria-label="Добавить">+</button>
 
   <div class="overlay" id="overlay"></div>
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-04 22:44 (Точка в статусе, В работе / Загрузился / Выполнено)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 00:49 (Вкладки Новые / Загружено / Выполненные, нижняя панель, светлая шапка)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1647,7 +1683,7 @@
     <div class="editor-fields">
       <div class="ed-num" id="edNum" style="display:none;"></div>
       <div class="ed-reminder-badge" id="edReminderBadge" style="display:none;"></div>
-      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «В работе»</button>
+      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Загружено»</button>
     </div>
     <div class="editor-body">
       <textarea class="body" id="bodyInput" placeholder="Заметка..."></textarea>
@@ -4598,7 +4634,7 @@ let navSectionReturn = null; // список и прокрутка «Грузо�
 let navViewReturn = null; // вкладка/поиск до ухода в Корзину/Архив — вернуть при «Назад»
 let searchQuery = '';
 let currentSection = 'notes'; // 'notes' (Грузы) | 'fuel' | 'service' — объявлено здесь, т.к. renderContent() читает его
-let cargoTab = 'active';      // «Грузы»: 'active' (Доставляется) | 'delivered' (Доставлено); при входе в раздел — 'active'
+let cargoTab = 'going';       // «Грузы»: 'new' (Новые) | 'going' (Загружено) | 'delivered' (Выполненные); при входе в раздел — 'going'
 let editingNote = null; // draft object being edited, or null
 let isNewNote = false;
 // Версия заявки на момент открытия редактора (аудит, пункт №3) — используется
@@ -4612,7 +4648,8 @@ function filtered(){
     if(view === 'trash') return n.trashed;
     if(view === 'archive') return n.archived && !n.trashed;
     // «Доставляется» = все текущие грузы (delivered !== true) независимо от месяца; доставленные — в «Доставлено»
-    return !n.archived && !n.trashed && n.delivered !== true;
+    // три вкладки: «Новые» (stage created) и «Загружено» (остальные недоставленные)
+    return !n.archived && !n.trashed && n.delivered !== true && (cargoTab === 'new' ? noteStageOf(n) === 'created' : noteStageOf(n) !== 'created');
   });
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
@@ -5462,14 +5499,10 @@ function buildGrids(list){
     html += `<div class="section-label">Закреплённые</div><div class="grid">${pinned.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
   }
   if(others.length){
-    // два блока: «Доставляется» (в кузове) выше, «Создан» ниже; в заголовке — вес по всем заявкам этого статуса
-    const going = others.filter(n => noteStageOf(n) === 'going'), created = others.filter(n => noteStageOf(n) === 'created');
-    [['going', 'Загрузился', going], ['created', 'Создана', created]].forEach(([k, t, arr0]) => {
-      if(!arr0.length) return;
-      const arr = queueSort(arr0); // очередь выгрузки: порядок, заданный переносом; новые заявки — сверху
-      const w = stageTons(k);
-      html += `<div class="section-label stage-hdr">${t}${w ? ' · ' + w : ''}</div><div class="grid" data-qgroup="${k}">${arr.map((n, i) => noteCardHtml(n, favInfo[n.id], i + 1)).join('')}</div>`;
-    });
+    // вкладка «Новые» или «Загружено»: одна группа без заголовка (вес показан на вкладке); очередь выгрузки — внутри группы
+    const k = cargoTab === 'new' ? 'created' : 'going';
+    const arr = queueSort(others.filter(n => noteStageOf(n) === k)); // порядок, заданный переносом; новые заявки — сверху
+    if(arr.length) html += `<div class="grid" data-qgroup="${k}">${arr.map((n, i) => noteCardHtml(n, favInfo[n.id], i + 1)).join('')}</div>`;
   }
   return html;
 }
@@ -6065,7 +6098,7 @@ function finishCardGesture(e){
       n.editedAt = Date.now();
       saveState();
       renderContent();
-      showToast(n.delivered ? 'Груз доставлен — перенесён в «Выполнено»' : 'Груз возвращён в «В работе»');
+      showToast(n.delivered ? 'Груз доставлен — перенесён в «Выполненные»' : 'Груз возвращён в «Загружено»');
     }
     return;
   }
@@ -6234,7 +6267,7 @@ drawer.addEventListener('click', (e) => {
   }
   if(btn.getAttribute('data-view') !== 'notes' && view === 'notes') navViewReturn = { cargoTab: cargoTab, searchQuery: searchQuery };
   view = btn.getAttribute('data-view');
-  cargoTab = 'active';
+  cargoTab = 'going';
   drawer.querySelectorAll('button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   drawer.classList.remove('show'); overlay.classList.remove('show');
@@ -11771,7 +11804,7 @@ document.getElementById('edUndeliverBtn').addEventListener('click', () => {
   editingNote.delivered = false;
   editingNote.deliveredAt = null;
   closeEditor(true);
-  showToast('Груз возвращён в «В работе»');
+  showToast('Груз возвращён в «Загружено»');
 });
 // Кнопка «Сохранить» в редакторе и «Сохранить» в вопросе при «Назад» — одна и та же функция.
 function editorSaveRequest(){
@@ -11948,7 +11981,7 @@ function cargoTonsOf(text){
 }
 // ---- Статус заявки: Создан → Доставляется → Доставлено ----
 // Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
-const STAGES = [{ k: 'created', t: 'Создана' }, { k: 'going', t: 'Загрузился' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+const STAGES = [{ k: 'created', t: 'Новая' }, { k: 'going', t: 'Загрузился' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
 function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
 function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
 function stageTons(st){
@@ -11966,7 +11999,7 @@ function stageSet(id, st){
   n.editedAt = Date.now();
   saveState();
   renderContent();
-  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполнено»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполненные»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
 }
 let stageMenuEl = null;
 function stageMenuClose(){ if(stageMenuEl){ stageMenuEl.remove(); stageMenuEl = null; } }
@@ -11997,14 +12030,41 @@ function stageMenuOpen(id, anchor){
 }
 document.addEventListener('click', (e) => { if(stageMenuEl && !e.target.closest('#stageMenu') && !e.target.closest('[data-stagechip]')) stageMenuClose(); }, true);
 document.getElementById('main').addEventListener('scroll', stageMenuClose, { passive: true });
-function cargoTotalUpdate(show){
-  const el = document.getElementById('cargoTotal');
-  if(!el) return;
-  let sum = 0;
-  if(show){
-    for(const n of notes){ if(!n.archived && !n.trashed && n.delivered !== true) sum += cargoTonsOf(n.text); }
+// Вес «Новых» хранится на этом телефоне (не в облаке): набор заявок пачки {id: тонны}. Заявка ушла в «Загружено» — её тонны остаются в пачке;
+// пока в «Новых» есть хоть одна заявка, цифра не уменьшается; новая заявка прибавляется, удалённая/в архиве/в корзине — вычитается; при 0 заявок в «Новых» цифра сбрасывается.
+const NEWTONS_KEY = 'vreyse_newtons_v1';
+let newTonsMap = (function(){ try{ const o = JSON.parse(localStorage.getItem(NEWTONS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } })();
+function newTonsSum(){
+  let changed = false, cnt = 0;
+  const byId = {};
+  for(const n of notes){ if(n) byId[String(n.id)] = n; }
+  for(const n of notes){
+    if(!n || n.archived || n.trashed || n.delivered || noteStageOf(n) !== 'created') continue;
+    cnt++;
+    const t = cargoTonsOf(n.text), id = String(n.id);
+    if(newTonsMap[id] !== t){ newTonsMap[id] = t; changed = true; }
   }
-  el.style.display = 'none';   // вес теперь показан в заголовках групп «Доставляется» / «Создан» (см. buildGrids)
+  if(cnt === 0){ if(Object.keys(newTonsMap).length){ newTonsMap = {}; changed = true; } }
+  else {
+    for(const id of Object.keys(newTonsMap)){
+      const n = byId[id];
+      if(!n || n.archived || n.trashed){ delete newTonsMap[id]; changed = true; }   // заявку удалили — её вес вычитается
+    }
+  }
+  if(changed){ try{ localStorage.setItem(NEWTONS_KEY, JSON.stringify(newTonsMap)); }catch(e){} }
+  if(cnt === 0) return '';
+  let sum = 0; for(const id of Object.keys(newTonsMap)) sum += newTonsMap[id] || 0;
+  const r = Math.round(sum * 10) / 10;
+  return r > 0 ? String(r).replace('.', ',') + ' т' : '';
+}
+function cargoTabsUpdate(){
+  const nw = newTonsSum(), gw = stageTons('going');
+  const set = (k, label, w) => {
+    const b = document.querySelector('#cargoToggle [data-cargo="' + k + '"]'); if(!b) return;
+    const html = label + (w ? ' <span class="cw">' + w + '</span>' : '');
+    if(b.getAttribute('data-h') !== html){ b.innerHTML = html; b.setAttribute('data-h', html); }
+  };
+  set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
 }
 function cargoApplyLayout(){
   const inNotes = currentSection === 'notes';
@@ -12013,13 +12073,13 @@ function cargoApplyLayout(){
   monthStartBannerUpdate();
   diagSafe(pstripUpdate);
   document.getElementById('cargoToggle').style.display = main ? 'flex' : 'none';
-  cargoTotalUpdate(main && !del);
+  cargoTabsUpdate();
   document.querySelectorAll('#cargoToggle .cargo-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-cargo') === cargoTab));
   if(!inNotes) return;
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
   document.getElementById('globalFab').style.display = del ? 'none' : 'flex';
-  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполнено' : 'Поиск: в работе') : 'Поиск';
+  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполненные' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружено')) : 'Поиск';
 }
 document.getElementById('monthStartBanner').addEventListener('click', (e) => {
   if(e.target.closest && e.target.closest('#monthStartBannerX')){
@@ -12046,6 +12106,14 @@ document.getElementById('cargoToggle').addEventListener('click', (e) => {
   renderContent();
 });
 
+
+// Пока открыта клавиатура (фокус в поле ввода), нижняя панель разделов прячется, чтобы не «подпрыгивать» над клавиатурой.
+(function(){
+  const ph = document.querySelector('.phone'); if(!ph) return;
+  const isField = (t) => t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,[contenteditable="true"]');
+  document.addEventListener('focusin', (e) => { if(isField(e.target)) ph.classList.add('kbd'); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if(!isField(document.activeElement)) ph.classList.remove('kbd'); }, 60); });
+})();
 document.getElementById('topTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.top-tab');
   if(!btn) return;
@@ -12054,7 +12122,7 @@ document.getElementById('topTabs').addEventListener('click', (e) => {
   currentSection = btn.getAttribute('data-section');
   if(currentSection !== prevSection) searchReset();
   if(prevSection === 'notes' && currentSection !== 'notes') navSectionReturn = { cargoTab: cargoTab, scroll: (document.getElementById('main') || {}).scrollTop || 0 };
-  if(currentSection === 'notes' && prevSection !== 'notes') cargoTab = 'active';
+  if(currentSection === 'notes' && prevSection !== 'notes') cargoTab = 'going';
   document.querySelectorAll('.top-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const isFuel = currentSection === 'fuel';
@@ -12322,7 +12390,7 @@ incListEl.addEventListener('touchstart', (e) => {
   if(!n || !n.delivered) return;
   const t = e.touches[0];
   incGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending',
-    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «В работе»', th: 0 }] };
+    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Загружено»', th: 0 }] };
 }, { passive: true });
 incListEl.addEventListener('touchmove', (e) => {
   const g = incGesture; if(!g) return;
@@ -12355,7 +12423,7 @@ function incFinishSwipe(e){
   rn.editedAt = Date.now();
   saveState();
   renderIncome();
-  showToast('Груз возвращён в «В работе»');
+  showToast('Груз возвращён в «Загружено»');
 }
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
@@ -18308,7 +18376,7 @@ function syncNativeStatusBar(isDark){
   // Цвета ниже — ориентировочные (под общую сине-серую палитру приложения).
   // Точный цвет стоит свести с theme_color в manifest.json, чтобы строка
   // состояния совпадала с тем, что уже видно при установке как PWA.
-  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#3d5a80' }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#ffffff' }).catch(() => {});
 }
 document.getElementById('themeToggleBtn')?.addEventListener('click', (e) => {
   e.stopPropagation();
