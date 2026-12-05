@@ -100,6 +100,9 @@
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
   .note.drag-active{filter:brightness(.82);box-shadow:0 14px 30px rgba(0,0,0,.32) !important;
     z-index:30;transition:none !important;}
+  .note.drag-q{box-shadow:0 0 0 3px #2563eb,0 14px 30px rgba(0,0,0,.32) !important;z-index:30;transition:none !important;}
+  .note.q-shift{transition:transform .15s ease !important;}
+  .note .q-num{display:inline-block;font-size:15px;font-weight:700;line-height:1;color:var(--ink);margin-right:19px;vertical-align:baseline;}
   .note h4{margin:0 0 6px;font-size:27.5px;font-weight:700;color:var(--ink);padding-right:24px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex-shrink:0;}
   .note p{margin:0;font-size:14.5px;color:var(--ink);white-space:pre-wrap;line-height:1.5;
@@ -559,14 +562,9 @@
   .pstrip-sum{color:#9aa6b8;overflow:hidden;text-overflow:ellipsis;margin-left:2px;}
   .pstrip-sum b{color:#dbe3ee;font-weight:700;}
   .pstrip-days{flex:0 0 auto;font-weight:500;}
-  .pstrip-fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 2px 9px;}
-  .pstrip-col{display:flex;flex-direction:column;gap:2px;min-width:0;padding-left:12px;border-left:1px solid rgba(255,255,255,.12);}
-  .pstrip-col:first-child{padding-left:0;border-left:0;}
-  .pstrip-lbl{font-size:11px;font-weight:500;color:#9aa6b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .pstrip-val{font-size:16px;font-weight:700;color:#dbe3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pstrip-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden;}
   .pstrip-fill{height:100%;width:0;border-radius:3px;background:rgba(120,160,230,.55);}
-  @media (max-width:385px){ .pstrip-val{font-size:15px;} .pstrip-row{font-size:11.5px;} .pstrip-arr{padding:6px 7px;} }
+  @media (max-width:385px){ .pstrip-row{font-size:11.5px;} .pstrip-arr{padding:6px 7px;} }
   #monthStartBanner{display:none !important;} /* плашка «Начался новый месяц» скрыта по просьбе; код и данные топлива не тронуты */
   #incOwedBanner{display:none !important;} /* баннер «Вам должны» скрыт по просьбе; код расчёта сохранён */
   #incOverdueBtn.has-overdue.active{color:var(--ink);}
@@ -614,6 +612,13 @@
   .note .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
   .note.lay2 .note-firm{font-size:14.5px;line-height:1.3;margin:0 0 6px;padding-right:0;}
   /* Фирма внизу карточки «Доставляется»: тонкая разделительная линия, отступы 12 px над ней и 13 px под ней, шрифт 13 px полужирностью 500 (по образцу) */
+  .section-label.stage-hdr{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;}
+  .stage-chip{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .stage-chip svg{flex:0 0 auto;}
+  .stage-menu{position:fixed;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.22);overflow:hidden;}
+  .stage-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:0 18px;height:52px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;}
+  .stage-row:last-child{border-bottom:0;}
+  .stage-row.cur{font-weight:700;}
   .firm-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--steel);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .firm-more svg{transition:transform .15s;}
   .firm-more.open svg{transform:rotate(180deg);}
@@ -967,7 +972,12 @@
   .svc-sug-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;font-size:14px;color:var(--ink);border-top:1px solid var(--card-line);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .svc-sug-row:first-child{border-top:none;}
   .svc-sug-row:active{background:var(--card-line);}
-  .svc-sug-row .sg-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .svc-sug-row .sg-i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:#2563eb;color:#fff;font-size:15px;font-weight:700;line-height:20px;text-align:center;}
+  .svc-sug-row.here{cursor:default;}
+  .svc-sug-row.here .sg-i{background:#d6eede;color:#16803c;font-size:12px;}
+  .svc-sug-row.here .sg-t{color:var(--faint);}
+  .svc-sug-row .sg-here{color:#16803c;font-weight:700;}
+  .svc-sug-row .sg-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .svc-sug-row .sg-w{flex:0 1 auto;max-width:46%;font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .svc-add button{flex:0 0 auto;background:var(--accent);color:#fff;border:none;border-radius:12px;
     padding:0 18px;font-size:22px;font-weight:700;cursor:pointer;}
@@ -1100,6 +1110,12 @@
     box-shadow:0 6px 18px rgba(15,23,42,.055);
     font-weight:700;
   }
+  .exp-fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;}
+  .exp-col{display:flex;flex-direction:column;gap:2px;min-width:0;padding-left:12px;border-left:1px solid var(--line);}
+  .exp-col:first-child{padding-left:0;border-left:0;}
+  .exp-lbl{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .exp-val{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:385px){ .exp-val{font-size:15px;} }
   #incSummaryBar{
     background:var(--surface);
     color:var(--ink);
@@ -1277,6 +1293,128 @@
     .phone{max-width:none;width:100%;height:100vh;border-radius:0;border:0;box-shadow:none;}
   }
 
+
+  /* Макет карточки «Доставляется»: строки фиксированной высоты, данные всегда на одних и тех же местах */
+  .note.lay2{height:auto;min-height:148px;padding:10px 14px 8px 16px;display:flex;flex-direction:column;overflow:hidden;}
+  .note.lay2 .lz-num{display:flex;align-items:center;justify-content:space-between;gap:8px;height:24px;margin:0;padding:0;font-size:12px;line-height:24px;color:#6B7280;white-space:nowrap;flex:none;}
+  .note.lay2 .lz-num .lz-l{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .note.lay2 .lz-num .q-num{font-size:15.5px;color:var(--ink);margin-right:12px;}
+  .note.lay2 .lz-num .firm-more{margin:0;padding:1px 8px;font-size:13px;color:var(--ink);}
+  .note.lay2 .lz-num.has-pin{padding-right:26px;}
+  .note.lay2 .lz-num.has-rem{padding-right:112px;}
+  .note.lay2 .lz-num.has-rem.has-pin{padding-right:138px;}
+  .note.lay2 .lz-num .fav-num{margin-right:8px;}
+  .note.lay2 .lz-flag{flex:none;font-size:13px;font-weight:500;color:#6B7280;white-space:nowrap;}
+  .note.lay2 .lz-route{height:30px;flex:none;display:flex;align-items:center;min-width:0;}
+  .note.lay2 .lz-route .rt{margin:0;padding:0;width:100%;font-size:18px;font-weight:700;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset;color:var(--ink);}
+  .note.lay2 .lz-route .rt strong{font-size:inherit;font-weight:700;}
+  .note.lay2 .lz-route .rt.rt-1{font-size:16.5px;}
+  .note.lay2 .lz-r2,.note.lay2 .lz-r3{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-width:0;}
+  .note.lay2 .lz-r2{height:28px;}
+  .note.lay2 .lz-meas{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#4B5563;}
+  .note.lay2 .lz-amt{flex:none;margin-left:auto;font-size:19.5px;font-weight:700;color:var(--ink);white-space:nowrap;}
+  .note.lay2 .lz-r3{height:32px;}
+  .note.lay2 .lz-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#4B5563;}
+  .note.lay2 .lz-r4 .stage-chip{margin:1px 0 0;flex:none;padding:3px 9px;font-size:12.5px;}
+  .note.lay2 .lz-r4{display:flex;align-items:flex-start;gap:8px;min-height:36px;flex:none;}
+  .note.lay2 .lz-r4 .rm-row{flex:1;min-width:0;margin-top:2px;}
+  .note.lay2 .lz-r4 .rm-row.on svg{opacity:1;color:currentColor;fill:none;}
+  .note.lay2 .lz-clip{flex:none;display:inline-flex;align-items:center;gap:3px;margin-top:4px;color:var(--ink);font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .note.lay2 .lz-clip b{font-weight:600;}
+  .note.lay2 .lz-clip svg{opacity:1;}
+  .note.lay2.favorite .lz-route,.note.lay2.favorite .lz-r2,.note.lay2.favorite .lz-r3,.note.lay2.favorite .lz-r4{padding-right:22px;}
+  .phone[data-theme="dark"] .note.lay2 .lz-num,.phone[data-theme="dark"] .note.lay2 .lz-flag{color:#9CA3AF;}
+  .phone[data-theme="dark"] .note.lay2 .lz-meas,.phone[data-theme="dark"] .note.lay2 .lz-desc{color:#B6BDC8;}
+
+  /* Финальная раскладка карточки: маршрут, вес+сумма, описание+НДС, примечание во всю ширину, низ: очередь слева, скрепка+статус справа */
+  .note.lay2{min-height:0;padding:8px 14px 6px 16px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .note.lay2 .rm-in{-webkit-user-select:text;user-select:text;}
+  .note.lay2 .lz-route{display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;}
+  .note.lay2 .lz-route .rt{flex:1 1 auto;width:auto;min-width:0;line-height:32px;}
+  .note.lay2 .lz-route .firm-more{flex:none;margin:0;padding:1px 8px;font-size:13px;color:var(--ink);}
+  .note.lay2 .lz-route.has-pin{padding-right:26px;}
+  .note.lay2 .lz-route.has-rem{padding-right:112px;}
+  .note.lay2 .lz-route.has-rem.has-pin{padding-right:138px;}
+  .note.lay2 .lz-r3{height:30px;}
+  .note.lay2 .lz-r4{display:block;min-height:30px;}
+  .note.lay2 .lz-r4 .rm-row{margin-top:2px;}
+  .note.lay2 .lz-r5{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:40px;flex:none;}   /* статус и скрепка — справа, под большим пальцем */
+  .note.lay2 .lz-r5 .lz-q .q-num{margin:0;font-size:16px;}
+  .note.lay2 .lz-act{display:flex;align-items:center;gap:10px;}
+  .note.lay2 .lz-act .lz-clip{margin:0;height:34px;padding:0 8px;gap:3px;font-size:15px;}
+  .note.lay2 .lz-act .lz-clip svg{width:20px;height:20px;}
+  .note.lay2 .lz-act .stage-chip{margin:0;flex:none;padding:3px 9px;font-size:12.5px;}
+  #content:has(.note.lay2){padding-bottom:80px;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
+
+  /* Светлая тема: шапка светлее (цвет приложения #3d5a80, как строка состояния); ночная тема не меняется */
+  .phone:not([data-theme="dark"]){--navy:#3d5a80;}
+  .phone:not([data-theme="dark"]) .search{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.14);}
+  .phone:not([data-theme="dark"]) .search input::placeholder{color:rgba(255,255,255,.85);}
+  .phone:not([data-theme="dark"]) .pstrip-row,.phone:not([data-theme="dark"]) .pstrip-sum{color:rgba(255,255,255,.92);}
+  .phone:not([data-theme="dark"]) .pstrip-mon,.phone:not([data-theme="dark"]) .pstrip-arr,.phone:not([data-theme="dark"]) .pstrip-sum b{color:#fff;}
+  .phone:not([data-theme="dark"]) .pstrip-bar{background:rgba(255,255,255,.22);}
+  .phone:not([data-theme="dark"]) .pstrip-fill{background:rgba(255,255,255,.75);}
+
+  /* Статус слева рядом с цифрой очереди (цифра чёрная); внутри рамки статуса цветная точка по статусу; скрепка справа */
+  .note.lay2 .lz-r5 .q-num{min-width:16px;margin:0;font-size:20px;font-weight:700;color:var(--ink);}
+  .note.lay2 .stage-chip{display:inline-flex;align-items:center;}
+
+  /* ===== Светлая шапка, вкладки грузов сверху, разделы — нижней панелью ===== */
+  .phone:not([data-theme="dark"]){--navy:#ffffff;}
+  .phone:not([data-theme="dark"]) header .icon-btn{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .search{background:#eef1f6;border-color:#d7dde6;box-shadow:none;}
+  .phone:not([data-theme="dark"]) .search svg{color:#6b7587;}
+  .phone:not([data-theme="dark"]) .search input{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .search input::placeholder{color:#6b7587;}
+  .phone:not([data-theme="dark"]) .search .search-clear{background:#d7dde6;color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip{border-bottom:1px solid #e1e6ee;}
+  .phone:not([data-theme="dark"]) .pstrip-row,.phone:not([data-theme="dark"]) .pstrip-sum{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip-mon,.phone:not([data-theme="dark"]) .pstrip-arr,.phone:not([data-theme="dark"]) .pstrip-sum b{color:#1e2430;}
+  .phone:not([data-theme="dark"]) .pstrip-bar{background:#dfe4ec;}
+  .phone:not([data-theme="dark"]) .pstrip-fill{background:#2563eb;}
+
+  #cargoToggle.cargo-toggle{position:static;display:flex;gap:0;margin:0;padding:0;background:var(--surface);box-shadow:none;border:none;border-bottom:1px solid var(--line);flex-shrink:0;}
+  #cargoToggle .cargo-btn{flex:1 1 auto;min-width:0;min-height:54px;padding:0 6px;font-size:15px;font-weight:500;color:var(--muted);white-space:nowrap;position:relative;}
+  #cargoToggle .cargo-btn::before{display:none;}
+  #cargoToggle .cargo-btn.active{color:var(--ink);font-weight:700;font-size:15px;}
+  #cargoToggle .cargo-btn.active::after{left:10%;right:10%;bottom:0;height:3px;border-radius:2px;background:var(--ink);}
+  #cargoToggle .cargo-btn .cw{font-weight:700;}
+  #cargoToggle .cargo-btn.active .cw{color:#1a8a46;}
+
+  #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
+  #topTabs .top-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 4px 6px;border-radius:16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#6e788a;}
+  #topTabs .top-tab svg{width:26px;height:26px;flex:none;}
+  #topTabs .top-tab.active{background:#dbe6f8;color:#2563eb;font-size:12.5px;font-weight:700;}
+  #topTabs .top-tab.active::after{display:none;}
+  .phone[data-theme="dark"] #topTabs.top-tabs{background:var(--surface);border-top-color:var(--line);}
+  .phone[data-theme="dark"] #topTabs .top-tab{color:#94a3b8;}
+  .phone[data-theme="dark"] #topTabs .top-tab.active{background:rgba(59,130,246,.2);color:#93c5fd;}
+  .phone.kbd #topTabs{display:none;}
+  .global-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px));}
+  .phone.kbd .global-fab{bottom:24px;}
+
+  /* номер очереди — перед маршрутом, светло-серый и тонкий */
+  .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 10px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
+  .note.lay2 .lz-route .q-num:empty{display:none;}
+
+  /* примечание в «Выполненные»: правка на месте */
+  .inc-rm.editing{align-items:center;}
+  .inc-rm.editing svg{margin-top:0;}
+  .inc-card .rm-in{flex:1;min-width:0;border:0;border-bottom:1.5px solid var(--accent,#2563eb);background:transparent;font-family:inherit;font-size:16px;padding:3px 0;outline:none;color:inherit;border-radius:0;}
+  .inc-card .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
+
+.ed-cargo{margin:14px 0 4px;}
+.ed-cargo-t{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 2px 6px;}
+.ed-cargo-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ed-cg{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.ed-cg span{font-size:11.5px;color:var(--muted);padding-left:2px;}
+.ed-cg input{width:100%;box-sizing:border-box;height:42px;padding:0 10px;font-size:16px;color:var(--text,inherit);background:#fff;border:1px solid #d6dbe4;border-radius:10px;outline:none;font-family:inherit;}
+.ed-cg input:focus{border-color:#9aa7bd;}
+.ed-cg-wide{grid-column:1 / -1;}
+.ed-cg textarea{width:100%;box-sizing:border-box;min-height:86px;padding:10px;font-size:16px;line-height:1.45;color:var(--text,inherit);background:#fff;border:1px solid #d6dbe4;border-radius:10px;outline:none;font-family:inherit;resize:none;overflow:hidden;display:block;}
+.ed-cg textarea:focus{border-color:#9aa7bd;}
+.phone[data-theme="dark"] .ed-cg textarea{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
+.phone[data-theme="dark"] .ed-cg input{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1366,32 +1504,23 @@
 
   <div class="pstrip" id="progStrip" style="display:none;">
     <div class="pstrip-row">
-      <span class="pstrip-l"><button type="button" class="pstrip-arr" id="pstripPrev" aria-label="Предыдущий месяц">‹</button><span class="pstrip-mon" id="pstripMon"></span><button type="button" class="pstrip-arr" id="pstripNext" aria-label="Следующий месяц">›</button></span>
+      <span class="pstrip-l"><button type="button" class="pstrip-arr" id="pstripPrev" aria-label="Предыдущий месяц">‹</button><span class="pstrip-mon" id="pstripMon"></span><button type="button" class="pstrip-arr" id="pstripNext" aria-label="Следующий месяц">›</button><span class="pstrip-sum" id="pstripSum"></span></span>
       <span class="pstrip-days" id="pstripDays"></span>
-    </div>
-    <div class="pstrip-fig">
-      <div class="pstrip-col"><span class="pstrip-lbl" id="pstripIncL">Доходы</span><b class="pstrip-val" id="pstripInc"></b></div>
-      <div class="pstrip-col"><span class="pstrip-lbl">Расходы</span><b class="pstrip-val" id="pstripExp"></b></div>
-      <div class="pstrip-col"><span class="pstrip-lbl">Остаток</span><b class="pstrip-val" id="pstripRes"></b></div>
     </div>
     <div class="pstrip-bar"><div class="pstrip-fill" id="pstripFill"></div></div>
   </div>
 
   <div id="syncBadge" style="display:none;padding:6px 16px;font-size:12px;text-align:center;cursor:pointer;"></div>
 
-  <div class="top-tabs" id="topTabs">
-    <button class="top-tab active" data-section="notes">Грузы</button>
-    <button class="top-tab" data-section="fuel">Расходы</button>
-    <button class="top-tab" data-section="service">Автосервис</button>
+  <div class="cargo-toggle" id="cargoToggle" style="display:none;">
+    <button type="button" class="cargo-btn" data-cargo="new">Новые</button>
+    <button type="button" class="cargo-btn active" data-cargo="going">Загружено</button>
+    <button type="button" class="cargo-btn" data-cargo="delivered">Выполненные</button>
   </div>
 
   <main id="main">
     <div class="ptr-indicator" id="ptrIndicator"><div class="spinner"></div></div>
     <div class="msb" id="monthStartBanner" role="button" aria-label="Начался новый месяц: запишите остаток топлива и пробег"><div class="msb-t"><b>Начался новый месяц</b><span>Запишите остаток топлива на начало и пробег.</span></div><button type="button" class="msb-x" id="monthStartBannerX" aria-label="Скрыть до завтра">✕</button></div>
-    <div class="cargo-toggle" id="cargoToggle" style="display:none;">
-      <button type="button" class="cargo-btn active" data-cargo="active">Доставляется<span class="cargo-total" id="cargoTotal" style="display:none;"></span></button>
-      <button type="button" class="cargo-btn" data-cargo="delivered">Доставлено</button>
-    </div>
     <div class="compose" id="composeBar">Новая заявка</div>
     <div class="summary-bar" id="summaryBar" style="display:none;"></div>
     <div id="content"></div>
@@ -1444,13 +1573,19 @@
     </div>
   </main>
 
+  <div class="top-tabs" id="topTabs">
+    <button class="top-tab active" data-section="notes"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="14" height="12" rx="1.5"/><path d="M15 8h4l3 3.5V16h-7z"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="18.5" r="2"/></svg><span>Грузы</span></button>
+    <button class="top-tab" data-section="fuel"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10.5 16.5V8h3a2.3 2.3 0 0 1 0 4.6h-3M8.5 14.6h5"/></svg><span>Расходы</span></button>
+    <button class="top-tab" data-section="service"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Автосервис</span></button>
+  </div>
+
   <button class="global-fab" id="globalFab" type="button" aria-label="Добавить">+</button>
 
   <div class="overlay" id="overlay"></div>
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-01 01:24 (Шапка: доходы, расходы, остаток)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 16:16 (Убраны кружки в статусе)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1568,7 +1703,7 @@
     <div class="editor-fields">
       <div class="ed-num" id="edNum" style="display:none;"></div>
       <div class="ed-reminder-badge" id="edReminderBadge" style="display:none;"></div>
-      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Доставляется»</button>
+      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Загружено»</button>
     </div>
     <div class="editor-body">
       <textarea class="body" id="bodyInput" placeholder="Заметка..."></textarea>
@@ -1578,6 +1713,17 @@
         <div class="cl-add">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <input id="clNewInput" placeholder="Добавить пункт">
+        </div>
+      </div>
+      <div class="ed-cargo" id="edCargo" style="display:none;">
+        <div class="ed-cargo-t">Параметры груза:</div>
+        <div class="ed-cargo-g">
+          <label class="ed-cg"><span>Откуда</span><input type="text" id="edCgFrom" data-cgkey="from" placeholder="Город" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Куда</span><input type="text" id="edCgTo" data-cgkey="to" placeholder="Город" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Вес, т</span><input type="text" id="edCgW" data-cgkey="w" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg"><span>Объём, м³</span><input type="text" id="edCgV" data-cgkey="v" placeholder="0" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg ed-cg-wide"><span>Что везём</span><input type="text" id="edCgD" data-cgkey="d" placeholder="Груз, габариты" autocomplete="off" enterkeyhint="next"></label>
+          <label class="ed-cg ed-cg-wide"><span>Заметки</span><textarea id="edCgR" rows="3" maxlength="200" placeholder="Заметки к заявке…" autocomplete="off"></textarea></label>
         </div>
       </div>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Заявка:</div>
@@ -1878,6 +2024,7 @@ const DIAG = (() => {
     owner: ownerInit, authAt: 0, lsCache: null, flags: {}, enableGen: 0, cleaning: false, cleanTry: 0, cleanFailLogged: false,
     cloudSent: 0, remote: [], internalErrors: 0, lastKey: '', lastKeyTs: 0, inCon: false, viewSig: '', restore: null };
   let opGetter = null;   // Супердиагностика подставляет operationId текущей операции
+  let etHook = null;     // этап 2: каждое замеченное изменение editedAt передаётся в EDG (только наблюдение)
   const opNow = () => { try{ return opGetter ? (opGetter() || '') : ''; }catch(_){ return ''; } };
   let dev = '';
   try{ dev = localStorage.getItem(DEV_KEY) || ''; if(!dev){ dev = Math.random().toString(36).slice(2, 6); localStorage.setItem(DEV_KEY, dev); } }catch(e){ dev = dev || ('t' + Math.random().toString(36).slice(2, 5)); }
@@ -2044,7 +2191,16 @@ const DIAG = (() => {
           return;
         }
         const ch = changes(p, c);
-        if(ch) log(typeFor(ch), 'info', srcNow(), { id, num: c.num, msg: 'Изменение заявки (' + where + ')', d: { ch } });
+        if(ch){
+          // этап 2: отличаем правку содержимого от чисто служебной (меняется только editedAt) и называем источник editedAt только если он известен
+          const sres = srcNow();
+          const svcOnly = Object.keys(ch).every(k => k === 'et');
+          const known = sres.indexOf('код приложения (источник не определён)') !== 0;
+          const dd = { ch, svc: svcOnly };
+          if(ch.et) dd.etSrc = known ? sres : 'неизвестно';
+          log(typeFor(ch), 'info', sres, { id, num: c.num, msg: 'Изменение заявки (' + where + ')' + (svcOnly ? ' — только служебное поле editedAt' : ''), d: dd });
+          if(ch.et && etHook){ try{ etHook(id, ch.et[0], ch.et[1], known ? sres : 'неизвестно', svcOnly, where); }catch(_){} }
+        }
       });
       // Заявки, которые пропали по списку замены выбранной копии (восстановление), — это ожидаемая замена: информация.
       // Всё, чего в этом списке нет, остаётся предупреждением / ошибкой, как и раньше.
@@ -2586,10 +2742,146 @@ const DIAG = (() => {
   return {
     log, diff, mark, user, replaceIntent, internalError, flush, viewTick, sum, status,
     restoreBegin, restorePlan, restoreApplied, restoreOk, restoreFail, restoreExpected,
-    sid, dev: devLabel, S, setOpGetter: (f) => { opGetter = f; },
+    sid, dev: devLabel, S, setOpGetter: (f) => { opGetter = f; }, setEtHook: (f) => { etHook = f; }, op: opNow,
     entries: () => S.buf.filter(visible).concat(S.remote).sort((a, b) => b.ts - a.ts || (b.n || 0) - (a.n || 0)),
     setOwner, hash: hashUid, cleanupNow: maybeCleanup, cloudOn: cloudOnNow, enableCloud, disableCloud, loadRemote, storageError: () => S.err
   };
+})();
+
+// ==================== СУПЕРДИАГНОСТИКА · ЭТАП 2: редактор заявки и источник editedAt ====================
+// Только НАБЛЮДЕНИЕ: ничего не читает из Firebase, не пишет в него и не меняет данные. Пишет в тот же журнал (DIAG.log), события
+// получают тот же operationId. Содержимого заявок нет: только id, номера, длины, версии (editedAt) и признаки состояния.
+// Любая ошибка здесь гасится (вызывается только через diagSafe) и работе приложения не мешает.
+const EDG = (() => {
+  const st = { openSeq: 0, cur: null, closed: new Map(), etLog: new Map(), txSeq: 0, prevN: 0, lastSaveAt: 0, lastCloseAt: 0, lastCloseCommit: null };
+  const g = (fn, d) => { try{ const v = fn(); return v === undefined ? d : v; }catch(_){ return d; } };
+  const safeSum = (n) => { const x = DIAG.sum(n); delete x.t; return x; };
+  // версии одной заявки «сейчас»: живая в notes, база редактора, очередь проверки, летящая транзакция, подтверждённая облаком
+  function versions(id){
+    const sid = String(id);
+    const n = g(() => notes.find(x => String(x.id) === sid), null);
+    const pe = g(() => notesPendingVersionCheck.get(sid), null);
+    return {
+      live: n ? (n.editedAt || n.createdAt || 0) : null,
+      base: g(() => (editorBaseVersion && String(editorBaseVersion.id) === sid) ? editorBaseVersion.editedAt : null, null),
+      pend: !!pe, pendExp: pe ? pe.expectedServerEditedAt : null,
+      tx: g(() => notesUnderTransaction.has(sid), null),
+      synced: g(() => { const v = lastSyncedNotes.get(sid); return v == null ? null : v; }, null),
+      flag: n ? !!n.syncConflict : null,
+      inFlight: g(() => !!cloudSaveInFlight, null)
+    };
+  }
+  // кто и когда менял editedAt (по данным DIAG.diff): источник «неизвестно», если он не отмечен достоверно
+  function etPush(id, from, to, src, svc, where){
+    const k = String(id); let a = st.etLog.get(k);
+    if(!a){ a = []; st.etLog.set(k, a); if(st.etLog.size > 60) st.etLog.delete(st.etLog.keys().next().value); }
+    a.push({ t: Date.now(), from, to, src, svc: !!svc, where });
+    if(a.length > 8) a.shift();
+  }
+  function etSince(id, t){ return (st.etLog.get(String(id)) || []).filter(x => x.t >= t); }
+  function open(note, isNew){
+    const id = isNew ? '' : String(note.id);
+    const lc = id ? st.closed.get(id) : null;
+    st.openSeq++;
+    st.cur = { o: st.openSeq, id, t: Date.now() };
+    DIAG.log('editor.open', 'info', 'editor', { id, num: note.number,
+      msg: isNew ? 'Открыт редактор новой заявки' : (lc ? 'ПОВТОРНОЕ открытие редактора той же заявки' : 'Открыт редактор заявки'),
+      d: { o: st.openSeq, isNew: !!isNew, reopen: !!lc, sinceCloseMs: lc ? Date.now() - lc.t : null, prevCloseCommit: lc ? lc.commit : null, prevChanged: lc ? lc.changed : null, ver: id ? versions(id) : null, sum: safeSum(note) } });
+  }
+  function close(commit){
+    const c = st.cur, id = (c && c.id) || g(() => editingNote && editingNote.id != null ? String(editingNote.id) : '', '');
+    st.lastCloseAt = Date.now(); st.lastCloseCommit = !!commit;
+    if(id) st.closed.set(id, { t: Date.now(), commit: !!commit, changed: null });
+    if(st.closed.size > 40) st.closed.delete(st.closed.keys().next().value);
+    DIAG.log('editor.close', 'info', 'editor', { id, num: g(() => editingNote && editingNote.number, null),
+      msg: 'Закрытие редактора (' + (commit ? 'с сохранением' : 'без сохранения') + ')',
+      d: { o: c ? c.o : null, commit: !!commit, openMs: c ? Date.now() - c.t : null, editingNoteNull: !g(() => editingNote, null), isNew: g(() => !!isNewNote, null), ver: id ? versions(id) : null } });
+  }
+  function decided(changed){
+    const c = st.cur, id = c && c.id;
+    const r = id ? st.closed.get(id) : null; if(r) r.changed = !!changed;
+    if(changed) st.lastSaveAt = Date.now();
+    else DIAG.log('editor.close.nochange', 'info', 'editor', { id: id || '', msg: 'Содержимое не изменено: сохранения и записи editedAt не будет', d: { o: c ? c.o : null } });
+  }
+  // результат каждого условия проверки конфликта в closeEditor
+  function check(o){
+    const c = st.cur, id = o.id, since = c ? etSince(id, c.t) : [];
+    const bySrc = {}; since.forEach(x => { bySrc[x.src] = (bySrc[x.src] || 0) + 1; });
+    const own = since.length > 0 && since.every(x => /tx\.confirm/.test(x.src));
+    const conflict = !!(o.deletedElsewhere || o.externallyChanged);
+    DIAG.log(conflict ? 'editor.conflict' : 'editor.check', conflict ? 'warn' : 'info', 'editor', { id, now: conflict,
+      msg: conflict
+        ? (o.deletedElsewhere ? 'Показано окно: заявка «удалена на другом телефоне»' : 'Показано окно: заявка «изменена на другом телефоне, пока вы её редактировали»')
+        : 'Проверка версии при сохранении: конфликта нет',
+      d: { o: c ? c.o : null, deletedElsewhere: !!o.deletedElsewhere, externallyChanged: !!o.externallyChanged, isPendingDraft: !!o.isPendingDraft,
+        liveEt: o.liveEt, editorBase: o.base, liveEqBase: o.liveEt === o.base, ver: versions(id),
+        etChangesSinceOpen: since.map(x => ({ agoMs: Date.now() - x.t, etFrom: x.from, etTo: x.to, src: x.src, svcOnly: x.svc })),
+        etSources: bySrc, onlyOwnTxConfirm: own,
+        reason: conflict ? (own ? 'вероятно: собственное подтверждение сохранения облаком (в журнале нет входящих изменений от других устройств)' : (since.length ? 'неизвестно: среди изменений editedAt есть не только своё подтверждение' : 'неизвестно: изменений editedAt после открытия редактора в журнале нет')) : null } });
+  }
+  function choice(id, yes, kind){
+    DIAG.user(yes ? 'editor.conflict.yes' : 'editor.conflict.no', { id, now: true,
+      msg: 'Выбор в окне конфликта: «' + (yes ? 'Да' : 'Нет') + '» (' + kind + ')',
+      d: { kind, ver: versions(id),
+        result: yes ? (kind === 'deleted' ? 'сохраняется как новая заявка' : 'версия пользователя уйдёт на сервер через проверенную запись; итог — события tx.ok / tx.fail')
+                    : 'свежая версия оставлена как есть, черновик отброшен, данные в облаке не менялись' } });
+  }
+  function saveTx(id, expected){
+    DIAG.log('editor.save.tx', 'info', 'editor', { id, msg: 'Сохранение существующей заявки: запись через проверку версии на сервере', d: { expected, ver: versions(id) } });
+  }
+  // ---- транзакции сохранения ----
+  function txStart(note, expected, liveUI, retriesLeft){
+    const n = ++st.txSeq, id = String(note.id);
+    DIAG.log('tx.start', 'info', 'firebase:commitNoteWithServerCheck', { id, num: note.number, msg: 'Старт проверенной записи заявки #' + n,
+      d: { tx: n, expected, noteEt: note.editedAt || null, liveUI: !!liveUI, retriesLeft, ver: versions(id), editorOpenSameNote: !!g(() => editingNote && String(editingNote.id) === id && editorOverlay.classList.contains('show'), false) } });
+    return { n, id, t0: Date.now(), reads: 0 };
+  }
+  function txDedup(note, expected){
+    DIAG.log('tx.dedup', 'info', 'firebase:commitNoteWithServerCheck', { id: String(note.id), num: note.number, msg: 'Транзакция для этой заявки уже летит: новая не запущена, черновик обновлён в очереди', d: { expected, ver: versions(note.id) } });
+  }
+  function txRead(tx, serverEt, expected){
+    if(!tx) return; tx.reads++;
+    DIAG.log('tx.read', serverEt !== expected ? 'warn' : 'info', 'firebase:transaction', { id: tx.id, msg: 'Чтение версии на сервере внутри транзакции (попытка ' + tx.reads + ')',
+      d: { tx: tx.n, attempt: tx.reads, expected, serverEt, match: serverEt === expected } });
+  }
+  // подтверждение собственной записи: сразу после него локальный editedAt заявки заменяется на newEt
+  function txApply(tx, id, newEt){
+    const n = g(() => notes.find(x => String(x.id) === String(id)), null);
+    const open = !!g(() => editingNote && String(editingNote.id) === String(id) && editorOverlay.classList.contains('show'), false);
+    DIAG.mark('tx.confirm', 'cloud');   // источник ближайшего изменения editedAt в журнале — своя подтверждённая транзакция
+    DIAG.log('tx.ok', open ? 'warn' : 'info', 'firebase:commitNoteWithServerCheck', { id: String(id), num: n ? n.number : null,
+      msg: 'Своя запись подтверждена сервером: локальный editedAt заявки заменяется на новый' + (open ? ' ПОКА РЕДАКТОР ЭТОЙ ЗАЯВКИ ОТКРЫТ' : ''),
+      d: { tx: tx ? tx.n : null, ms: tx ? Date.now() - tx.t0 : null, reads: tx ? tx.reads : null, etFrom: n ? (n.editedAt || n.createdAt || 0) : null, etTo: newEt, editorOpenSameNote: open, editorBase: open ? g(() => editorBaseVersion.editedAt, null) : null, ver: versions(id) } });
+  }
+  function txFail(tx, id, err, expected){
+    const vc = !!(err && err.versionConflict);
+    DIAG.log(vc ? 'tx.conflict' : 'tx.fail', vc ? 'warn' : 'error', 'firebase:commitNoteWithServerCheck', { id: String(id), now: vc,
+      msg: vc ? 'Сервер сообщил о другой версии заявки: запись не выполнена' : 'Проверенная запись не выполнена: ' + (err && (err.code || err.message) || 'неизвестно'),
+      d: { tx: tx ? tx.n : null, ms: tx ? Date.now() - tx.t0 : null, reads: tx ? tx.reads : null, expected, serverEt: vc ? err.serverEt : null, serverExists: vc ? err.serverExists : null, code: err && err.code || null, ver: versions(id) } });
+  }
+  // ---- updateBodyPreview: вызов при закрытом редакторе (editingNote = null) ----
+  function preview(){
+    if(g(() => editingNote, null) && g(() => editorOverlay.classList.contains('show'), false)) return;
+    if(++st.prevN > 12) return;
+    let frames = [];
+    try{
+      frames = String(new Error().stack || '').split('\n').slice(2, 8).map(l => {
+        let m = l.match(/at\s+(.+?)\s+\(.*?:(\d+):(\d+)\)\s*$/) || l.match(/at\s+(.*?:)?(\d+):(\d+)\s*$/);
+        return m ? ((m[1] && !/:$/.test(m[1]) ? m[1] : 'анонимная') + ' L' + m[2] + ':' + m[3]) : l.trim().slice(0, 60);
+      });
+    }catch(_){}
+    const nul = !g(() => editingNote, null);
+    const c = st.cur;
+    DIAG.log('editor.preview.anomaly', nul ? 'error' : 'warn', 'editor:updateBodyPreview', { id: c ? c.id : '', now: true,
+      msg: nul ? 'updateBodyPreview вызван, когда editingNote = null (редактор уже закрыт): следующая строка функции вызовет ошибку JS'
+               : 'updateBodyPreview вызван при закрытом окне редактора (editingNote есть)',
+      d: { editingNoteNull: nul, overlayShown: g(() => editorOverlay.classList.contains('show'), null), callers: frames,
+        lastEditorId: c ? c.id : null, lastOpenAgeMs: c ? Date.now() - c.t : null, sinceCloseMs: st.lastCloseAt ? Date.now() - st.lastCloseAt : null,
+        lastCloseCommit: st.lastCloseCommit, sinceLastSaveMs: st.lastSaveAt ? Date.now() - st.lastSaveAt : null,
+        effect: st.lastSaveAt && st.lastCloseAt >= st.lastSaveAt ? 'closeEditor уже завершился (сохранение выполнено до этого вызова)' : 'неизвестно' } });
+  }
+  DIAG.setEtHook(etPush);
+  return { open, close, decided, check, choice, saveTx, txStart, txDedup, txRead, txApply, txFail, preview, versions };
 })();
 
 // ==================== СУПЕРДИАГНОСТИКА ====================
@@ -4373,7 +4665,7 @@ let navSectionReturn = null; // список и прокрутка «Грузо�
 let navViewReturn = null; // вкладка/поиск до ухода в Корзину/Архив — вернуть при «Назад»
 let searchQuery = '';
 let currentSection = 'notes'; // 'notes' (Грузы) | 'fuel' | 'service' — объявлено здесь, т.к. renderContent() читает его
-let cargoTab = 'active';      // «Грузы»: 'active' (Доставляется) | 'delivered' (Доставлено); при входе в раздел — 'active'
+let cargoTab = 'going';       // «Грузы»: 'new' (Новые) | 'going' (Загружено) | 'delivered' (Выполненные); при входе в раздел — 'going'
 let editingNote = null; // draft object being edited, or null
 let isNewNote = false;
 // Версия заявки на момент открытия редактора (аудит, пункт №3) — используется
@@ -4387,7 +4679,8 @@ function filtered(){
     if(view === 'trash') return n.trashed;
     if(view === 'archive') return n.archived && !n.trashed;
     // «Доставляется» = все текущие грузы (delivered !== true) независимо от месяца; доставленные — в «Доставлено»
-    return !n.archived && !n.trashed && n.delivered !== true;
+    // три вкладки: «Новые» (stage created) и «Загружено» (остальные недоставленные)
+    return !n.archived && !n.trashed && n.delivered !== true && (cargoTab === 'new' ? noteStageOf(n) === 'created' : noteStageOf(n) !== 'created');
   });
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
@@ -4515,11 +4808,11 @@ let remarkDraft = null; // { id, value } — незавершённый ввод
 function remarkEditHtml(n, value){
   return `${REMARK_PEN}<input class="rm-in" type="text" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Примечание" value="${escapeHtml(value)}"><button type="button" class="rm-ok" data-remark-ok="${n.id}">Готово</button>`;
 }
-function remarkRowHtml(n){
+function remarkRowHtml(n, extra){
   const t = String(n.remark || '').trim();
-  if(remarkDraft && remarkDraft.id == n.id) return `<div class="rm-row on editing" data-remark="${n.id}">${remarkEditHtml(n, remarkDraft.value)}</div>`;
+  if(remarkDraft && remarkDraft.id == n.id) return `<div class="rm-row on editing${extra ? ' ' + extra : ''}" data-remark="${n.id}">${remarkEditHtml(n, remarkDraft.value)}</div>`;
   const open = t && remarkOpenIds.has(String(n.id));
-  return `<div class="rm-row${t ? ' on' : ''}${open ? ' open has-more' : ''}" data-remark="${n.id}">${REMARK_PEN}${t ? `<span class="rm-tx">${escapeHtml(t)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${open ? 'свернуть' : 'ещё'}</button>` : ''}</div>`;
+  return `<div class="rm-row${t ? ' on' : ''}${open ? ' open has-more' : ''}${extra ? ' ' + extra : ''}" data-remark="${n.id}">${REMARK_PEN}${t ? `<span class="rm-tx">${escapeHtml(t)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${open ? 'свернуть' : 'ещё'}</button>` : ''}</div>`;
 }
 // «ещё» / «свернуть» у длинного примечания (главная и «Доставлено»): только показ, ничего не сохраняется и не правится
 const remarkOpenIds = new Set();
@@ -4566,7 +4859,7 @@ function remarkCommit(id){
   renderContent();
 }
 
-function noteCardHtml(n, favInfo){
+function noteCardHtml(n, favInfo, qn){
   const isFav = !!n.favorite && !n.trashed; // в корзине избранное не показываем
   const photos = n.photos || [];
   const pdfs = (n.pdfFiles || []).filter(Boolean);
@@ -4609,7 +4902,7 @@ function noteCardHtml(n, favInfo){
         <span class="fav-num">${favNum || ''}</span>
         ${n.number ? `<span>№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}</span>` : ''}
       </div>`
-    : (n.number ? `<div class="note-num">№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}</div>` : '');
+    : ((n.number || qn) ? `<div class="note-num">${qn ? `<span class="q-num">${qn}</span>` : ''}${n.number ? `№${n.number}${n.createdAt ? ' · ' + formatNoteDate(n.createdAt) : ''}` : ''}</div>` : '');
   const firmHtml = firmLineHtml(n, 'note-firm');
   // «Доставляется»: на карточке только одна миниатюра (первое фото, а если фото нет — первый PDF); остальные открываются внутри заявки
   let oneThumbHtml = '';
@@ -4625,18 +4918,29 @@ function noteCardHtml(n, favInfo){
       : (n.amount && incCategoryOf(n) === 'nds' ? '<div class="flag-tags"><span class="flag-tag">с НДС</span></div>' : '');
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
+    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    // макет карточки: все данные в строго фиксированных строках (только отображение)
+    const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
+    const cg = cargoInfo(n.text) || {};
+    const routeH = titleShown ? `<h4 class="rt">${escapeHtml(titleShown)}</h4>` : `<p class="rt">${cargoRouteBodyHtml(n.text)}</p>`;
+    const fileCnt = photos.length + pdfs.length;
+    const clipSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
+    const clipAttr = photos.length ? `data-cardphoto="${n.id}:0"` : (pdfs.length ? `data-cardpdf="${n.id}:${escapeHtml(String(pdfs[0].id))}"` : '');
+    const clipH = fileCnt ? `<span class="lz-clip" ${clipAttr}>${clipSvg}<b>${fileCnt}</b></span>` : '';
     return `<div class="note lay2 ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
     </button>` : ''}
     ${n.pinned ? `<span class="pin"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l1.5 5.5L19 9l-5 3 1 6-3-3-3 3 1-6-5-3 5.5-1.5z"/></svg></span>` : ''}
     ${n.reminderAt ? `<span class="reminder-tag${n.reminderAt < Date.now() ? ' overdue' : ''}" style="right:${n.pinned ? 36 : 12}px;">🔔 ${formatReminderDate(n.reminderAt)}</span>` : ''}
-    ${numberBlockHtml}
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
-    <div class="note-row"><div class="note-main">${titleShown ? `<h4${titleOrder ? ' class="rt"' : ''}>${escapeHtml(titleShown)}</h4>` : ''}${body}</div>${(amountH || flagsH || oneThumbHtml) ? `<div class="note-side${oneThumbHtml ? ' has-att' : ''}">${amountH}${flagsH}${oneThumbHtml ? `<div class="side-att">${oneThumbHtml}</div>` : ''}</div>` : ''}</div>
-    ${remarkRowHtml(n)}
-    ${firmShownHtml(n, 'note-firm firm-below', false, true)}
+    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${firmChipHtml(n)}</div>
+    <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${n.amount ? `<span class="lz-amt">${formatAmount(n.amount)}</span>` : ''}</div>
+    <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
+    <div class="lz-r4">${remarkRowHtml(n)}</div>
+    <div class="lz-r5"><span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
+    ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
   </div>`;
   }
   return `<div class="note ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
@@ -4880,7 +5184,7 @@ function firmRelCardsHtml(list){
   return list.map(n => {
     const status = getPaymentStatus(n);
     const payLabel = status === 'full' ? 'Оплачено' : status === 'partial' ? 'Частично оплачено' : 'Не оплачено';
-    const statusLabel = n.delivered ? 'Доставлено · ' + payLabel : (n.archived ? 'В архиве' : 'Доставляется');
+    const statusLabel = n.delivered ? 'Доставлено · ' + payLabel : (n.archived ? 'В архиве' : 'Загрузился');
     const route = n.title || (n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия';
     const amountLine = !n.amount ? '<span style="font-size:12.5px;font-weight:600;color:var(--muted);">Сумма не указана</span>'
       : status === 'partial' ? `${formatAmount(n.paidAmount || 0)} из ${formatAmount(n.amount)}` : formatAmount(n.amount);
@@ -4907,7 +5211,7 @@ function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
     let ttl = '';
     try{ ttl = x.title ? (cargoOrderOk(x.text) ? cargoRouteClean(x.title) : x.title) : ''; }catch(e){ ttl = x.title || ''; }
-    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Доставляется');
+    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Загрузился');
     return '<div class="firm-row" data-firmgo="' + x.id + '"><div class="firm-row-top"><span>' + (x.number ? '№' + escapeHtml(String(x.number)) : '') + (x.createdAt ? ' · ' + escapeHtml(formatNoteDate(x.createdAt)) : '') + '</span><span>' + st + '</span></div>'
       + '<div class="firm-row-main"><b>' + escapeHtml(ttl || 'Заявка') + '</b>' + (x.amount ? '<b>' + escapeHtml(String(formatAmount(x.amount))) + '</b>' : '') + '</div></div>';
   }).join('') + '</div>';
@@ -4978,7 +5282,7 @@ function cargoInfo(text){
   let out = null;
   const lines = src.split(/\r?\n/);
   if(cargoOrderOk(src)){
-    let mi = -1, measure = '', rest = '';
+    let mi = -1, measure = '', rest = '', m0 = -1, di = -1, inl = false;
     const labRe = /^\s*(?:вес|масса|объ[её]м|габариты?|размеры?|пал(?:л)?еты?)\s*[:\-–]?\s*/i;
     const measOf = (l) => {
       if(!l.trim() || /^\s*[•▪►→·*]/.test(l) || l.length > 160) return null;
@@ -4992,7 +5296,7 @@ function cargoInfo(text){
     for(let i = 1; i < lines.length; i++){
       const r = measOf(lines[i]);
       if(!r) continue;
-      mi = i; measure = r.body; rest = r.rest;
+      mi = i; m0 = i; measure = r.body; rest = r.rest;
       // следующие строки только из размеров/объёма («Вес: …» + «Объём: …», «20 т / 82 м³» + «6х2,4х2,4 м») — склеиваем
       while(!rest && mi + 1 < lines.length){
         const r2 = measOf(lines[mi + 1]);
@@ -5003,12 +5307,12 @@ function cargoInfo(text){
     }
     let desc = '';
     if(mi !== -1){
-      if(rest && cargoLineOk(rest)) desc = rest;
+      if(rest && cargoLineOk(rest)){ desc = rest; di = mi; inl = true; }
       else {
         // описание — первая непустая строка под весом; допускается одна пустая строка между ними
         let j = mi + 1;
         if(j < lines.length && !lines[j].trim()) j++;
-        if(j < lines.length && lines[j].trim() && cargoLineOk(lines[j])) desc = lines[j].trim();
+        if(j < lines.length && lines[j].trim() && cargoLineOk(lines[j])){ desc = lines[j].trim(); di = j; }
       }
     } else {
       // веса нет: описание — первая подходящая строка в блоке сразу после списка адресов («•…») или строки «RUS, 605 км»
@@ -5018,13 +5322,13 @@ function cargoInfo(text){
         for(let j = k + 1; j < lines.length && j <= k + 3; j++){
           const t = lines[j];
           if(!t.trim()) continue;
-          if(cargoLineOk(t)) desc = t.trim();
+          if(cargoLineOk(t)){ desc = t.trim(); di = j; }
           break;
         }
       }
     }
     desc = desc.replace(/\s+/g, ' ').replace(/[.…]+$/, m2 => m2.length > 1 || /…/.test(m2) ? '' : m2).trim();
-    if(measure || desc) out = { measure: measure, desc: desc };
+    if(measure || desc) out = { measure: measure, desc: desc, m0: m0, m1: mi, di: di, inl: inl };
   }
   if(cargoCache.size > 3000) cargoCache.clear();
   cargoCache.set(src, out);
@@ -5039,6 +5343,107 @@ function cargoBlockHtml(n){
     if(c.desc) h += '<div class="cargo-d' + (c.measure ? '' : ' two') + '">' + escapeHtml(c.desc) + '</div>';
     return h ? '<div class="note-cargo" title="' + escapeHtml((c.measure ? c.measure + '\n' : '') + c.desc) + '">' + h + '</div>' : '';
   }catch(e){ return ''; }
+}
+
+// ---- «Параметры груза» в редакторе: откуда / куда / вес / объём / что везём ----
+// Окошки — второй вид того же текста заявки: значения берутся разбором (cargoInfo и маршрут первой строки — как на карточке в ленте),
+// а правка окошка переписывает нужную строку текста. Отдельно ничего не хранится и в облако не пишется.
+const CG_W_RE = /(\d+(?:[.,]\d+)?)\s*(кг|тонн[а-я]*|тн|т)(?![\p{L}\p{N}])/iu;
+const CG_V_RE = /(\d+(?:[.,]\d+)?)\s*(куб(?:\.?\s*м)?|м3|м³|м\^3|м\.?\s*куб)(?![\p{L}\p{N}])/iu;
+const CG_CUT_RE = /\s*(?:[A-Z]{2,3}\s*,\s*\d[\d\s]*\s*км|[•▪►])/;
+function cgSplitRoute(s){ return String(s || '').split(/\s*(?:→|->|—|–)\s*|\s-\s/); }
+function cargoFieldsParse(text){
+  const src = String(text || '');
+  const out = { from: '', to: '', w: '', v: '', d: '' };
+  if(!src.trim()) return out;
+  const parts = cgSplitRoute(cargoRouteText(src));
+  out.from = (parts[0] || '').trim();
+  out.to = parts.slice(1).join(' → ').trim();
+  const c = cargoOrderOk(src) ? cargoInfo(src) : null;
+  if(c){
+    out.d = c.desc || '';
+    const m = c.measure || '';
+    const w = m.match(CG_W_RE); if(w) out.w = /^кг$/i.test(w[2]) ? w[1] + ' кг' : w[1];
+    const v = m.match(CG_V_RE); if(v) out.v = v[1];
+  }
+  return out;
+}
+let cgLastDesc = null;   // строка описания, которую только что записало окошко (если разбор её не узнаёт — всё равно правим её, а не добавляем вторую)
+function cargoInsPos(lines){
+  let k = 0;
+  for(let i = 1; i < lines.length; i++){
+    const l = lines[i];
+    if(/^\s*[•▪►→·*]/.test(l) || /^\s*[A-Za-zА-Яа-я]{2,4}\s*,\s*\d[\d\s]*\s*км\s*$/i.test(l)) k = i;
+    else if(l.trim()) break;
+  }
+  return k + 1;
+}
+function cargoApplyField(text, key, val){
+  val = String(val || '').replace(/\s+/g, ' ').trim();
+  let lines = String(text || '').split(/\r?\n/);
+  if(!lines.join('').trim()) lines = ['Груз:'];
+  if(key === 'from' || key === 'to'){
+    const raw = lines[0], pm = raw.match(/^\s*груз\s*:\s*/i);
+    const body = raw.slice(pm ? pm[0].length : 0);
+    const cut = body.search(CG_CUT_RE);
+    let head = cut > 0 ? body.slice(0, cut) : body, tail = cut > 0 ? body.slice(cut) : '';
+    const parts = cgSplitRoute(head).map(x => x.trim());
+    if(key === 'from') parts[0] = val; else parts[1] = val;
+    while(parts.length > 1 && parts[parts.length - 1] === '') parts.pop();
+    head = parts.join(' → ').trim();
+    const prefix = pm ? pm[0].replace(/\s*$/, head ? ' ' : '') : '';
+    lines[0] = prefix + head + (tail ? (head ? ' ' : '') + tail.replace(/^\s+/, '') : '');
+  } else {
+    const joined = lines.join('\n');
+    const info = cargoOrderOk(joined) ? cargoInfo(joined) : null;
+    const hasM = !!(info && info.m0 >= 0);
+    if(key === 'w' || key === 'v'){
+      const re = key === 'w' ? CG_W_RE : CG_V_RE;
+      const isNum = /^[\d.,]+$/.test(val);
+      const txt = key === 'w' ? (isNum ? val + ' т' : val) : (isNum ? val + ' куб.м' : val);
+      if(hasM){
+        let done = false;
+        for(let i = info.m0; i <= info.m1 && !done; i++){
+          if(!re.test(lines[i])) continue;
+          lines[i] = !val ? lines[i].replace(re, '-') : lines[i].replace(re, (m, num, unit) => isNum ? val + ' ' + unit : val);
+          done = true;
+        }
+        if(!done && val){
+          if(key === 'w'){
+            const dash = lines[info.m0].match(/^(\s*(?:(?:вес|масса)\s*[:\-–]?\s*)?)[-–—](?=\s*(?:\/|$))/i);
+            lines[info.m0] = dash ? lines[info.m0].replace(dash[0], dash[1] + txt) : txt + ' / ' + lines[info.m0];
+          } else {
+            let ok = false;
+            for(let i = info.m0; i <= info.m1 && !ok; i++){
+              if(/(\/\s*)[-–—](?=\s|$)/.test(lines[i])){ lines[i] = lines[i].replace(/(\/\s*)[-–—](?=\s|$)/, '$1' + txt); ok = true; }
+            }
+            if(!ok){
+              const L = lines[info.m1], lm = L.match(cargoLeadRe);
+              if(lm){ const lead = lm[0].replace(/[\s/,;]+$/, ''), rest = L.slice(lm[0].length).trim(); lines[info.m1] = lead + ' / ' + txt + (rest ? ' ' + rest : ''); }
+              else lines[info.m1] = L + ' / ' + txt;
+            }
+          }
+        }
+      } else if(val){
+        lines.splice(cargoInsPos(lines), 0, key === 'w' ? txt + ' / -' : '- / ' + txt);
+      }
+    } else if(key === 'd'){
+      if(info && info.di >= 0){
+        const i = info.di;
+        if(info.inl){ const lm = lines[i].match(cargoLeadRe); const lead = lm ? lm[0].replace(/\s+$/, '') : ''; lines[i] = lead + (val ? ' ' + val : ''); cgLastDesc = null; }
+        else if(val){ lines[i] = val; cgLastDesc = { idx: i, text: val }; }
+        else { lines.splice(i, 1); cgLastDesc = null; }
+      } else if(cgLastDesc && lines[cgLastDesc.idx] === cgLastDesc.text){
+        const i = cgLastDesc.idx;
+        if(val){ lines[i] = val; cgLastDesc = { idx: i, text: val }; } else { lines.splice(i, 1); cgLastDesc = null; }
+      } else if(val){
+        const at = hasM ? info.m1 + 1 : cargoInsPos(lines);
+        lines.splice(at, 0, val); cgLastDesc = { idx: at, text: val };
+      }
+    }
+  }
+  const outText = lines.join('\n');
+  return /^\s*груз\s*:?\s*$/i.test(outText) ? '' : outText;   // всё стёрли — заявка снова пустая
 }
 // Название маршрута для карточки (только отображение, текст заявки не меняется): без «Груз:», без прилипших к нему
 // «RUS, 517 км» и значков «•» (если строка при копировании склеилась), с заглавной буквой в начале и после стрелки/тире.
@@ -5061,12 +5466,8 @@ function cargoFitRoutes(){
   try{
     const els = Array.prototype.slice.call(document.querySelectorAll('.note.lay2 .rt'));
     els.forEach(e => e.classList.remove('rt-1', 'rt-2', 'rt-3'));
-    const cut = (e) => e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1;
-    const need1 = els.filter(cut);                       // чтение для всех сразу
-    need1.forEach(e => e.classList.add('rt-1'));
-    const need2 = need1.filter(cut);
-    need2.forEach(e => e.classList.add('rt-2'));
-    need2.filter(cut).forEach(e => e.classList.add('rt-3'));
+    const cut = (e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1;
+    els.filter(cut).forEach(e => e.classList.add('rt-1'));   // длинный маршрут: чуть меньший шрифт, дальше — многоточие
   }catch(e){}
 }
 (function(){
@@ -5201,6 +5602,12 @@ document.getElementById('goalSaveBtn').addEventListener('click', () => {
   showToast(monthlyGoal ? 'Цель сохранена' : 'Цель убрана');
 });
 
+// Очередь выгрузки внутри группы («Доставляется» / «Создан»): у кого есть queuePos — по нему; заявки без queuePos (новые) — сверху в прежнем порядке.
+function queueSort(arr){
+  const withQ = arr.filter(n => typeof n.queuePos === 'number').sort((a,b) => a.queuePos - b.queuePos);
+  const noQ = arr.filter(n => typeof n.queuePos !== 'number');
+  return noQ.concat(withQ);
+}
 function buildGrids(list){
   const overdueList = view === 'notes' ? list.filter(n => isOverdue(n)) : [];
   const rest = view === 'notes' ? list.filter(n => !isOverdue(n)) : list;
@@ -5224,8 +5631,10 @@ function buildGrids(list){
     html += `<div class="section-label">Закреплённые</div><div class="grid">${pinned.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
   }
   if(others.length){
-    if(favs.length || pinned.length || overdueList.length) html += `<div class="section-label">Остальные</div>`;
-    html += `<div class="grid">${others.map(n => noteCardHtml(n, favInfo[n.id])).join('')}</div>`;
+    // вкладка «Новые» или «Загружено»: одна группа без заголовка (вес показан на вкладке); очередь выгрузки — внутри группы
+    const k = cargoTab === 'new' ? 'created' : 'going';
+    const arr = queueSort(others.filter(n => noteStageOf(n) === k)); // порядок, заданный переносом; новые заявки — сверху
+    if(arr.length) html += `<div class="grid" data-qgroup="${k}">${arr.map((n, i) => noteCardHtml(n, favInfo[n.id], i + 1)).join('')}</div>`;
   }
   return html;
 }
@@ -5245,6 +5654,13 @@ document.getElementById('content').addEventListener('click', (e) => {
     n.editedAt = Date.now();
     saveState();
     renderContent();
+    return;
+  }
+  const stageChipEl = e.target.closest('[data-stagechip]');
+  if(stageChipEl){
+    e.stopPropagation();
+    if(swipedNoteId != null){ swipedNoteId = null; return; }
+    stageMenuOpen(stageChipEl.getAttribute('data-stagechip'), stageChipEl);
     return;
   }
   const firmTog = e.target.closest('[data-firmtog]');
@@ -5385,20 +5801,71 @@ document.getElementById('content').addEventListener('focusout', (e) => {
 if(window.MutationObserver){
   new MutationObserver(() => {
     if(!remarkDraft) return;
-    const inp = document.querySelector('#content .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
+    const inp = document.querySelector('#content .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in, #incList .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
     if(inp && document.activeElement !== inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){} }
   }).observe(document.getElementById('content'), { childList: true, subtree: true });
 }
+// Примечание в «Выполненные»: те же ввод / «Готово» / уход с поля, что в списке грузов
+(function(){
+  const il = document.getElementById('incList'); if(!il) return;
+  il.addEventListener('input', (e) => {
+    if(e.target.classList && e.target.classList.contains('rm-in') && remarkDraft) remarkDraft.value = e.target.value;
+  });
+  il.addEventListener('keydown', (e) => {
+    if(e.target.classList && e.target.classList.contains('rm-in') && e.key === 'Enter'){ e.preventDefault(); const r = e.target.closest('[data-remark]'); if(r) remarkCommit(r.getAttribute('data-remark')); }
+  });
+  il.addEventListener('focusout', (e) => {
+    if(!(e.target.classList && e.target.classList.contains('rm-in'))) return;
+    const row = e.target.closest('[data-remark]'); if(!row) return;
+    const id = row.getAttribute('data-remark');
+    if(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-remark-ok]')) return;
+    setTimeout(() => { if(e.target.isConnected && remarkDraft && remarkDraft.id == id && document.activeElement !== e.target) remarkCommit(id); }, 120);
+  });
+  if(window.MutationObserver) new MutationObserver(() => {
+    if(!remarkDraft) return;
+    const inp = document.querySelector('#incList .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
+    if(inp && document.activeElement !== inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){} }
+  }).observe(il, { childList: true, subtree: true });
+})();
+document.getElementById('content').addEventListener('contextmenu', (e) => {
+  if(e.target.closest && e.target.closest('.note.lay2') && !e.target.closest('input,textarea')) e.preventDefault();   // долгое нажатие на карточку: без меню «Скопировать/Вырезать»
+});
 document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
+  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]')) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
   cardGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending' };
-  if(n && n.favorite){
+  const qGrid = (n && !n.favorite && card.parentElement && card.parentElement.getAttribute('data-qgroup') && !String(searchQuery || '').trim()) ? card.parentElement : null;
+  if(qGrid){
+    const sibEls = Array.from(qGrid.children).filter(el => el.classList.contains('note') && el !== card);
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      if(!cardGesture || cardGesture.id !== id || cardGesture.mode !== 'pending' || !sibEls.length) return;
+      cardGesture.mode = 'drag';
+      cardGesture.q = true;
+      const cr = card.getBoundingClientRect();
+      cardGesture.origPos = sibEls.filter(el => el.getBoundingClientRect().top < cr.top).length;
+      cardGesture.shift = cr.height + 12;
+      cardGesture.sibEls = sibEls;
+      cardGesture.sc = qScrollerOf(card);
+      cardGesture.sc0 = cardGesture.sc.scrollTop;
+      cardGesture.curY = cardGesture.startY;
+      cardGesture.siblings = sibEls.map(el => ({
+        id: el.getAttribute('data-open'),
+        mid: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 + cardGesture.sc0
+      }));
+      cardGesture.hoverIndex = null;
+      sibEls.forEach(el => el.classList.add('q-shift'));
+      cardGesture.raf = requestAnimationFrame(qAutoScroll);
+      card.classList.add('drag-q');
+      card.style.transition = 'none';
+      if(navigator.vibrate) navigator.vibrate(12);
+    }, LONG_PRESS_MS);
+  } else if(n && n.favorite){
     const grid = card.parentElement;
     const siblingEls = Array.from(grid.children).filter(el => el.classList.contains('note') && el !== card);
     clearTimeout(longPressTimer);
@@ -5424,8 +5891,7 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
   if(cardGesture.mode === 'pending'){
     if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
     clearTimeout(longPressTimer);
-    if(Math.abs(dy) > Math.abs(dx)){ cardGesture = null; return; } // вертикальная прокрутка — не мешаем
-    cardGesture.mode = 'swipe';
+    cardGesture = null; return; // свайпы по карточке отключены: вертикальная прокрутка и горизонтальные движения не мешают (перенос — долгим нажатием)
   }
   if(cardGesture.mode === 'swipe'){
     cardGesture.dx = dx;
@@ -5433,6 +5899,12 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
     // Свайп в любую сторону: карточка едет ровно за пальцем (до 80% ширины), под ней открываются зоны действий.
     e.preventDefault();
     swpUpdate(cardGesture, dx);
+    return;
+  }
+  if(cardGesture.mode === 'drag' && cardGesture.q){
+    e.preventDefault();
+    cardGesture.curY = t.clientY;
+    qDragUpdate();
     return;
   }
   if(cardGesture.mode === 'drag'){
@@ -5690,6 +6162,51 @@ function saveStatusNotify(kind, id, opts){
   }, 700);
   saveStatusWatch = w;
 }
+// Перенос в очереди: положение карточки и соседей с учётом прокрутки списка; у края экрана список сам едет вверх/вниз.
+function qScrollerOf(el){
+  let p = el.parentElement;
+  while(p && p !== document.body && p !== document.documentElement){
+    const cs = getComputedStyle(p);
+    if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 2) return p;
+    p = p.parentElement;
+  }
+  return document.scrollingElement || document.documentElement;
+}
+function qDragUpdate(){
+  const g = cardGesture;
+  if(!g || !g.q || g.mode !== 'drag') return;
+  const delta = g.sc.scrollTop - g.sc0;
+  g.card.style.transform = `translateY(${g.curY - g.startY + delta}px) scale(1.02)`;
+  const fy = g.curY + g.sc.scrollTop;
+  let idx = g.siblings.length;
+  for(let i = 0; i < g.siblings.length; i++){
+    if(fy < g.siblings[i].mid){ idx = i; break; }
+  }
+  g.hoverIndex = idx;
+  const op = g.origPos, sh = g.shift;
+  g.sibEls.forEach((el, i) => {
+    let dy = 0;
+    if(idx > op && i >= op && i < idx) dy = -sh;
+    else if(idx < op && i >= idx && i < op) dy = sh;
+    el.style.transform = dy ? `translateY(${dy}px)` : '';
+  });
+}
+function qAutoScroll(){
+  const g = cardGesture;
+  if(!g || !g.q || g.mode !== 'drag') return;
+  const isWin = (g.sc === document.scrollingElement || g.sc === document.documentElement);
+  const r = isWin ? { top: 0, bottom: window.innerHeight } : g.sc.getBoundingClientRect();
+  const top = Math.max(r.top, 0) + 90, bottom = Math.min(r.bottom, window.innerHeight) - 90;
+  let v = 0;
+  if(g.curY < top) v = -Math.min(14, (top - g.curY) / 6 + 2);
+  else if(g.curY > bottom) v = Math.min(14, (g.curY - bottom) / 6 + 2);
+  if(v){
+    const before = g.sc.scrollTop;
+    g.sc.scrollTop = before + v;
+    if(g.sc.scrollTop !== before) qDragUpdate();
+  }
+  g.raf = requestAnimationFrame(qAutoScroll);
+}
 function finishCardGesture(e){
   clearTimeout(longPressTimer);
   if(!cardGesture) return;
@@ -5735,16 +6252,36 @@ function finishCardGesture(e){
       n.editedAt = Date.now();
       saveState();
       renderContent();
-      showToast(n.delivered ? 'Груз доставлен — перенесён в «Доставлено»' : 'Груз возвращён в «Доставляется»');
+      showToast(n.delivered ? 'Груз доставлен — перенесён в «Выполненные»' : 'Груз возвращён в «Загружено»');
     }
     return;
   }
   card.style.transition = '';
   card.style.transform = '';
   if(mode === 'drag'){
-    card.classList.remove('drag-active');
+    card.classList.remove('drag-active', 'drag-q');
     swipedNoteId = id; // клик сразу после долгого нажатия не должен открывать редактор
     setTimeout(() => { if(swipedNoteId === id) swipedNoteId = null; }, 400);
+    if(g.q){
+      if(g.raf) cancelAnimationFrame(g.raf);
+      (g.sibEls || []).forEach(el => { el.classList.remove('q-shift'); el.style.transform = ''; });
+      if(hoverIndex == null || !siblings || !siblings.length) return;
+      const grid = card.parentElement;
+      const ids = Array.from(grid.children).filter(el => el.classList.contains('note')).map(el => el.getAttribute('data-open'));
+      const before = ids.slice();
+      const fi = ids.indexOf(String(id));
+      if(fi === -1) return;
+      ids.splice(fi, 1);
+      ids.splice(hoverIndex, 0, String(id));
+      if(ids.join('|') === before.join('|')) return; // не сдвинули — ничего не меняем
+      ids.forEach((nid, i) => {
+        const nn = notes.find(x => String(x.id) === nid);
+        if(nn && nn.queuePos !== i){ nn.queuePos = i; nn.editedAt = Date.now(); }
+      });
+      saveState();
+      renderContent();
+      return;
+    }
     if(hoverIndex == null || !siblings || !siblings.length) return;
     const favs = notes.filter(n => n.favorite && !n.trashed && !n.archived)
       .sort((a,b) => (a.favoriteOrder||0) - (b.favoriteOrder||0));
@@ -5884,7 +6421,7 @@ drawer.addEventListener('click', (e) => {
   }
   if(btn.getAttribute('data-view') !== 'notes' && view === 'notes') navViewReturn = { cargoTab: cargoTab, searchQuery: searchQuery };
   view = btn.getAttribute('data-view');
-  cargoTab = 'active';
+  cargoTab = 'going';
   drawer.querySelectorAll('button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   drawer.classList.remove('show'); overlay.classList.remove('show');
@@ -5902,7 +6439,7 @@ const palette = document.getElementById('palette');
 
 document.getElementById('composeBar').addEventListener('click', () => {
   isNewNote = true;
-  editingNote = { id:null, title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
+  editingNote = { id:null, stage:'created', title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
   openEditor(editingNote, true);
 });
 
@@ -7172,6 +7709,7 @@ function sanitizeNoteForCloud(n){
 }
 
 function openEditor(note, isNew){
+  { const cgb = document.getElementById('edCargo'); if(cgb && cgb.contains(document.activeElement)) document.activeElement.blur(); }   // окошки груза не должны держать значения прежней заявки
   if(!isNew && note.syncConflict){
     // Эта заявка ждёт явного решения пользователя (см. handleVersionConflict()
     // и presentSyncConflictChoice()) — показываем выбор вместо обычного
@@ -7211,6 +7749,7 @@ function openEditor(note, isNew){
   // создало бы ложный конфликт там, где его на сервере нет.
   const pendingEntryForOpen = isNew ? null : notesPendingVersionCheck.get(String(note.id));
   editorBaseVersion = isNew ? { id: null, editedAt: null } : { id: note.id, editedAt: pendingEntryForOpen ? pendingEntryForOpen.expectedServerEditedAt : (note.editedAt || note.createdAt || 0) };
+  diagSafe(() => EDG.open(note, isNew));
   // на случай старых заметок, где ID фото ещё не было — достраиваем недостающие
   if(!editingNote.photos) editingNote.photos = [];
   if(!editingNote.photoIds) editingNote.photoIds = [];
@@ -7354,6 +7893,7 @@ function renderBodyLinkified(text){
 }
 const bodyPreview = document.getElementById('bodyPreview');
 function updateBodyPreview(){
+  diagSafe(() => EDG.preview());
   // Предпросмотр только для обычного свободного текста: не во время редактирования,
   // не для чек-листа и не для пустого поля/плейсхолдера «Вставить заявку».
   if(editingNote.checklist || document.activeElement === bodyInput || !bodyInput.value.trim()){
@@ -7395,7 +7935,7 @@ bodyPreview.addEventListener('click', (e) => {
   const at = pos == null ? bodyInput.value.length : pos;
   bodyInput.setSelectionRange(at, at);
 });
-bodyInput.addEventListener('blur', () => setTimeout(updateBodyPreview, 0));
+bodyInput.addEventListener('blur', () => setTimeout(() => { if(editingNote) updateBodyPreview(); }, 0)); // редактор мог закрыться (нажали «Готово») раньше, чем сработал таймер
 
 // Высота текста поля считается на отдельном невидимом textarea с теми же шрифтом, отступами и шириной.
 // Раньше настоящее поле на каждый символ сначала сжималось до 'auto': содержимое редактора на миг становилось
@@ -7436,19 +7976,76 @@ function autoResizeBody(){
   } else {
     // заметка пустая — поле растянуто на всё доступное место, чтобы можно
     // было тапнуть в любом месте (текст при этом всегда начинается сверху)
-    const available = bodyInput.parentElement.clientHeight;
+    const cgBox = document.getElementById('edCargo');
+    const cgH = cgBox && cgBox.style.display !== 'none' ? cgBox.offsetHeight + 12 : 0;
+    const available = Math.max(150, bodyInput.parentElement.clientHeight - cgH);
     bodyInput.style.height = available + 'px';
   }
 }
+
+const CG_IDS = { from: 'edCgFrom', to: 'edCgTo', w: 'edCgW', v: 'edCgV', d: 'edCgD' };
+function cargoFieldsRefresh(){
+  const box = document.getElementById('edCargo');
+  if(!box || typeof editingNote === 'undefined' || !editingNote) return;
+  const txt = bodyInput.value;
+  const inBox = box.contains(document.activeElement);
+  const show = !editingNote.checklist && (inBox || (txt.trim() ? cargoOrderOk(txt) : !!isNewNote));
+  const was = box.style.display !== 'none';
+  box.style.display = show ? '' : 'none';
+  if(!show) return;
+  const f = cargoFieldsParse(txt);
+  Object.keys(CG_IDS).forEach(k => {
+    const el = document.getElementById(CG_IDS[k]);
+    if(el && document.activeElement !== el && el.value !== f[k]) el.value = f[k];
+  });
+  const rEl = document.getElementById('edCgR');
+  if(rEl && document.activeElement !== rEl){ const rv = String(editingNote.remark || ''); if(rEl.value !== rv) rEl.value = rv; cgRemarkGrow(rEl); }
+  if(!was) autoResizeBody();
+}
+function cgRemarkGrow(el){
+  el.style.height = 'auto';
+  el.style.height = Math.max(el.scrollHeight + 2, 86) + 'px';
+}
+function cargoFieldWrite(key, val){
+  const nt = cargoApplyField(bodyInput.value, key, val);
+  if(nt === bodyInput.value) return;
+  bodyInput.value = nt;
+  lastBodyValue = nt;
+  editingNote.text = nt;
+  autoResizeBody();
+  if(typeof updateBodyPreview === 'function') updateBodyPreview();
+  // остальные окошки (не то, что сейчас правят) подтягиваем из нового текста
+  updatePasteOrderBtn();
+}
+{
+  const r = document.getElementById('edCgR');
+  r.addEventListener('input', () => { editingNote.remark = r.value.slice(0, 200); cgRemarkGrow(r); if(!bodyInput.value.trim()) autoResizeBody(); });
+  r.addEventListener('change', () => { pushHistory(); });
+  r.addEventListener('blur', () => { setTimeout(() => { if(!document.getElementById('edCargo').contains(document.activeElement)) cargoFieldsRefresh(); }, 0); });
+}
+document.querySelectorAll('#edCargo input[data-cgkey]').forEach(el => {
+  el.addEventListener('input', () => cargoFieldWrite(el.dataset.cgkey, el.value));
+  el.addEventListener('change', () => { pushHistory(); });
+  el.addEventListener('keydown', e => {
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    const order = ['edCgFrom','edCgTo','edCgW','edCgV','edCgD'];   // после «Что везём» — в «Заметки»
+    const i = order.indexOf(el.id);
+    if(i < order.length - 1) document.getElementById(order[i + 1]).focus(); else document.getElementById('edCgR').focus();
+  });
+  el.addEventListener('blur', () => { setTimeout(() => { if(!document.getElementById('edCargo').contains(document.activeElement)) cargoFieldsRefresh(); }, 0); });
+});
 function updatePasteOrderBtn(){
+  cargoFieldsRefresh();
   const empty = !bodyInput.value.trim();
   if(isNewNote && empty && !editingNote.checklist){
     bodyInput.placeholder = 'Тап — печатать вручную, двойной тап или удержание — вставить заявку с АТИ';
     bodyInput.classList.add('body-dim');
     // сдвигаем плейсхолдер почти к самому низу поля — туда, где удобно
     // тапнуть/удержать большим пальцем, не тянясь наверх экрана
-    const parentH = bodyInput.parentElement.clientHeight || Math.round(window.innerHeight * 0.55);
-    bodyInput.style.paddingTop = Math.round(parentH * 0.82) + 'px';
+    const cgBox2 = document.getElementById('edCargo');
+    if(cgBox2 && cgBox2.style.display !== 'none') bodyInput.style.paddingTop = '';   // окошки параметров заняли низ — подсказка вверху поля
+    else { const parentH = bodyInput.parentElement.clientHeight || Math.round(window.innerHeight * 0.55); bodyInput.style.paddingTop = Math.round(parentH * 0.82) + 'px'; }
   } else {
     bodyInput.placeholder = 'Заметка...';
     bodyInput.classList.remove('body-dim');
@@ -7497,6 +8094,7 @@ function goToAmountAfterPaste(){
 }
 async function pasteOrderFromClipboard(){
   let text = '';
+  const noteAtStart = editingNote; // пока ждём буфер обмена, редактор могли закрыть или открыть другую заявку
   try{
     text = await navigator.clipboard.readText();
   } catch(err){
@@ -7507,6 +8105,7 @@ async function pasteOrderFromClipboard(){
   }
   text = (text || '').replace(/\s+$/, '');
   if(!text) return; // в буфере пусто — вставлять нечего
+  if(!editingNote || editingNote !== noteAtStart) return; // редактор уже другой — вставлять некуда
   bodyInput.value = text;
   lastBodyValue = text;
   editingNote.text = text;
@@ -10969,6 +11568,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
   if(retriesLeft == null) retriesLeft = 3;
   const id = String(note.id);
   if(notesUnderTransaction.has(id)){
+    diagSafe(() => EDG.txDedup(note, expectedServerEditedAt));
     // Транзакция для этой заявки уже летит — вторую параллельную не
     // запускаем (дедупликация), но и не теряем более свежую правку, которую
     // пользователь успел сделать, пока первая ещё выполняется: обновляем
@@ -10989,6 +11589,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
   // в очередь только в catch, и это самое опасное окно не было защищено.
   // При успешной транзакции запись снимается ниже через clearPendingVersionCheck().
   enqueuePendingVersionCheck(note, expectedServerEditedAt);
+  const dgTx = diagSafe(() => EDG.txStart(note, expectedServerEditedAt, liveUI, retriesLeft)) || null;
   // Снимок того, какой именно объект сейчас лежит в очереди как draft этой
   // заявки — именно его мы собираемся отправить. Если к моменту завершения
   // транзакции в очереди окажется уже ДРУГОЙ объект (см. ветку выше — туда
@@ -11009,6 +11610,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
     const ref = db.collection('users').doc(uid).collection('notes').doc(id);
     return db.runTransaction(tx => tx.get(ref).then(snap => {
       const serverEt = snap.exists ? (snap.data().editedAt || snap.data().createdAt || 0) : null;
+      diagSafe(() => EDG.txRead(dgTx, serverEt, expectedServerEditedAt));
       if(serverEt !== expectedServerEditedAt){
         const err = new Error('version-conflict');
         err.versionConflict = true;
@@ -11026,6 +11628,13 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       return newEt;
     })).then(newEt => {
       if(currentUID !== uid || authGeneration !== gen) return;
+      // Если эта же заявка сейчас снова открыта в редакторе и он стартовал от версии,
+      // которую только что заменило подтверждение (повторное открытие до ответа сервера),
+      // переносим его базу на подтверждённую версию. Делается до ветки повторного commit ниже, чтобы база шла по всей цепочке своих подтверждений (100 → 200 → 300). Иначе при «Готово» живой editedAt
+      // (уже newEt) не совпал бы с базой и появился бы ложный конфликт без другого телефона.
+      if(editingNote && editorBaseVersion && String(editorBaseVersion.id) === id && editorBaseVersion.editedAt === expectedServerEditedAt){
+        editorBaseVersion.editedAt = newEt;
+      }
       // Пока транзакция выполнялась, заявку могли открыть и изменить ещё раз
       // (см. ветку notesUnderTransaction.has(id) выше) — тогда в очереди уже
       // лежит объект, отличный от того, что мы отправляли. То, что мы сейчас
@@ -11042,6 +11651,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       }
       // Индекс пересчитываем только сейчас, уже ПОСЛЕ await — пока транзакция
       // летала, notes[] мог измениться (например, подоспел несвязанный рендер).
+      diagSafe(() => EDG.txApply(dgTx, id, newEt));
       const liveIdx = notes.findIndex(n => String(n.id) === id);
       const finalNote = Object.assign({}, note, { editedAt: newEt, syncConflict: false });
       if(liveIdx === -1) notes.unshift(finalNote); else notes[liveIdx] = finalNote;
@@ -11058,6 +11668,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       // отправить только что.
       const entryNow = notesPendingVersionCheck.get(id);
       const supersededNote = (entryNow && entryNow.draft !== submittedDraft) ? entryNow.draft : note;
+      diagSafe(() => EDG.txFail(dgTx, id, err, expectedServerEditedAt));
       if(err && err.versionConflict){
         handleVersionConflict(supersededNote, expectedServerEditedAt, err, liveUI);
         return;
@@ -11299,6 +11910,7 @@ function editorRequestExit(){
       third: { label: 'Выйти без сохранения', onClick: () => { editorDiscard(); } } });
 }
 function closeEditor(commit){
+  diagSafe(() => EDG.close(commit));
   if(!editingNote.checklist) editingNote.text = bodyInput.value;
   // "Реально изменил" — сравнение текущего содержимого со снимком, снятым
   // сразу при открытии редактора (history[0] — он не трогается undo/redo,
@@ -11309,6 +11921,7 @@ function closeEditor(commit){
   const changed = commit && !isEmptyNote(editingNote)
     && JSON.stringify(snapshotNote()) !== JSON.stringify(history[0]);
   const filePlan = editorFilePlan(); // что делать с файлами решаем ТОЛЬКО по итогу закрытия, а не по ходу правок
+  diagSafe(() => EDG.decided(changed));
   if(changed){
     diagSafe(() => DIAG.user(isNewNote ? 'editor.create' : 'editor.save', { id: editingNote.id, num: editingNote.number }));
     if(editingNote.checklist) editingNote.checklist = editingNote.checklist.filter(i => i.text.trim());
@@ -11331,6 +11944,7 @@ function closeEditor(commit){
       // commitNoteWithServerCheck() — ей и оставляем.
       const isPendingDraft = !deletedElsewhere && notesPendingVersionCheck.has(String(editorBaseVersion.id));
       const externallyChanged = !deletedElsewhere && !isPendingDraft && liveEt !== editorBaseVersion.editedAt;
+      diagSafe(() => EDG.check({ id: String(editorBaseVersion.id), deletedElsewhere, externallyChanged, isPendingDraft, liveEt, base: editorBaseVersion.editedAt }));
       if(deletedElsewhere || externallyChanged){
         // Чужая правка (или удаление) пришла с другого телефона, пока эта
         // заявка была открыта здесь, и пользователь СВОЮ заявку тоже
@@ -11344,6 +11958,7 @@ function closeEditor(commit){
           ? 'Эта заявка была удалена на другом телефоне, пока вы её редактировали. Сохранить вашу версию как новую заявку?'
           : 'Эта заявка была изменена на другом телефоне, пока вы её редактировали. Сохранить вашу версию поверх свежей? Свежие данные с другого телефона будут потеряны.';
         showConfirm(msg, () => {
+          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), true, deletedElsewhere ? 'deleted' : 'changed'));
           if(deletedElsewhere){
             // Диалог выше явно обещает "как новую заявку" — старый ID уже
             // подтверждённо удалён (подтверждение пришло с сервера, иначе
@@ -11367,6 +11982,7 @@ function closeEditor(commit){
             commitNoteWithServerCheck(pendingNote, liveEt, true);
           }
         }, () => {
+          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), false, deletedElsewhere ? 'deleted' : 'changed'));
           // Отмена — оставляем свежую версию как есть, черновик отбрасывается: файлы, добавленные только в
           // этом сеансе и оставшиеся в черновике, больше нигде не нужны. Убранные из черновика файлы,
           // которые были в заявке, лежат в 30-дневной очереди и вернутся в силу, если сохранённая версия на них ссылается.
@@ -11383,6 +11999,7 @@ function closeEditor(commit){
       // сервере прямо в момент записи (гонка между этой проверкой и самим
       // commit()), поэтому финальную проверку версии всегда делает
       // commitNoteWithServerCheck(), а не прямой commitEditingNoteLocally().
+      diagSafe(() => EDG.saveTx(String(editingNote.id), editorBaseVersion.editedAt));
       commitNoteWithServerCheck(editingNote, editorBaseVersion.editedAt, true);
     }
   }
@@ -11399,7 +12016,7 @@ document.getElementById('edUndeliverBtn').addEventListener('click', () => {
   editingNote.delivered = false;
   editingNote.deliveredAt = null;
   closeEditor(true);
-  showToast('Груз возвращён в «Доставляется»');
+  showToast('Груз возвращён в «Загружено»');
 });
 // Кнопка «Сохранить» в редакторе и «Сохранить» в вопросе при «Назад» — одна и та же функция.
 function editorSaveRequest(){
@@ -11548,13 +12165,7 @@ function pstripUpdate(){
   const res = { list, key, total: list.reduce((a, n) => a + (n.amount || 0), 0) };
   const y = Number(key.split('-')[0]);
   document.getElementById('pstripMon').textContent = monthNameOf(key) + (y !== now.getFullYear() ? ' ' + y : '');
-  // Доходы — как раньше в этой полосе (заявки месяца); Расходы — расходы того же месяца со вкладки «Расходы»; Остаток — разница
-  let expSum = 0;
-  try{ expSum = computeExpenseMonth(pstripOffset).total || 0; }catch(e){ expSum = 0; }
-  document.getElementById('pstripIncL').textContent = 'Доходы · ' + incZayavok(res.list.length);
-  document.getElementById('pstripInc').textContent = formatAmount(res.total);
-  document.getElementById('pstripExp').textContent = formatAmount(expSum);
-  document.getElementById('pstripRes').textContent = formatAmount(res.total - expSum);
+  document.getElementById('pstripSum').innerHTML = '· <b>' + incZayavok(res.list.length) + ' · ' + formatAmount(res.total) + '</b>';
   const [ky, km] = key.split('-').map(Number);
   const dim = new Date(ky, km, 0).getDate();
   const cur = key === curKey;
@@ -11580,17 +12191,92 @@ function cargoTonsOf(text){
     return /^кг$/i.test(m[2]) ? v / 1000 : v;
   }catch(e){ return 0; }
 }
-function cargoTotalUpdate(show){
-  const el = document.getElementById('cargoTotal');
-  if(!el) return;
+// ---- Статус заявки: Создан → Доставляется → Доставлено ----
+// Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
+const STAGES = [{ k: 'created', t: 'Новая' }, { k: 'going', t: 'Загрузился' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
+function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
+function stageTons(st){
   let sum = 0;
-  if(show){
-    for(const n of notes){ if(!n.archived && !n.trashed && n.delivered !== true) sum += cargoTonsOf(n.text); }
-  }
+  for(const n of notes){ if(n && !n.archived && !n.trashed && !n.delivered && noteStageOf(n) === st) sum += cargoTonsOf(n.text); }
   const r = Math.round(sum * 10) / 10;
-  if(!show || !(r > 0)){ el.style.display = 'none'; return; }
-  el.textContent = ' · ' + String(r).replace('.', ',') + ' т';
-  el.style.display = '';
+  return r > 0 ? String(r).replace('.', ',') + ' т' : '';
+}
+function stageSet(id, st){
+  const n = notes.find(x => String(x.id) === String(id));
+  if(!n || noteStageOf(n) === st) return;
+  if(st === 'delivered'){ n.delivered = true; n.deliveredAt = Date.now(); n.stage = 'going'; }
+  else { n.stage = st; if(n.delivered){ n.delivered = false; n.deliveredAt = null; } }
+  n.queuePos = null; // другая группа — в очереди встаёт сверху
+  n.editedAt = Date.now();
+  saveState();
+  renderContent();
+  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполненные»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+}
+let stageMenuEl = null;
+function stageMenuClose(){ if(stageMenuEl){ stageMenuEl.remove(); stageMenuEl = null; } }
+function stageMenuOpen(id, anchor){
+  stageMenuClose();
+  const n = notes.find(x => String(x.id) === String(id));
+  if(!n) return;
+  const cur = noteStageOf(n);
+  const el = document.createElement('div');
+  el.id = 'stageMenu'; el.className = 'stage-menu';
+  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  (document.getElementById('toast').parentNode || document.body).appendChild(el);
+  const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-stageset]');
+    if(!b) return;
+    ev.stopPropagation();
+    stageMenuClose();
+    const k = b.getAttribute('data-stageset');
+    if(k === 'paid'){ const nn = notes.find(x => String(x.id) === String(id)); if(nn && !nn.delivered) confirmSwipeDeliverAndPay(nn); return; }   // как длинный свайп: с окном подтверждения и отменой
+    stageSet(id, k);
+  });
+  stageMenuEl = el;
+}
+document.addEventListener('click', (e) => { if(stageMenuEl && !e.target.closest('#stageMenu') && !e.target.closest('[data-stagechip]')) stageMenuClose(); }, true);
+document.getElementById('main').addEventListener('scroll', stageMenuClose, { passive: true });
+// Вес «Новых» хранится на этом телефоне (не в облаке): набор заявок пачки {id: тонны}. Заявка ушла в «Загружено» — её тонны остаются в пачке;
+// пока в «Новых» есть хоть одна заявка, цифра не уменьшается; новая заявка прибавляется, удалённая/в архиве/в корзине — вычитается; при 0 заявок в «Новых» цифра сбрасывается.
+const NEWTONS_KEY = 'vreyse_newtons_v1';
+let newTonsMap = (function(){ try{ const o = JSON.parse(localStorage.getItem(NEWTONS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } })();
+function newTonsSum(){
+  let changed = false, cnt = 0;
+  const byId = {};
+  for(const n of notes){ if(n) byId[String(n.id)] = n; }
+  for(const n of notes){
+    if(!n || n.archived || n.trashed || n.delivered || noteStageOf(n) !== 'created') continue;
+    cnt++;
+    const t = cargoTonsOf(n.text), id = String(n.id);
+    if(newTonsMap[id] !== t){ newTonsMap[id] = t; changed = true; }
+  }
+  if(cnt === 0){ if(Object.keys(newTonsMap).length){ newTonsMap = {}; changed = true; } }
+  else {
+    for(const id of Object.keys(newTonsMap)){
+      const n = byId[id];
+      if(!n || n.archived || n.trashed){ delete newTonsMap[id]; changed = true; }   // заявку удалили — её вес вычитается
+    }
+  }
+  if(changed){ try{ localStorage.setItem(NEWTONS_KEY, JSON.stringify(newTonsMap)); }catch(e){} }
+  if(cnt === 0) return '';
+  let sum = 0; for(const id of Object.keys(newTonsMap)) sum += newTonsMap[id] || 0;
+  const r = Math.round(sum * 10) / 10;
+  return r > 0 ? String(r).replace('.', ',') + ' т' : '';
+}
+function cargoTabsUpdate(){
+  const nw = newTonsSum(), gw = stageTons('going');
+  const set = (k, label, w) => {
+    const b = document.querySelector('#cargoToggle [data-cargo="' + k + '"]'); if(!b) return;
+    const html = label + (w ? ' <span class="cw">' + w + '</span>' : '');
+    if(b.getAttribute('data-h') !== html){ b.innerHTML = html; b.setAttribute('data-h', html); }
+  };
+  set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
 }
 function cargoApplyLayout(){
   const inNotes = currentSection === 'notes';
@@ -11599,13 +12285,13 @@ function cargoApplyLayout(){
   monthStartBannerUpdate();
   diagSafe(pstripUpdate);
   document.getElementById('cargoToggle').style.display = main ? 'flex' : 'none';
-  cargoTotalUpdate(main && !del);
+  cargoTabsUpdate();
   document.querySelectorAll('#cargoToggle .cargo-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-cargo') === cargoTab));
   if(!inNotes) return;
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
   document.getElementById('globalFab').style.display = del ? 'none' : 'flex';
-  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: доставлено' : 'Поиск: доставляется') : 'Поиск';
+  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполненные' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружено')) : 'Поиск';
 }
 document.getElementById('monthStartBanner').addEventListener('click', (e) => {
   if(e.target.closest && e.target.closest('#monthStartBannerX')){
@@ -11632,6 +12318,14 @@ document.getElementById('cargoToggle').addEventListener('click', (e) => {
   renderContent();
 });
 
+
+// Пока открыта клавиатура (фокус в поле ввода), нижняя панель разделов прячется, чтобы не «подпрыгивать» над клавиатурой.
+(function(){
+  const ph = document.querySelector('.phone'); if(!ph) return;
+  const isField = (t) => t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,[contenteditable="true"]');
+  document.addEventListener('focusin', (e) => { if(isField(e.target)) ph.classList.add('kbd'); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if(!isField(document.activeElement)) ph.classList.remove('kbd'); }, 60); });
+})();
 document.getElementById('topTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.top-tab');
   if(!btn) return;
@@ -11640,7 +12334,7 @@ document.getElementById('topTabs').addEventListener('click', (e) => {
   currentSection = btn.getAttribute('data-section');
   if(currentSection !== prevSection) searchReset();
   if(prevSection === 'notes' && currentSection !== 'notes') navSectionReturn = { cargoTab: cargoTab, scroll: (document.getElementById('main') || {}).scrollTop || 0 };
-  if(currentSection === 'notes' && prevSection !== 'notes') cargoTab = 'active';
+  if(currentSection === 'notes' && prevSection !== 'notes') cargoTab = 'going';
   document.querySelectorAll('.top-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const isFuel = currentSection === 'fuel';
@@ -11891,7 +12585,7 @@ function renderIncome(){
           <span class="inc-status ${status}">${statusLabel}</span>
           ${firmChipHtml(n)}
         </div>
-        ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
+        ${rmT ? remarkRowHtml(n, 'inc-rm') : ''}
       </div>${fpOpen}`;
   }).join('');
 }
@@ -11902,13 +12596,13 @@ const incListEl = document.getElementById('incList');
 incListEl.addEventListener('touchstart', (e) => {
   const card = e.target.closest('.inc-card');
   if(!card || e.touches.length !== 1) return;
-  if(e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
+  if(e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-remark]')) return;
   const id = card.getAttribute('data-incopen');
   const n = notes.find(x => x.id == id);
   if(!n || !n.delivered) return;
   const t = e.touches[0];
   incGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending',
-    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Доставляется»', th: 0 }] };
+    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Загружено»', th: 0 }] };
 }, { passive: true });
 incListEl.addEventListener('touchmove', (e) => {
   const g = incGesture; if(!g) return;
@@ -11941,7 +12635,7 @@ function incFinishSwipe(e){
   rn.editedAt = Date.now();
   saveState();
   renderIncome();
-  showToast('Груз возвращён в «Доставляется»');
+  showToast('Груз возвращён в «Загружено»');
 }
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
@@ -11966,6 +12660,10 @@ document.getElementById('incList').addEventListener('click', (e) => {
   }
   const rmMore = e.target.closest('[data-rmmore]');
   if(rmMore){ e.stopPropagation(); remarkToggleMore(rmMore); return; }
+  const rmOk2 = e.target.closest('[data-remark-ok]');
+  if(rmOk2){ e.stopPropagation(); remarkCommit(rmOk2.getAttribute('data-remark-ok')); return; }
+  const rmRow2 = e.target.closest('[data-remark]');
+  if(rmRow2){ e.stopPropagation(); remarkStartEdit(rmRow2); return; }   // правка примечания прямо в «Выполненные»
   const card = e.target.closest('[data-incopen]');
   if(!card) return;
   const n = notes.find(x => x.id == card.getAttribute('data-incopen'));
@@ -12352,13 +13050,27 @@ function renderExpSummaryBar(){
   const { list, total, key } = computeExpenseMonth(viewedExpMonthOffset);
   const monthLabel = monthNameOf(key) + ' ' + key.split('-')[0];
   const nextDisabled = viewedExpMonthOffset >= 0 ? 'disabled' : '';
+  // Доходы месяца — те же, что в полосе месяца на «Грузах»: все заявки месяца (не корзина, не архив) по дате заявки; остаток = доходы − расходы
+  const inc = { count: 0, total: 0 };
+  try{
+    notes.forEach(n => {
+      if(!n || n.trashed || n.archived || !n.createdAt) return;
+      const d = new Date(n.createdAt);
+      if((d.getFullYear() + '-' + (d.getMonth() + 1)) !== key) return;
+      inc.count++; inc.total += (n.amount || 0);
+    });
+  }catch(e){}
   bar.innerHTML = `
     <div class="summary-nav">
       <button id="expPrevMonth">‹</button>
       <span class="summary-month-label">${monthLabel}</span>
       <button id="expNextMonth" ${nextDisabled}>›</button>
     </div>
-    <div>${list.length} расходов · ${formatAmount(total)}</div>
+    <div class="exp-fig">
+      <div class="exp-col"><span class="exp-lbl">Доходы · ${incZayavok(inc.count)}</span><b class="exp-val">${formatAmount(inc.total)}</b></div>
+      <div class="exp-col"><span class="exp-lbl">Расходы · ${list.length}</span><b class="exp-val">${formatAmount(total)}</b></div>
+      <div class="exp-col"><span class="exp-lbl">Остаток</span><b class="exp-val">${formatAmount(inc.total - total)}</b></div>
+    </div>
   `;
   bar.style.display = 'block';
 }
@@ -13558,7 +14270,7 @@ function svcSuggestUpdate(){
   found.sort((a, b) => (b.here - a.here) || (a.rank - b.rank) || (a.text.length - b.text.length));
   svcSuggestItems = found.slice(0, 6);
   if(!svcSuggestItems.length){ svcSuggestHide(); return; }
-  box.innerHTML = svcSuggestItems.map((x, i) => '<div class="svc-sug-row" role="option" data-svc-sug="' + i + '"><span class="sg-t">' + escapeHtml(x.text) + '</span>' + (x.where ? '<span class="sg-w">' + escapeHtml(x.where) + '</span>' : '') + '</div>').join('');
+  box.innerHTML = svcSuggestItems.map((x, i) => '<div class="svc-sug-row' + (x.here ? ' here' : '') + '" role="option" data-svc-sug="' + i + '"><span class="sg-i" aria-hidden="true">' + (x.here ? '✓' : '+') + '</span><span class="sg-t">' + escapeHtml(x.text) + '</span>' + (x.here ? '<span class="sg-w sg-here">уже в этом ТО</span>' : (x.where ? '<span class="sg-w">' + escapeHtml(x.where) + '</span>' : '')) + '</div>').join('');
   box.hidden = false;
   // с открытой клавиатурой: высота списка — по свободному месту между полем и клавиатурой (не ниже 3 строк)
   try{
@@ -13682,6 +14394,7 @@ svcSectionEl.addEventListener('click', (e) => {
   const row = e.target.closest && e.target.closest('[data-svc-sug]');
   if(!row) return;
   const x = svcSuggestItems[+row.getAttribute('data-svc-sug')], input = document.getElementById('svcNewItem');
+  if(x && x.here) return;   // такой пункт уже есть в этом ТО — не подставляем, чтобы не плодить дубликат
   if(x && input){ input.value = x.text; svcSuggestHide(); input.focus(); }
 });
 svcSectionEl.addEventListener('focusout', (e) => { if(e.target && e.target.id === 'svcNewItem') setTimeout(svcSuggestHide, 150); });
@@ -17221,7 +17934,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
         // Если локальная версия новее — оставляем её как есть, ничего не
         // теряя: она и так будет отправлена в облако через flushCloudSave(),
         // как только к нему дойдёт очередь (сравнение там идёт по editedAt).
-        diagSafe(() => { if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
+        diagSafe(() => { if(incomingEt !== localEt) DIAG.mark('firestore.incoming', 'cloud'); if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
         if(incomingEt >= localEt){ fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; }
         else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
       }
@@ -17879,7 +18592,7 @@ function syncNativeStatusBar(isDark){
   // Цвета ниже — ориентировочные (под общую сине-серую палитру приложения).
   // Точный цвет стоит свести с theme_color в manifest.json, чтобы строка
   // состояния совпадала с тем, что уже видно при установке как PWA.
-  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#3d5a80' }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#ffffff' }).catch(() => {});
 }
 document.getElementById('themeToggleBtn')?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -18208,7 +18921,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     const n = notes.find(x => String(x.id) === q || String(x.number) === q);
     if(n){
       const id = String(n.id);
-      const loc = n.trashed ? 'Корзина' : n.archived ? 'Архив' : n.delivered === true ? 'Доставлено' : 'Доставляется';
+      const loc = n.trashed ? 'Корзина' : n.archived ? 'Архив' : n.delivered === true ? 'Выполнено' : 'В работе';
       const sq = String(searchQuery || '').trim();
       return 'Заявка №' + esc(n.number) + ' (id ' + esc(id.slice(0, 12)) + ') сейчас <b>в памяти: да</b> · раздел: ' + loc + ' · синхронизирована с облаком: ' + (lastSyncedNotes.has(id) ? 'да' : 'нет') +
         ' · в очереди удаления: ' + (pendingDeletedNoteIds.indexOf(id) !== -1 ? 'да' : 'нет') + ' · поиск на главном экране: ' + (sq ? 'активен' : 'не активен') + ' · конфликт: ' + (n.syncConflict ? 'да' : 'нет');
@@ -19148,7 +19861,7 @@ function refreshFromCloudOnResume(){
       }
       else {
         const localEt = notes[idx].editedAt || notes[idx].createdAt || 0;
-        diagSafe(() => { if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
+        diagSafe(() => { if(incomingEt !== localEt) DIAG.mark('firestore.incoming', 'cloud'); if(incomingEt !== localEt) DIAG.log('firestore.apply', incomingEt > localEt ? 'info' : 'warn', 'firebase:onSnapshot', { id, num: incoming.number, msg: incomingEt >= localEt ? 'Облачная версия заявки заменила локальную' : 'Локальная версия новее облачной — оставлена как есть', d: { localEditedAt: localEt, incomingEditedAt: incomingEt, before: DIAG.sum(notes[idx]), after: DIAG.sum(incoming) } }); });
         if(incomingEt >= localEt){ fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; }
         else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
       }
