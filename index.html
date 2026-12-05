@@ -1399,6 +1399,12 @@
   /* номер очереди — перед маршрутом, светло-серый и тонкий */
   .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 10px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
   .note.lay2 .lz-route .q-num:empty{display:none;}
+
+  /* примечание в «Выполненные»: правка на месте */
+  .inc-rm.editing{align-items:center;}
+  .inc-rm.editing svg{margin-top:0;}
+  .inc-card .rm-in{flex:1;min-width:0;border:0;border-bottom:1.5px solid var(--accent,#2563eb);background:transparent;font-family:inherit;font-size:16px;padding:3px 0;outline:none;color:inherit;border-radius:0;}
+  .inc-card .rm-ok{flex:0 0 auto;border:0;background:var(--accent,#2563eb);color:#fff;border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;font-family:inherit;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -1569,7 +1575,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 12:35 (Номер очереди перед маршрутом)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 12:56 (Правка примечания в «Выполненные»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4781,11 +4787,11 @@ let remarkDraft = null; // { id, value } — незавершённый ввод
 function remarkEditHtml(n, value){
   return `${REMARK_PEN}<input class="rm-in" type="text" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Примечание" value="${escapeHtml(value)}"><button type="button" class="rm-ok" data-remark-ok="${n.id}">Готово</button>`;
 }
-function remarkRowHtml(n){
+function remarkRowHtml(n, extra){
   const t = String(n.remark || '').trim();
-  if(remarkDraft && remarkDraft.id == n.id) return `<div class="rm-row on editing" data-remark="${n.id}">${remarkEditHtml(n, remarkDraft.value)}</div>`;
+  if(remarkDraft && remarkDraft.id == n.id) return `<div class="rm-row on editing${extra ? ' ' + extra : ''}" data-remark="${n.id}">${remarkEditHtml(n, remarkDraft.value)}</div>`;
   const open = t && remarkOpenIds.has(String(n.id));
-  return `<div class="rm-row${t ? ' on' : ''}${open ? ' open has-more' : ''}" data-remark="${n.id}">${REMARK_PEN}${t ? `<span class="rm-tx">${escapeHtml(t)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${open ? 'свернуть' : 'ещё'}</button>` : ''}</div>`;
+  return `<div class="rm-row${t ? ' on' : ''}${open ? ' open has-more' : ''}${extra ? ' ' + extra : ''}" data-remark="${n.id}">${REMARK_PEN}${t ? `<span class="rm-tx">${escapeHtml(t)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${open ? 'свернуть' : 'ещё'}</button>` : ''}</div>`;
 }
 // «ещё» / «свернуть» у длинного примечания (главная и «Доставлено»): только показ, ничего не сохраняется и не правится
 const remarkOpenIds = new Set();
@@ -5673,10 +5679,32 @@ document.getElementById('content').addEventListener('focusout', (e) => {
 if(window.MutationObserver){
   new MutationObserver(() => {
     if(!remarkDraft) return;
-    const inp = document.querySelector('#content .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
+    const inp = document.querySelector('#content .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in, #incList .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
     if(inp && document.activeElement !== inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){} }
   }).observe(document.getElementById('content'), { childList: true, subtree: true });
 }
+// Примечание в «Выполненные»: те же ввод / «Готово» / уход с поля, что в списке грузов
+(function(){
+  const il = document.getElementById('incList'); if(!il) return;
+  il.addEventListener('input', (e) => {
+    if(e.target.classList && e.target.classList.contains('rm-in') && remarkDraft) remarkDraft.value = e.target.value;
+  });
+  il.addEventListener('keydown', (e) => {
+    if(e.target.classList && e.target.classList.contains('rm-in') && e.key === 'Enter'){ e.preventDefault(); const r = e.target.closest('[data-remark]'); if(r) remarkCommit(r.getAttribute('data-remark')); }
+  });
+  il.addEventListener('focusout', (e) => {
+    if(!(e.target.classList && e.target.classList.contains('rm-in'))) return;
+    const row = e.target.closest('[data-remark]'); if(!row) return;
+    const id = row.getAttribute('data-remark');
+    if(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-remark-ok]')) return;
+    setTimeout(() => { if(e.target.isConnected && remarkDraft && remarkDraft.id == id && document.activeElement !== e.target) remarkCommit(id); }, 120);
+  });
+  if(window.MutationObserver) new MutationObserver(() => {
+    if(!remarkDraft) return;
+    const inp = document.querySelector('#incList .rm-row[data-remark="' + remarkDraft.id + '"] .rm-in');
+    if(inp && document.activeElement !== inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){} }
+  }).observe(il, { childList: true, subtree: true });
+})();
 document.getElementById('content').addEventListener('contextmenu', (e) => {
   if(e.target.closest && e.target.closest('.note.lay2') && !e.target.closest('input,textarea')) e.preventDefault();   // долгое нажатие на карточку: без меню «Скопировать/Вырезать»
 });
@@ -12377,7 +12405,7 @@ function renderIncome(){
           <span class="inc-status ${status}">${statusLabel}</span>
           ${firmChipHtml(n)}
         </div>
-        ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
+        ${rmT ? remarkRowHtml(n, 'inc-rm') : ''}
       </div>${fpOpen}`;
   }).join('');
 }
@@ -12388,7 +12416,7 @@ const incListEl = document.getElementById('incList');
 incListEl.addEventListener('touchstart', (e) => {
   const card = e.target.closest('.inc-card');
   if(!card || e.touches.length !== 1) return;
-  if(e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]')) return;
+  if(e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-remark]')) return;
   const id = card.getAttribute('data-incopen');
   const n = notes.find(x => x.id == id);
   if(!n || !n.delivered) return;
@@ -12452,6 +12480,10 @@ document.getElementById('incList').addEventListener('click', (e) => {
   }
   const rmMore = e.target.closest('[data-rmmore]');
   if(rmMore){ e.stopPropagation(); remarkToggleMore(rmMore); return; }
+  const rmOk2 = e.target.closest('[data-remark-ok]');
+  if(rmOk2){ e.stopPropagation(); remarkCommit(rmOk2.getAttribute('data-remark-ok')); return; }
+  const rmRow2 = e.target.closest('[data-remark]');
+  if(rmRow2){ e.stopPropagation(); remarkStartEdit(rmRow2); return; }   // правка примечания прямо в «Выполненные»
   const card = e.target.closest('[data-incopen]');
   if(!card) return;
   const n = notes.find(x => x.id == card.getAttribute('data-incopen'));
