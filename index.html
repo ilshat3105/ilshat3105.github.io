@@ -622,7 +622,7 @@
   .stage-row.mark-row{color:var(--muted);}
   .stage-row .mk-l{display:inline-flex;align-items:center;gap:10px;}
   .mark-q{flex:none;width:26px;height:26px;padding:0;border-radius:50%;border:1.5px solid #8a93a3;background:transparent;color:#6b7482;font-size:15px;font-weight:600;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;}
-  .mark-chip{display:inline-flex;align-items:center;gap:6px;margin:0;padding:3px 9px;border:0;background:transparent;color:var(--muted);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .mark-chip svg:first-child{flex:none;}
   .note.lay2.marked{opacity:.55;filter:grayscale(1);}
   .note.lay2.marked .lz-amt,.note.lay2.marked .lz-flag{display:none;}
   .mark-help{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.18);}
@@ -1593,7 +1593,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-07 18:02 (Метка: без «?» на карточке)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-07 18:40 (Метка: «В процессе» с песочными часами)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4943,8 +4943,8 @@ function noteCardHtml(n, favInfo, qn){
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
     const markOn = isMark(n);
-    const tagSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>';
-    const stageChip = markOn ? `<button type="button" class="mark-chip" data-stagechip="${n.id}">${tagSvg}Метка</button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const hgSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
+    const stageChip = markOn ? `<button type="button" class="stage-chip mark-chip" data-stagechip="${n.id}">${hgSvg}В процессе<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -12386,7 +12386,7 @@ function stageSet(id, st){
     n.mark = true;
     if(n.delivered){ n.delivered = false; n.deliveredAt = null; n.stage = 'created'; }
     n.queuePos = null; n.editedAt = Date.now();
-    saveState(); renderContent(); showToast('Метка — не считается в тоннах и сумме');
+    saveState(); renderContent(); showToast('В процессе — не считается в тоннах и сумме');
     return;
   }
   const wasMark = isMark(n);
@@ -12400,12 +12400,12 @@ function stageSet(id, st){
   renderContent();
   showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполненные»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
 }
-const MARK_TAG_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>';
+const MARK_TAG_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
 function markHelpShow(){
   const old = document.getElementById('markHelp'); if(old) old.remove();
   const el = document.createElement('div');
   el.id = 'markHelp'; el.className = 'mark-help';
-  el.innerHTML = '<div class="mark-help-box"><b>Метка</b> — запись для себя, не заявка. В тоннах и сумме не считается. Чтобы вернуть заявку, выбери другой статус.</div>';
+  el.innerHTML = '<div class="mark-help-box"><b>В процессе</b> — запись для себя, не заявка. В тоннах и сумме не считается. Чтобы вернуть заявку, выбери другой статус.</div>';
   el.addEventListener('click', (ev) => { ev.stopPropagation(); el.remove(); });
   (document.getElementById('toast').parentNode || document.body).appendChild(el);
 }
@@ -12419,7 +12419,7 @@ function stageMenuOpen(id, anchor){
   const el = document.createElement('div');
   el.id = 'stageMenu'; el.className = 'stage-menu';
   el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
-  el.innerHTML += '<div class="stage-row mark-row' + (isMark(n) ? ' cur' : '') + '" role="button" data-stageset="mark"><span class="mk-l">' + MARK_TAG_SVG + '<span>Метка</span></span><button type="button" class="mark-q" data-markhelp="1" aria-label="Что такое метка">?</button></div>';
+  el.innerHTML += '<div class="stage-row mark-row' + (isMark(n) ? ' cur' : '') + '" role="button" data-stageset="mark"><span class="mk-l">' + MARK_TAG_SVG + '<span>В процессе</span></span><button type="button" class="mark-q" data-markhelp="1" aria-label="Что значит «В процессе»">?</button></div>';
   (document.getElementById('toast').parentNode || document.body).appendChild(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
