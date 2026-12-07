@@ -1585,7 +1585,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-06 20:46 (Красные номера в PDF — нажать и позвонить)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-07 16:12 (Поиск заявок по телефону)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4674,6 +4674,20 @@ let isNewNote = false;
 // id остаётся null, конфликтовать не с чем.
 let editorBaseVersion = null;
 
+// Поиск по телефону: номер вводят как угодно (+7 908 906-03-05, 8(908)9060305, 906-03-05), в заявке он записан тоже как угодно —
+// сравниваются только цифры, построчно (чтобы цифры соседних строк не склеивались в «чужой» номер). Нужно от 4 цифр.
+function searchPhoneDigits(q){
+  q = String(q || '').trim();
+  if(!/^[\d\s+()\-–—.]+$/.test(q)) return '';
+  let d = q.replace(/\D/g, '');
+  if(d.length === 11 && /^[78]/.test(d)) d = d.slice(1);
+  return d.length >= 4 ? d : '';
+}
+function notePhoneMatches(n, d){
+  if(!d) return false;
+  const parts = [n.title, n.text, n.remark].filter(Boolean).join('\n').split(/\r?\n/);
+  return parts.some(line => line.replace(/\D/g, '').includes(d));
+}
 function filtered(){
   let list = notes.filter(n => {
     if(view === 'trash') return n.trashed;
@@ -4684,10 +4698,12 @@ function filtered(){
   });
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
+    const qd = searchPhoneDigits(q);
     list = list.filter(n =>
       (n.title||'').toLowerCase().includes(q) ||
       (n.text||'').toLowerCase().includes(q) ||
-      (n.checklist||[]).some(i => i.text.toLowerCase().includes(q))
+      (n.checklist||[]).some(i => i.text.toLowerCase().includes(q)) ||
+      notePhoneMatches(n, qd)
     );
   }
   return list;
@@ -12687,7 +12703,8 @@ function renderIncome(){
     (n.title || '').toLowerCase().includes(sq) ||
     (n.text || '').toLowerCase().includes(sq) ||
     String(n.number || '').toLowerCase().includes(sq) ||
-    (n.checklist || []).some(i => (i.text || '').toLowerCase().includes(sq))
+    (n.checklist || []).some(i => (i.text || '').toLowerCase().includes(sq)) ||
+    notePhoneMatches(n, searchPhoneDigits(sq))
   );
   const foundEl = document.getElementById('incFoundLine');
   if(incFilter !== 'all' || incPayType !== 'all' || sq){
