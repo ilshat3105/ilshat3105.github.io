@@ -994,6 +994,9 @@
     padding:6px 4px 6px 12px;margin-bottom:6px;position:relative;}
   .svc-row input[type=text]{color:var(--ink);min-width:0;padding:6px 0;}
   .svc-group{position:relative;}
+  .svc-pin{background:none;border:none;color:var(--faint);padding:8px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
+  .svc-pin.on{color:var(--muted);}
+  .svc-row.pinned{background:var(--tint-fav-bg);border-color:#d9bc4e;}
   .svc-group-title{font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;
     letter-spacing:.5px;margin:16px 4px 8px;}
   .svc-flash{animation:svcflash 1.8s ease;}
@@ -1593,7 +1596,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-08 05:12 (Перенос пунктов из «Перед рейсом» в ТО)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-08 05:55 (Булавка: закрепить пункт наверху)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -13691,6 +13694,7 @@ let carSyncErrorCode = '';
 let carLocalSaveFailed = false;   // отдельный локальный ключ не записался (quota и т.п.)
 let carLocalReadyUID = null;      // для какого UID отдельный ключ уже прочитан и слит — до этого в него не пишем
 let carSlowFlag = false, carSlowTimer = null; // отправка зависла (нет связи) — показываем «не синхронизировано»
+const SVC_PIN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 4v2h10v-2l-2-4V4M8 4h8M12 16v5"/></svg>';
 const SVC_HANDLE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVC_RM_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const NAV_BACK_HTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
@@ -13834,6 +13838,7 @@ function svcSanitizeFolder(raw){
       photos: svcSanitizePhotos(it.photos),
       links: svcSanitizeLinks(it.links)
     });
+    if(it.pinned && !it.done) clean[clean.length - 1].pinned = true;   // «закреплён» — только у невыполненных
   });
   const km = Number(raw.mileage);
   const out = {
@@ -13896,12 +13901,28 @@ function svcSetItemDone(f, itemId, done){
   const it = f.items.splice(idx, 1)[0];
   it.done = !!done;
   if(done){
+    delete it.pinned; // выполненный пункт больше не закреплён
     f.items.push(it);
   } else {
     const firstDone = f.items.findIndex(i => i.done);
     if(firstDone === -1) f.items.push(it); else f.items.splice(firstDone, 0, it);
   }
   svcTouch(f);
+}
+// Закрепление: невыполненный пункт встаёт в самый верх списка; повторное нажатие снимает закрепление (пункт остаётся на месте).
+function svcTogglePin(f, itemId){
+  const idx = f.items.findIndex(i => i.id === itemId);
+  if(idx === -1) return false;
+  const it = f.items[idx];
+  if(it.done) return false;
+  if(it.pinned){ delete it.pinned; }
+  else {
+    it.pinned = true;
+    f.items.splice(idx, 1);
+    f.items.unshift(it);
+  }
+  svcTouch(f);
+  return true;
 }
 function svcItemHasDetails(it){
   return !!(it && ((it.note && it.note.trim()) || (it.photos && it.photos.length) || (it.links && it.links.length)));
@@ -13945,6 +13966,7 @@ function svcMoveItems(srcId, dst, itemIds){
       if(used.has(String(it.id))) it.id = svcNewId(); // такой id уже есть в целевом ТО — молча дубль не создаём
       used.add(String(it.id));
       it.done = false;
+      delete it.pinned; // в новом списке закрепление не переносим
       if(src.kind === 'pretrip'){ // у пунктов «Перед рейсом» нет полей ТО — добавляем пустые
         if(typeof it.note !== 'string') it.note = '';
         if(it.planKm === undefined) it.planKm = null;
@@ -14079,14 +14101,16 @@ function svcGroupsHtml(f){
     mv.selected = new Set(Array.from(mv.selected).filter(x => valid.has(x)));
   }
   const isPt = svcIsPretrip(f);
+  const pinBtn = it => it.done ? '' : `<button class="svc-pin${it.pinned ? ' on' : ''}" data-svc-pin="${escapeHtml(it.id)}" type="button" aria-label="${it.pinned ? 'Открепить пункт' : 'Закрепить пункт наверху'}">${SVC_PIN_SVG}</button>`;
   const rowHtml = it => {
     const id = escapeHtml(it.id);
     const ind = [];
     if(isPt && !mv){
       // «Перед рейсом» — простой список: нажатие на текст правит название на месте, без экрана деталей
-      return `<div class="svc-row cl-row ${it.done ? 'done' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
+      return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
       <div class="svc-rowtext" data-svc-ptedit="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span></div>
+      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
       <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
@@ -14103,9 +14127,10 @@ function svcGroupsHtml(f){
       <div class="svc-rowtext"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
     </div>`;
     }
-    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
+    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
       <div class="svc-rowtext" data-svc-detail="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
+      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
       <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
@@ -14570,6 +14595,14 @@ svcSectionEl.addEventListener('click', (e) => {
   }
   if(e.target.closest('[data-svc-delete]')){ svcConfirmDeleteFolder(); return; }
   if(e.target.closest('#svcNewItemBtn')){ svcDoAddItem(); return; }
+  const pinB = e.target.closest('[data-svc-pin]');
+  if(pinB){
+    const f = svcFolderById(svcOpenFolderId);
+    if(!f) return;
+    svcFlushLocalSave();
+    if(svcTogglePin(f, pinB.getAttribute('data-svc-pin'))){ svcSave(); svcRerenderGroups(); }
+    return;
+  }
   const rm = e.target.closest('[data-svc-rm]');
   if(rm){
     const f = svcFolderById(svcOpenFolderId);
