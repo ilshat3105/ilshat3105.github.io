@@ -248,7 +248,8 @@
   .pdfv-pg{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background:#fff;
     box-shadow:0 2px 14px rgba(0,0,0,.18);}
   .pdfv-pg canvas{display:block;}
-  .pdfv-pg .pdf-hl{position:absolute;box-sizing:border-box;background:rgba(255,0,0,.26);border:1.5px solid #e00000;border-radius:3px;pointer-events:none;}   /* красная отметка номера телефона (только на экране) */
+  .pdfv-pg .pdf-hl{position:absolute;box-sizing:border-box;background:none;border:none;border-bottom:3px solid #e00000;pointer-events:none;}   /* красная полоска под номером телефона (только на экране), цифры не закрывает */
+  .pdfv-pg .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}   /* жёлтая полоска под адресом (улица, дом) */
   .pdfv-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);border:none;color:#fff;width:36px;height:36px;
     border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
@@ -1598,7 +1599,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 14:11 (В процессе — в самом низу списка)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 17:30 (PDF: нажатие на адрес — копия и Яндекс Навигатор)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9228,6 +9229,39 @@ function pdfVUpdateCount(){
   pdfVEl.prev.style.display = n > 1 ? 'flex' : 'none';
   pdfVEl.next.style.display = n > 1 ? 'flex' : 'none';
 }
+// ---- жёлтая отметка адресов (улица + дом) на странице PDF ----
+// Находит «ул. Название, дом» в обеих записях: «ул. Кирзаводская 4» и «Чебоксарская ул., 21/1»; город и область не отмечаются.
+const PDF_ADDR_ADJ = '(?:[А-ЯЁ][а-яё-]{2,}|[а-яё-]{2,}(?:ский|ская|ское|цкий|цкая|цкое|ной|ная|ный|ой|ая|ый|ий|ое))';
+const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание)?\\s*\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
+const PDF_ADDR_PREFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|ш|шоссе|б-р|бульвар|наб|набережная)';
+const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар)';
+const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})' + PDF_ADDR_NUM, 'g');
+const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
+function findAddrMatches(str){
+  const out = [];
+  [PDF_ADDR_RE_A, PDF_ADDR_RE_B].forEach(re => {
+    re.lastIndex = 0; let m;
+    while((m = re.exec(str))){
+      let a = m.index, b = m.index + m[0].length;
+      while(b > a && /[\s,.]/.test(str[b - 1])) b--;   // хвостовые запятая/точка/пробел в полоску не входят
+      if(b - a < 5){ if(m[0].length === 0) re.lastIndex++; continue; }
+      if(!out.some(r => a < r[1] && b > r[0])) out.push([a, b]);
+    }
+  });
+  return out.sort((x, y) => x[0] - y[0]);
+}
+// Что отправить в Навигатор: «город, улица, дом». Город берётся только если он явно написан перед улицей («г. Уфа,», «Уфа г.,», «• Уфа,»).
+function pdfAddrQuery(str, a, b){
+  const txt = str.slice(a, b).replace(/\s+/g, ' ').trim();
+  const pre = str.slice(0, a);
+  const W = '[А-ЯЁ][а-яё]+(?:-[А-ЯЁа-яё][а-яё]+)?(?:\\s[А-ЯЁ][а-яё]+)?';
+  let m = pre.match(new RegExp('(?:^|[\\s,;(])(?:г\\.?|город|гор\\.)\\s*(' + W + ')\\s*[,.]?\\s*$'))
+       || pre.match(new RegExp('(' + W + ')\\s+г\\.?\\s*,?\\s*$'))
+       || pre.match(new RegExp('^[\\s•\\-–—*\\d)]*(' + W + '),\\s*$'));
+  const city = m ? m[1].trim() : '';
+  if(!city || /респ|област|край|район|росси|округ/i.test(city)) return txt;
+  return city + ', ' + txt;
+}
 // ---- красная отметка номеров телефонов на странице PDF (по текстовому слою; в скане без текста отметок нет) ----
 // Рисуется отдельным слоем поверх холста: сам PDF, «Область» и «Аа» это не затрагивает.
 function pdfPhoneRanges(str){
@@ -9277,18 +9311,26 @@ async function pdfVMarkPhones(page, vp, token){
       for(let k = 0; k < it.str.length; k++){ map.push({ it, k }); }
       str += it.str;
     });
-    pdfPhoneRanges(str).forEach(([a, b]) => {
-      const telOf = pdfTelOf(str.slice(a, b));
+    const markRange = (a, b, tel, cls, addrQ) => {
       const segs = new Map();
       for(let i = a; i < b; i++){ const c = map[i]; if(!c) continue; const g = segs.get(c.it) || { lo: c.k, hi: c.k }; g.lo = Math.min(g.lo, c.k); g.hi = Math.max(g.hi, c.k); segs.set(c.it, g); }
+      // один номер/адрес = одна полоска (раньше на каждый кусочек текста рисовалась своя — рамки накладывались и закрывали цифры)
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
       segs.forEach((g, it) => {
         const x0 = it.x + offOf(it, g.lo), x1 = it.x + offOf(it, g.hi + 1);
-        const d = document.createElement('div'); d.className = 'pdf-hl'; d.dataset.tel = telOf;
-        d.style.left = (x0 - 2) + 'px'; d.style.width = (x1 - x0 + 4) + 'px';
-        d.style.top = (it.y - it.h * 0.86) + 'px'; d.style.height = (it.h * 1.1) + 'px';
-        frag.appendChild(d);
+        bx0 = Math.min(bx0, x0); bx1 = Math.max(bx1, x1);
+        by0 = Math.min(by0, it.y - it.h * 0.86); by1 = Math.max(by1, it.y - it.h * 0.86 + it.h * 1.1);
       });
-    });
+      if(bx1 > bx0){
+        const d = document.createElement('div'); d.className = 'pdf-hl' + (cls ? ' ' + cls : ''); if(tel) d.dataset.tel = tel; if(addrQ) d.dataset.addr = addrQ;
+        d.style.left = (bx0 - 2) + 'px'; d.style.width = (bx1 - bx0 + 4) + 'px';
+        d.style.top = by0 + 'px'; d.style.height = (by1 - by0) + 'px';
+        frag.appendChild(d);
+      }
+    };
+    const phoneR = pdfPhoneRanges(str);
+    phoneR.forEach(([a, b]) => markRange(a, b, pdfTelOf(str.slice(a, b)), ''));
+    findAddrMatches(str).forEach(([a, b]) => { if(!phoneR.some(r => a < r[1] && b > r[0])) markRange(a, b, '', 'pdf-ad', pdfAddrQuery(str, a, b)); });
   });
   if(token === pdfV.token) hl.appendChild(frag);
 }
@@ -9311,13 +9353,41 @@ function pdfTelAt(cx, cy){
   });
   return best;
 }
+// Нажатие на жёлтую полоску: адрес копируется и открывается Яндекс Навигатор с поиском по нему (если Навигатора нет — адрес остаётся в буфере).
+function pdfAddrAt(cx, cy){
+  const pad = 8;
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#pdfHl .pdf-hl[data-addr]').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if(cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad){
+      const d = Math.abs(cx - (r.left + r.right) / 2) + Math.abs(cy - (r.top + r.bottom) / 2);
+      if(d < bd){ bd = d; best = { q: el.dataset.addr, d }; }
+    }
+  });
+  return best;
+}
+function pdfCopyText(t){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(() => pdfCopyFallback(t));
+  }catch(e){}
+  pdfCopyFallback(t); return Promise.resolve();
+}
+function pdfCopyFallback(t){ try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }catch(e){} }
+function pdfOpenAddr(q){
+  pdfCopyText(q);
+  try{ const msg = 'Адрес скопирован: ' + q; pdfVSetMsg(msg); setTimeout(() => { if(pdfVEl.msg.textContent === msg) pdfVSetMsg(''); }, 2500); }catch(e){}   // сообщение внутри просмотра (обычный тост лежит под ним)
+  setTimeout(() => {
+    const a = document.createElement('a'); a.href = 'yandexnavi://map_search?text=' + encodeURIComponent(q); a.style.display = 'none';
+    document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+  }, 200);
+}
 function pdfDial(tel){ const a = document.createElement('a'); a.href = 'tel:' + tel; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
 function pdfVDrawBoxes(boxes){
   const hl = document.getElementById('pdfHl'); if(!hl) return;
   hl.innerHTML = '';
   const frag = document.createDocumentFragment();
   boxes.forEach(b => {
-    const d = document.createElement('div'); d.className = 'pdf-hl'; if(b.tel) d.dataset.tel = b.tel;
+    const d = document.createElement('div'); d.className = 'pdf-hl' + (b.addr ? ' pdf-ad' : ''); if(b.tel) d.dataset.tel = b.tel; if(b.addr) d.dataset.addr = b.addr;
     d.style.left = (b.x0 - 3) + 'px'; d.style.top = (b.y0 - 2) + 'px';
     d.style.width = (b.x1 - b.x0 + 6) + 'px'; d.style.height = (b.y1 - b.y0 + 4) + 'px';
     frag.appendChild(d);
@@ -9362,6 +9432,13 @@ async function pdfVMarkPhonesScan(page, vp, token){
         let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
         for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
         if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
+      });
+      const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
+      findAddrMatches(str).forEach(([a, b]) => {
+        if(phoneSp.some(r => a < r[1] && b > r[0])) return;
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: pdfAddrQuery(str, a, b) });
       });
     });
     pdfScanHl.set(key, boxes);
@@ -9496,7 +9573,9 @@ pdfVEl.next.addEventListener('click', () => { if(pdfV.doc && pdfV.page < pdfV.do
           else {
             lastTap = now;
             const tel = pdfTelAt(e.clientX, e.clientY);
+            const adr = pdfAddrAt(e.clientX, e.clientY);
             if(tel) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfDial(tel); }, 340);   // ждём: вдруг это двойной тап
+            else if(adr) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfOpenAddr(adr.q); }, 340);
           }
         }
       }
