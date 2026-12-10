@@ -1615,7 +1615,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 17:40 (PDF: маршрут из адресов — список и Яндекс Карты)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 17:48 (PDF: адрес после подписи «Адрес погрузки/разгрузки», город из заявки)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5762,7 +5762,7 @@ document.getElementById('content').addEventListener('click', (e) => {
     const sep = cardPdf.getAttribute('data-cardpdf').indexOf(':');
     const nid = cardPdf.getAttribute('data-cardpdf').slice(0, sep), pid = cardPdf.getAttribute('data-cardpdf').slice(sep + 1);
     const n = notes.find(x => x.id == nid);
-    if(n) openPdfViewer(n.pdfFiles || [], pid);
+    if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
   const open = e.target.closest('[data-open]');
@@ -8387,7 +8387,7 @@ document.getElementById('editorOverlay').addEventListener('click', (e) => {
     return;
   }
   const pdfView = e.target.closest('[data-viewpdf]');
-  if(pdfView){ openPdfViewer(editingNote.pdfFiles || [], (editingNote.pdfFiles[parseInt(pdfView.getAttribute('data-viewpdf'), 10)] || {}).id); return; }
+  if(pdfView){ openPdfViewer(editingNote.pdfFiles || [], (editingNote.pdfFiles[parseInt(pdfView.getAttribute('data-viewpdf'), 10)] || {}).id, editingNote); return; }
   const view = e.target.closest('[data-viewphoto]');
   if(view){ openLightbox(parseInt(view.getAttribute('data-viewphoto'))); return; }
   const add = e.target.closest('#edAddPhotoBtn');
@@ -9220,7 +9220,7 @@ document.getElementById('pdfInput').addEventListener('change', (e) => {
 });
 
 // ======================= Просмотр PDF на весь экран =======================
-const pdfV = { entries: [], idx: 0, doc: null, page: 1, token: 0, renderTask: null, s: 1, tx: 0, ty: 0, baseX: 0, baseY: 0, fitW: 0, fitH: 0 };
+const pdfV = { entries: [], idx: 0, doc: null, page: 1, token: 0, renderTask: null, s: 1, tx: 0, ty: 0, baseX: 0, baseY: 0, fitW: 0, fitH: 0, cities: null };
 const pdfVEl = {
   root: document.getElementById('pdfViewer'), stage: document.getElementById('pdfStage'),
   pg: document.getElementById('pdfPg'), cv: document.getElementById('pdfCanvas'), msg: document.getElementById('pdfMsg'),
@@ -9268,6 +9268,38 @@ function findAddrMatches(str){
     }
   });
   return out.sort((x, y) => x[0] - y[0]);
+}
+// Города погрузки и разгрузки из маршрута заявки («Екатеринбург → Уфа»): нужны, когда в PDF адрес написан без города.
+function pdfNoteCities(n){
+  try{
+    if(!n) return null;
+    const src = String(n.title || '').indexOf('→') >= 0 ? String(n.title) : String(n.text || '').split('\n').find(l => l.indexOf('→') >= 0) || '';
+    const parts = src.replace(/^\s*Груз\s*:\s*/i, '').split('→');
+    if(parts.length < 2) return null;
+    const clean = (t) => String(t).replace(/\([^)]*\)/g, '').replace(/^\s*(?:г\.?|город)\s+/i, '').trim();
+    const a = clean(parts[0]), b = clean(parts[parts.length - 1]);
+    return (a && b) ? { from: a, to: b } : null;
+  }catch(e){ return null; }
+}
+// Адрес без «ул.»: всё, что написано после подписи «Адрес погрузки:» / «Адрес разгрузки:» в той же строке.
+const PDF_LABEL_RE = /Адрес\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*:?\s*/gi;
+function findLabelAddrs(str){
+  const out = []; PDF_LABEL_RE.lastIndex = 0; let m;
+  while((m = PDF_LABEL_RE.exec(str))){
+    const a = m.index + m[0].length;
+    let rest = str.slice(a);
+    const cut = rest.search(/\s[А-ЯЁ][а-яё]+(?:\s[а-яё]+)?\s*:|\s\+?[78][\s\d()\-]{9,}|\s\/\s/);
+    if(cut >= 0) rest = rest.slice(0, cut);
+    const trimmed = rest.replace(/[\s,.;]+$/, '');
+    if(trimmed.length < 3 || trimmed.length > 90 || !/[А-Яа-яЁё]/.test(trimmed)) continue;
+    out.push({ a, b: a + trimmed.length, kind: /^(?:загрузки|погрузки)$/i.test(m[1]) ? 'from' : 'to', text: trimmed });
+  }
+  return out;
+}
+function pdfLabelQuery(item){
+  const c = pdfV.cities ? pdfV.cities[item.kind] : '';
+  if(!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(item.text) || item.text.toLowerCase().indexOf(c.toLowerCase()) >= 0) return item.text.replace(/\s+/g, ' ');
+  return c + ', ' + item.text.replace(/\s+/g, ' ');
 }
 // Что отправить в Навигатор: «город, улица, дом». Город берётся только если он явно написан перед улицей («г. Уфа,», «Уфа г.,», «• Уфа,»).
 function pdfAddrQuery(str, a, b){
@@ -9349,7 +9381,9 @@ async function pdfVMarkPhones(page, vp, token){
     };
     const phoneR = pdfPhoneRanges(str);
     phoneR.forEach(([a, b]) => markRange(a, b, pdfTelOf(str.slice(a, b)), ''));
-    findAddrMatches(str).forEach(([a, b]) => { if(!phoneR.some(r => a < r[1] && b > r[0])) markRange(a, b, '', 'pdf-ad', pdfAddrQuery(str, a, b)); });
+    const addrR = findAddrMatches(str).filter(([a, b]) => !phoneR.some(r => a < r[1] && b > r[0]));
+    addrR.forEach(([a, b]) => markRange(a, b, '', 'pdf-ad', pdfAddrQuery(str, a, b)));
+    findLabelAddrs(str).forEach(it => { if(!addrR.some(r => it.a < r[1] && it.b > r[0]) && !phoneR.some(r => it.a < r[1] && it.b > r[0])) markRange(it.a, it.b, '', 'pdf-ad', pdfLabelQuery(it)); });
   });
   if(token === pdfV.token) hl.appendChild(frag);
 }
@@ -9478,12 +9512,14 @@ async function pdfVMarkPhonesScan(page, vp, token){
         if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
       });
       const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
-      findAddrMatches(str).forEach(([a, b]) => {
-        if(phoneSp.some(r => a < r[1] && b > r[0])) return;
+      const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
+      const pushBox = (a, b, q) => {
         let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
         for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
-        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: pdfAddrQuery(str, a, b) });
-      });
+        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: q });
+      };
+      addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
+      findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, pdfLabelQuery(it)); });
     });
     pdfScanHl.set(key, boxes);
     if(token === pdfV.token) pdfVDrawBoxes(boxes);
@@ -9522,12 +9558,13 @@ async function pdfVRenderPage(num){
     if(token === pdfV.token) pdfVSetMsg('Не удалось показать страницу');
   }
 }
-async function openPdfViewer(entries, startId){
+async function openPdfViewer(entries, startId, srcNote){
   const list = (entries || []).filter(Boolean);
   const idx = Math.max(0, list.findIndex(f => f.id === startId));
   const entry = list[idx];
   if(!entry) return;
   pdfV.entries = list; pdfV.idx = idx; pdfV.doc = null; pdfV.page = 1; pdfScanHl.clear();
+  pdfV.cities = pdfNoteCities(srcNote);   // города погрузки и разгрузки из маршрута заявки (для адресов без города)
   pdfVEl.root.classList.add('show');
   pdfVEl.cv.width = 1; pdfVEl.cv.height = 1;
   pdfVUpdateCount();
