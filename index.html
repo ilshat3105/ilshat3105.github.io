@@ -249,7 +249,8 @@
     box-shadow:0 2px 14px rgba(0,0,0,.18);}
   .pdfv-pg canvas{display:block;}
   .pdfv-pg .pdf-hl{position:absolute;box-sizing:border-box;background:none;border:none;border-bottom:var(--hlw,2px) solid #e00000;pointer-events:none;}   /* красная полоска под номером телефона (только на экране), цифры не закрывает */
-  .pdfv-pg .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}   /* жёлтая полоска под адресом (улица, дом) */
+  .pdfv-pg .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}
+  .pdfv-pg .pdf-nv{position:absolute;pointer-events:none;background:var(--pdf-nav-svg) center/contain no-repeat;}   /* жёлтая стрелка Яндекс Навигатора рядом с адресом */   /* жёлтая полоска под адресом (улица, дом) */
   .pdfv-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);border:none;color:#fff;width:36px;height:36px;
     border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
@@ -263,22 +264,6 @@
   .pdfv-ocr{position:absolute;bottom:14px;right:14px;background:rgba(37,99,235,.85);border:none;color:#fff;padding:8px 14px;
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.35);
     font-family:'Inter',sans-serif;}
-  /* Маршрут из адресов: плашка внизу просмотра PDF и список (хранится только на телефоне) */
-  .pdfv-rbar{position:absolute;left:12px;right:12px;bottom:62px;z-index:6;display:none;align-items:center;gap:10px;background:#1e293b;color:#fff;border-radius:28px;padding:7px 8px 7px 10px;box-shadow:0 2px 10px rgba(0,0,0,.3);}
-  .pdfv-rbar.show{display:flex;}
-  .pdfv-rbar .rb-n{flex:none;width:34px;height:34px;border-radius:50%;background:#f2b200;color:#1e293b;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px;}
-  .pdfv-rbar .rb-t{flex:1;font-size:16px;font-weight:700;}
-  .pdfv-rbar .rb-open{flex:none;border:none;background:#2563eb;color:#fff;font-size:16px;font-weight:700;padding:0 20px;height:40px;border-radius:20px;}
-  .pdfv-rsheet{position:absolute;inset:0;z-index:40;display:none;background:rgba(0,0,0,.45);align-items:flex-end;}
-  .pdfv-rsheet.show{display:flex;}
-  .pdfv-rsheet .rs-p{width:100%;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px 24px;max-height:78%;overflow:auto;color:#0f172a;box-sizing:border-box;}
-  .pdfv-rsheet h4{margin:0 0 6px;font-size:20px;}
-  .pdfv-rsheet .rl-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e5e9f0;}
-  .pdfv-rsheet .rl-n{flex:none;width:30px;height:30px;border-radius:50%;background:#f2b200;color:#1e293b;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px;}
-  .pdfv-rsheet .rl-t{flex:1;font-size:16px;padding:8px 0;}
-  .pdfv-rsheet .rl-x{flex:none;border:none;background:none;font-size:24px;color:#8a94a6;padding:6px 12px;}
-  .pdfv-rsheet .rs-go{display:block;width:100%;margin-top:14px;height:52px;border:none;border-radius:26px;background:#2563eb;color:#fff;font-size:17px;font-weight:700;}
-  .pdfv-rsheet .rs-clr{display:block;width:100%;margin-top:6px;height:46px;border:none;background:none;color:#64748b;font-size:15px;}
   .pdfv-sel{position:absolute;bottom:14px;left:14px;background:rgba(217,48,37,.85);border:none;color:#fff;padding:8px 14px;
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.35);
     font-family:'Inter',sans-serif;}
@@ -1615,7 +1600,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 17:48 (PDF: адрес после подписи «Адрес погрузки/разгрузки», город из заявки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-10 18:35 (PDF: нажатие на адрес копирует, жёлтая стрелка открывает Навигатор)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1867,8 +1852,6 @@
     <div class="pdfv-selhint" id="pdfSelHint">Проведите пальцем прямоугольник по нужному участку страницы</div>
     <button class="pdfv-ocr" id="pdfOcrBtn" type="button" title="Распознать текст из PDF">Aa</button>
     <div class="pdfv-count" id="pdfCount"></div>
-    <div class="pdfv-rbar" id="pdfRBar"><span class="rb-n" id="pdfRBarN"></span><span class="rb-t" id="pdfRBarT"></span><button type="button" class="rb-open" id="pdfRBarOpen">Открыть</button></div>
-    <div class="pdfv-rsheet" id="pdfRSheet"><div class="rs-p"><h4>Маршрут</h4><div id="pdfRList"></div><button type="button" class="rs-go" id="pdfRGo">Открыть в Яндекс Картах</button><button type="button" class="rs-clr" id="pdfRClr">Очистить список</button></div></div>
   </div>
 
   <div class="confirm-overlay" id="fileTitleOverlay">
@@ -9377,6 +9360,7 @@ async function pdfVMarkPhones(page, vp, token){
         d.style.left = (bx0 - 2) + 'px'; d.style.width = (bx1 - bx0 + 4) + 'px';
         d.style.top = by0 + 'px'; d.style.height = (by1 - by0) + 'px';
         frag.appendChild(d);
+        if(addrQ){ const sz = (by1 - by0) * 0.95; frag.appendChild(pdfNavMake(bx1 + 4, by0 + (by1 - by0) * 0.02, sz, addrQ)); }
       }
     };
     const phoneR = pdfPhoneRanges(str);
@@ -9406,7 +9390,7 @@ function pdfTelAt(cx, cy){
   });
   return best;
 }
-// Нажатие на жёлтую полоску: адрес попадает в список маршрута (внизу плашка «Маршрут: N»).
+// Нажатие на жёлтую полоску: адрес копируется.
 function pdfAddrAt(cx, cy){
   const pad = 8;
   let best = null, bd = 1e9;
@@ -9419,46 +9403,37 @@ function pdfAddrAt(cx, cy){
   });
   return best;
 }
-// ---- Маршрут из адресов: нажатие на жёлтую полоску добавляет адрес в список (хранится только на этом телефоне) ----
-const PDF_ROUTE_KEY = 'vreyse_route_v1', PDF_ROUTE_MAX = 10;
-function pdfRouteGet(){ try{ const a = JSON.parse(localStorage.getItem(PDF_ROUTE_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.q === 'string' && x.q) : []; }catch(e){ return []; } }
-function pdfRouteSet(a){ try{ localStorage.setItem(PDF_ROUTE_KEY, JSON.stringify(a.slice(0, PDF_ROUTE_MAX))); }catch(e){} pdfRouteRender(); }
-function pdfRouteNote(msg){ try{ pdfVSetMsg(msg); setTimeout(() => { if(pdfVEl.msg.textContent === msg) pdfVSetMsg(''); }, 2200); }catch(e){} }   // сообщение внутри просмотра (обычный тост лежит под ним)
-function pdfRouteAdd(q){
-  const a = pdfRouteGet(), key = String(q).trim().toLowerCase();
-  if(a.some(x => x.q.trim().toLowerCase() === key)){ pdfRouteNote('Уже в маршруте'); return; }
-  if(a.length >= PDF_ROUTE_MAX){ pdfRouteNote('В маршруте не больше ' + PDF_ROUTE_MAX + ' адресов'); return; }
-  a.push({ q: String(q).trim() }); pdfRouteSet(a); pdfRouteNote('Добавлено в маршрут: ' + a.length);
+// ---- Адрес в PDF: нажатие на жёлтую полоску копирует «город, улица, дом»; жёлтая стрелка рядом открывает Яндекс Навигатор ----
+try{ localStorage.removeItem('vreyse_route_v1'); }catch(e){}   // список маршрута больше не используется
+function pdfNote(msg){ try{ pdfVSetMsg(msg); setTimeout(() => { if(pdfVEl.msg.textContent === msg) pdfVSetMsg(''); }, 2200); }catch(e){} }   // сообщение внутри просмотра (обычный тост лежит под ним)
+function pdfCopyFallback(t){ try{ const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }catch(e){} }
+function pdfCopyAddr(q){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).catch(() => pdfCopyFallback(q)); else pdfCopyFallback(q);
+  }catch(e){ pdfCopyFallback(q); }
+  pdfNote('Скопировано: ' + q);
 }
-function pdfRouteRender(){
-  const a = pdfRouteGet();
-  const bar = document.getElementById('pdfRBar'); if(!bar) return;
-  bar.classList.toggle('show', a.length > 0);
-  document.getElementById('pdfRBarN').textContent = a.length;
-  document.getElementById('pdfRBarT').textContent = 'Маршрут: ' + a.length + ' ' + (a.length === 1 ? 'адрес' : (a.length < 5 ? 'адреса' : 'адресов'));
-  const list = document.getElementById('pdfRList');
-  list.innerHTML = a.map((x, i) => '<div class="rl-row"><span class="rl-n">' + (i + 1) + '</span><span class="rl-t" data-rl-go="' + i + '">' + escapeHtml(x.q) + '</span><button type="button" class="rl-x" data-rl-del="' + i + '" aria-label="Убрать адрес">✕</button></div>').join('');
-  if(!a.length) document.getElementById('pdfRSheet').classList.remove('show');
+function pdfNavOpen(q){
+  const a = document.createElement('a'); a.href = 'yandexnavi://map_search?text=' + encodeURIComponent(q); a.style.display = 'none';
+  document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
 }
-function pdfRouteLink(href){ const el = document.createElement('a'); el.href = href; el.target = '_blank'; el.rel = 'noopener'; el.style.display = 'none'; document.body.appendChild(el); el.click(); setTimeout(() => el.remove(), 500); }
-function pdfRouteOpenMaps(){
-  const a = pdfRouteGet(); if(!a.length) return;
-  // начало маршрута — «где я сейчас» (пустая первая точка), дальше адреса по порядку; порядок Яндекс Карты могут подобрать сами
-  pdfRouteLink('https://yandex.ru/maps/?rtext=' + [''].concat(a.map(x => encodeURIComponent(x.q))).join('~') + '&rtt=auto');
+// Жёлтая стрелка Навигатора рядом с адресом. Нажатие ловится по расстоянию до её центра (зона больше самой стрелки), сама стрелка нажатий не ловит.
+const PDF_NAV_SVG = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='92,6 8,44 46,52' fill='%23FFD600'/><polygon points='92,6 46,52 50,94' fill='%23F5A600'/></svg>\")";
+document.documentElement.style.setProperty('--pdf-nav-svg', PDF_NAV_SVG);
+function pdfNavMake(left, top, size, q){
+  const d = document.createElement('div'); d.className = 'pdf-nv'; d.dataset.nav = q;
+  d.style.left = left + 'px'; d.style.top = top + 'px'; d.style.width = size + 'px'; d.style.height = size + 'px';
+  return d;
 }
-(function(){
-  const bar = document.getElementById('pdfRBar'), sheet = document.getElementById('pdfRSheet'); if(!bar || !sheet) return;
-  bar.addEventListener('click', (e) => { if(e.target.closest('#pdfRBarOpen')){ pdfRouteOpenMaps(); return; } sheet.classList.add('show'); });
-  sheet.addEventListener('click', (e) => {
-    const del = e.target.closest('[data-rl-del]'), go = e.target.closest('[data-rl-go]');
-    if(del){ const a = pdfRouteGet(); a.splice(+del.getAttribute('data-rl-del'), 1); pdfRouteSet(a); return; }
-    if(go){ const x = pdfRouteGet()[+go.getAttribute('data-rl-go')]; if(x) pdfRouteLink('yandexnavi://map_search?text=' + encodeURIComponent(x.q)); return; }
-    if(e.target.closest('#pdfRGo')){ pdfRouteOpenMaps(); return; }
-    if(e.target.closest('#pdfRClr')){ pdfRouteSet([]); sheet.classList.remove('show'); return; }
-    if(!e.target.closest('.rs-p')) sheet.classList.remove('show');
+function pdfNavAt(cx, cy){
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#pdfHl .pdf-nv').forEach(el => {
+    const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    const rad = Math.min(30, Math.max(18, r.height * 1.4)), dist = Math.hypot(cx - x, cy - y);
+    if(dist <= rad && dist < bd){ bd = dist; best = { q: el.dataset.nav }; }
   });
-  pdfRouteRender();
-})();
+  return best;
+}
 function pdfDial(tel){ const a = document.createElement('a'); a.href = 'tel:' + tel; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
 function pdfVDrawBoxes(boxes){
   const hl = document.getElementById('pdfHl'); if(!hl) return;
@@ -9469,6 +9444,7 @@ function pdfVDrawBoxes(boxes){
     d.style.left = (b.x0 - 3) + 'px'; d.style.top = (b.y0 - 2) + 'px';
     d.style.width = (b.x1 - b.x0 + 6) + 'px'; d.style.height = (b.y1 - b.y0 + 4) + 'px';
     frag.appendChild(d);
+    if(b.addr){ const sz = (b.y1 - b.y0 + 4) * 0.95; frag.appendChild(pdfNavMake(b.x1 + 7, b.y0 - 1, sz, b.addr)); }
   });
   hl.appendChild(frag);
 }
@@ -9653,10 +9629,12 @@ pdfVEl.next.addEventListener('click', () => { if(pdfV.doc && pdfV.page < pdfV.do
           if(now - lastTap < 350){ lastTap = 0; if(pdfV.s > 1.05){ pdfV.s = 1; pdfV.tx = (st.clientWidth - pdfV.fitW) / 2; pdfV.ty = (st.clientHeight - pdfV.fitH) / 2; pdfVClamp(); pdfVApplyTransform(); } else zoomAt(p, 2.5); }
           else {
             lastTap = now;
-            const tel = pdfTelAt(e.clientX, e.clientY);
-            const adr = pdfAddrAt(e.clientX, e.clientY);
-            if(tel) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfDial(tel); }, 340);   // ждём: вдруг это двойной тап
-            else if(adr) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfRouteAdd(adr.q); }, 340);
+            const nav = pdfNavAt(e.clientX, e.clientY);
+            const tel = nav ? null : pdfTelAt(e.clientX, e.clientY);
+            const adr = (nav || tel) ? null : pdfAddrAt(e.clientX, e.clientY);
+            if(nav) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfNavOpen(nav.q); }, 340);   // ждём: вдруг это двойной тап
+            else if(tel) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfDial(tel); }, 340);
+            else if(adr) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfCopyAddr(adr.q); }, 340);
           }
         }
       }
