@@ -1356,6 +1356,20 @@
   .note.lay2 .lz-amt{flex:none;margin-left:auto;font-size:17px;font-weight:700;color:var(--ink);white-space:nowrap;}
   .note.lay2 .lz-adrs{flex:none;min-width:0;font-size:15.5px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;}
   .note.lay2 .lz-adrs i{font-style:normal;color:var(--muted);padding:0 6px;}
+  .note.lay2 .lz-adrs .adr-nw{white-space:nowrap;}
+  .note.lay2 .lz-adrs .adr-nv{display:inline-block;position:relative;width:12px;height:12px;margin:0 5px 0 0;vertical-align:-1px;color:#7d8491;opacity:.8;}
+  .note.lay2 .lz-adrs .adr-nv svg{display:block;width:12px;height:12px;}
+  .note.lay2 .lz-adrs .adr-nv::after{content:"";position:absolute;left:-22px;top:-14px;width:40px;height:40px;}   /* зона нажатия большая, сама стрелка маленькая */
+  #mapsShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:58;display:none;}
+  #mapsShade.show{display:block;}
+  #mapsSheet{position:fixed;left:0;right:0;bottom:0;z-index:59;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:14px 14px 22px;display:none;}
+  #mapsSheet.show{display:block;}
+  #mapsSheet .mp-ttl{font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 6px;}
+  #mapsSheet .mp-row{display:flex;align-items:center;gap:14px;height:56px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;font-size:18px;color:var(--ink);font-family:inherit;padding:0 2px;}
+  #mapsSheet .mp-dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #b9bfca;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  #mapsSheet .mp-row.on .mp-dot{border-color:var(--accent,#2f6bf0);}
+  #mapsSheet .mp-row.on .mp-dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent,#2f6bf0);}
+  #mapsSheet .mp-note{font-size:13px;color:var(--muted);padding:12px 2px 0;}
   .note.lay2 .lz-r3{height:32px;}
   .note.lay2 .lz-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#4B5563;}
   .note.lay2 .lz-r4 .stage-chip{margin:1px 0 0;flex:none;padding:3px 9px;font-size:12.5px;}
@@ -1639,7 +1653,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 18:23 (лента: карандаш в строку статуса, примечание до 3 строк)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 20:00 (стрелка к карте у адресов, настройка «Карты»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1656,6 +1670,10 @@
         Тёмная тема
       </span>
       <span class="theme-switch" id="themeSwitch"><span class="theme-switch-knob"></span></span>
+    </button>
+    <button id="mapsBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Карты</span>
+      <span id="mapsVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
     </button>
     <button id="changePassBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -2015,6 +2033,8 @@
   </div>
 </div>
 
+<div id="mapsShade"></div>
+<div id="mapsSheet"><div class="mp-ttl">Какие карты открывать</div><div id="mapsList"></div><div class="mp-note">Адрес откроется в выбранной программе. Если её нет на телефоне, откроется в браузере.</div></div>
 <div id="adrShade"></div>
 <div id="adrSheet"><div class="ad-ttl"><span id="adrSheetTtl">Адреса</span><button type="button" id="adrSheetDone">Готово</button></div><div id="adrSheetBody"></div></div>
 <div class="toast" id="toast"></div>
@@ -4701,7 +4721,10 @@ function formatAmountShort(n){
 function cardAddrHtml(n){
   const a = Array.isArray(n.addrs) ? n.addrs.filter(x => x && x.t) : [];
   if(!a.length) return '';
-  const part = r => a.filter(x => x.r === r).map(x => escapeHtml(pdfAdrShort(x.t))).join(', ');
+  // перед каждым адресом — маленькая серая стрелка (нажатие открывает выбранные карты по полному адресу «город, улица дом»); стрелка приклеена к первому слову, чтобы не оставаться одной в конце строки
+  const nvSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+  const one = x => { const sh = pdfAdrShort(x.t); const i = sh.search(/\s/); const first = i > 0 ? sh.slice(0, i) : sh, rest = i > 0 ? sh.slice(i) : ''; return '<span class="adr-nw"><span class="adr-nv" data-nav="' + escapeHtml(String(x.t)) + '" role="button" aria-label="Открыть в картах">' + nvSvg + '</span>' + escapeHtml(first) + '</span>' + escapeHtml(rest); };
+  const part = r => a.filter(x => x.r === r).map(one).join(', ');
   const p = part('p'), v = part('v');
   // одна строка: погрузки (через запятую) → выгрузки (через запятую); если не влезло — переносится
   return '<div class="lz-adrs">' + p + (v ? (p ? '<i>→</i>' : '<i>→&nbsp;</i>') + v : '') + '</div>';
@@ -5813,6 +5836,8 @@ document.getElementById('content').addEventListener('click', (e) => {
     if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
+  const adrNav = e.target.closest('.adr-nv[data-nav]');
+  if(adrNav){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } mapOpen(adrNav.getAttribute('data-nav')); return; }
   const adrLine = e.target.closest('.lz-adrs');
   if(adrLine){ const c = adrLine.closest('[data-open]'); if(c){ e.stopPropagation(); adrSheetOpen(c.getAttribute('data-open')); return; } }
   const open = e.target.closest('[data-open]');
@@ -9689,10 +9714,38 @@ function adrSheetFit(){   // окно поднимается над экранн
 if(window.visualViewport){ visualViewport.addEventListener('resize', adrSheetFit); visualViewport.addEventListener('scroll', adrSheetFit); }
 document.getElementById('adrSheetDone').addEventListener('click', adrSheetClose);
 document.getElementById('adrShade').addEventListener('click', adrSheetClose);
-function pdfNavOpen(q){
-  const a = document.createElement('a'); a.href = 'yandexnavi://map_search?text=' + encodeURIComponent(q); a.style.display = 'none';
-  document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+// ---- Какие карты открывать (настройка хранится только на этом телефоне) ----
+const MAPS_KEY = 'vreyse_maps_v1';
+const MAPS_LIST = [{ k: 'navi', name: 'Яндекс Навигатор' }, { k: 'ymaps', name: 'Яндекс Карты' }, { k: 'google', name: 'Google Карты' }, { k: '2gis', name: '2ГИС' }];
+function mapsGet(){ try{ const v = localStorage.getItem(MAPS_KEY); if(MAPS_LIST.some(m => m.k === v)) return v; }catch(e){} return 'navi'; }
+function mapsSet(k){ try{ localStorage.setItem(MAPS_KEY, k); }catch(e){} mapsRenderVal(); }
+function mapsRenderVal(){ const el = document.getElementById('mapsVal'); const m = MAPS_LIST.find(x => x.k === mapsGet()); if(el && m) el.textContent = m.name + ' ›'; }
+function mapsLink(u){ const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+function mapOpen(q){
+  const e = encodeURIComponent(q), k = mapsGet();
+  const web = { navi: 'https://yandex.ru/maps/?text=' + e, ymaps: 'https://yandex.ru/maps/?text=' + e, google: 'https://www.google.com/maps/search/?api=1&query=' + e, '2gis': 'https://2gis.ru/search/' + e }[k];
+  const app = { navi: 'yandexnavi://map_search?text=' + e, ymaps: 'yandexmaps://maps.yandex.ru/?text=' + e, '2gis': 'dgis://2gis.ru/search/' + e }[k];
+  if(!app){ mapsLink(web); return; }
+  // программу открываем по её ссылке; если за ~2 секунды экран приложения не ушёл в фон (программы нет) — открываем адрес в браузере
+  let left = false; const mark = () => { left = true; };
+  document.addEventListener('visibilitychange', mark); window.addEventListener('blur', mark); window.addEventListener('pagehide', mark);
+  mapsLink(app);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', mark); window.removeEventListener('blur', mark); window.removeEventListener('pagehide', mark);
+    if(!left && !document.hidden) mapsLink(web);
+  }, 2000);
 }
+function pdfNavOpen(q){ mapOpen(q); }   // жёлтая стрелка в PDF ведёт в выбранные карты
+(function(){
+  const sh = document.getElementById('mapsSheet'), shade = document.getElementById('mapsShade'), list = document.getElementById('mapsList'), btn = document.getElementById('mapsBtn');
+  if(!sh || !shade || !list || !btn) return;
+  const draw = () => { const cur = mapsGet(); list.innerHTML = MAPS_LIST.map(m => '<button type="button" class="mp-row' + (m.k === cur ? ' on' : '') + '" data-mp="' + m.k + '"><span class="mp-dot"></span>' + m.name + '</button>').join(''); };
+  const close = () => { sh.classList.remove('show'); shade.classList.remove('show'); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); drawer.classList.remove('show'); overlay.classList.remove('show'); draw(); shade.classList.add('show'); sh.classList.add('show'); });
+  list.addEventListener('click', (e) => { const r = e.target.closest('[data-mp]'); if(!r) return; mapsSet(r.getAttribute('data-mp')); close(); });
+  shade.addEventListener('click', close);
+  mapsRenderVal();
+})();
 // Жёлтая стрелка Навигатора рядом с адресом. Нажатие ловится по расстоянию до её центра (зона больше самой стрелки), сама стрелка нажатий не ловит.
 const PDF_NAV_SVG = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='92,6 8,44 46,52' fill='%23FFD600'/><polygon points='92,6 46,52 50,94' fill='%23F5A600'/></svg>\")";
 document.documentElement.style.setProperty('--pdf-nav-svg', PDF_NAV_SVG);
