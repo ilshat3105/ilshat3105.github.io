@@ -1413,7 +1413,7 @@
   .note.lay2 .lz-r5 > .lz-clip::after{content:"";position:absolute;left:50%;top:50%;width:70px;height:48px;margin:-24px 0 0 -35px;border-radius:50%;}
   .note.lay2 .lz-act .lz-clip svg{width:20px;height:20px;}
   .note.lay2 .lz-act .stage-chip{margin:0;flex:none;padding:5px 11px;gap:6px;border-radius:18px;font-size:14px;}
-  #content:has(.note.lay2){padding-bottom:80px;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
+  #content:has(.note.lay2){padding-bottom:0;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
 
   /* Светлая тема: шапка светлее (цвет приложения #3d5a80, как строка состояния); ночная тема не меняется */
   .phone:not([data-theme="dark"]){--navy:#3d5a80;}
@@ -1653,7 +1653,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 23:45 (прежняя версия)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-12 00:12 (убран пустой запас под списком)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
