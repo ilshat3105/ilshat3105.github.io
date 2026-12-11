@@ -1345,7 +1345,7 @@
   .note.lay2 .lz-num.has-rem{padding-right:112px;}
   .note.lay2 .lz-num.has-rem.has-pin{padding-right:138px;}
   .note.lay2 .lz-num .fav-num{margin-right:8px;}
-  .note.lay2 .lz-flag{flex:none;font-size:13px;font-weight:500;color:#6B7280;white-space:nowrap;}
+  .note.lay2 .lz-flag{flex:none;font-size:13px;font-weight:500;color:#4B5563;white-space:nowrap;}
   .note.lay2 .lz-route{height:30px;flex:none;display:flex;align-items:center;min-width:0;}
   .note.lay2 .lz-route .rt{margin:0;padding:0;width:100%;font-size:18px;font-weight:700;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset;color:var(--ink);}
   .note.lay2 .lz-route .rt strong{font-size:inherit;font-weight:700;}
@@ -1384,6 +1384,12 @@
   .note.lay2 .lz-r5{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:40px;flex:none;padding-right:38px;}   /* статус и скрепка — справа, под большим пальцем */
   .note.lay2 .lz-r5 .lz-q .q-num{margin:0;font-size:16px;}
   .note.lay2 .lz-r5{position:relative;}
+  .note.lay2 .lz-r4.empty{display:none;min-height:0;}
+  .note.lay2 .lz-r5 > .rm-row.rm-pen{position:absolute;left:2px;top:50%;margin:-14px 0 0;min-height:0;}   /* пустое примечание: карандаш в строке статуса, слева */
+  .note.lay2 .lz-r5 > .firm-more ~ .rm-row.rm-pen{left:72px;}   /* если есть «N ∨» — правее неё */
+  .note.lay2 .lz-r5 > .rm-row.rm-pen svg{margin-top:5px;width:20px;height:20px;flex-basis:20px;}
+  .note.lay2 .lz-r5 > .rm-row.rm-pen::after{content:"";position:absolute;left:-8px;top:-8px;right:-8px;bottom:-8px;}   /* зона нажатия побольше */
+  .note.lay2 .lz-r4 .rm-row:not(.open) .rm-tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;word-break:break-word;text-overflow:clip;}   /* примечание в ленте — до 3 строк, дальше «ещё» */
   .note.lay2 .lz-r5 > .firm-more{position:absolute;left:0;top:50%;margin:-15px 0 0;padding:3px 10px;font-size:13px;color:var(--ink);}   /* «1 ∨» (другие заявки фирмы) — внизу слева, чтобы не сдвигать сумму */
   .note.lay2 .lz-r2{display:flex;align-items:baseline;gap:8px;}
   .note.lay2 .lz-r2 .lz-flag{margin-left:auto;}
@@ -1633,7 +1639,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 17:49 (PDF: страница вверх, окно адресов вниз, без «Область» и «Aa»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 18:23 (лента: карандаш в строку статуса, примечание до 3 строк)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4903,7 +4909,7 @@ function remarkMoreScan(){
     document.querySelectorAll('.rm-row[data-remark] .rm-tx, .inc-rm .rm-tx').forEach(tx => {
       const row = tx.parentElement; if(!row) return;
       const open = row.classList.contains('open');
-      row.classList.toggle('has-more', open || tx.scrollWidth > tx.clientWidth + 1);
+      row.classList.toggle('has-more', open || tx.scrollWidth > tx.clientWidth + 1 || tx.scrollHeight > tx.clientHeight + 1);
     });
   }catch(e){}
 }
@@ -4922,6 +4928,12 @@ function remarkStartEdit(row){
   const n = notes.find(x => x.id == id);
   if(!n || row.querySelector('.rm-in')) return;
   remarkDraft = { id, value: String(n.remark || '') };
+  if(row.classList.contains('rm-pen')){   // карандаш в строке статуса: перерисовываем карточку — поле ввода встаёт на всю ширину отдельной строкой
+    renderContent();
+    const inp0 = document.querySelector('#content .rm-row[data-remark="' + id + '"] .rm-in');
+    if(inp0){ inp0.focus(); try{ inp0.setSelectionRange(inp0.value.length, inp0.value.length); }catch(_){} }
+    return;
+  }
   row.classList.add('on', 'editing');
   row.innerHTML = remarkEditHtml(n, remarkDraft.value);
   const inp = row.querySelector('.rm-in');
@@ -5010,6 +5022,7 @@ function noteCardHtml(n, favInfo, qn){
     const fileCnt = photos.length + pdfs.length;
     const clipSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
     const clipAttr = photos.length ? `data-cardphoto="${n.id}:0"` : (pdfs.length ? `data-cardpdf="${n.id}:${escapeHtml(String(pdfs[0].id))}"` : '');
+    const rmEmptyPen = !String(n.remark || '').trim() && !(remarkDraft && remarkDraft.id == n.id);   // пустое примечание: только карандаш — в строке статуса
     const clipH = fileCnt ? `<span class="lz-clip" ${clipAttr}>${clipSvg}<b>${fileCnt}</b></span>` : '';
     return `<div class="note lay2${markOn ? ' marked' : ''} ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
@@ -5020,11 +5033,11 @@ function noteCardHtml(n, favInfo, qn){
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
     <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}</div>
-    <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
+    <div class="lz-r2"><span class="lz-meas">${escapeHtml(String(cg.measure || '').replace(/\s*\/\s*[-–—]\s*$/, '').replace(/^[-–—]\s*\/\s*/, ''))}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
     <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span></div>
     ${cardAddrHtml(n)}
-    <div class="lz-r4">${remarkRowHtml(n)}</div>
-    <div class="lz-r5">${firmChipHtml(n)}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
+    <div class="lz-r4${rmEmptyPen ? ' empty' : ''}">${rmEmptyPen ? '' : remarkRowHtml(n)}</div>
+    <div class="lz-r5">${firmChipHtml(n)}${rmEmptyPen ? remarkRowHtml(n, 'rm-pen') : ''}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
   </div>`;
   }
