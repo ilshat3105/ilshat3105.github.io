@@ -1628,7 +1628,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 16:05 (перенос адресов за ручку справа)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 16:56 (плавный перенос адресов)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9530,34 +9530,46 @@ function pdfAdrAdd(q){
 function adrRowsHtml(list){
   return list.map((a, i) => `<div class="ad-row" data-adrow="${i}"><button type="button" class="ad-pl" data-adp="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><input class="ad-in" data-adt="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="${escapeHtml(a.t || '')}"><button type="button" class="ad-x" data-adx="${i}">×</button><span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
 }
-// Перетаскивание строк за ручку (справа): cfg = { row, handle, idx(row), commit(порядок индексов) }
+// Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
+// cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
 function adrDragBind(box, cfg){
-  let drag = null;
+  let d = null;
   box.addEventListener('pointerdown', e => {
     const h = e.target.closest(cfg.handle); if(!h) return;
     const row = h.closest(cfg.row); if(!row) return;
-    drag = { row, id: e.pointerId, y0: e.clientY };
-    row.classList.add('adr-drag');
+    const rows = Array.from(box.querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
+    if(i0 < 0) return;
+    const step = rows.length > 1 ? Math.abs(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top) : row.getBoundingClientRect().height + 8;
+    d = { row, rows, i0, step: step || 52, y0: e.clientY, id: e.pointerId, target: i0 };
+    row.classList.add('adr-drag'); row.style.transition = 'none';
+    rows.forEach(r => { if(r !== row) r.style.transition = 'transform .14s ease'; });
     try{ h.setPointerCapture(e.pointerId); }catch(_){}
     e.preventDefault();
   });
   box.addEventListener('pointermove', e => {
-    if(!drag || e.pointerId !== drag.id) return;
-    const rows = Array.from(box.querySelectorAll(cfg.row));
-    for(const r of rows){
-      if(r === drag.row) continue;
-      const b = r.getBoundingClientRect();
-      if(e.clientY > b.top && e.clientY < b.bottom){
-        if(rows.indexOf(r) < rows.indexOf(drag.row)) box.insertBefore(drag.row, r); else box.insertBefore(drag.row, r.nextSibling);
-        break;
-      }
-    }
+    if(!d || e.pointerId !== d.id) return;
+    const n = d.rows.length;
+    let dy = e.clientY - d.y0;
+    dy = Math.max(-d.i0 * d.step, Math.min((n - 1 - d.i0) * d.step, dy));
+    d.row.style.transform = 'translateY(' + dy + 'px)';
+    const t = Math.max(0, Math.min(n - 1, Math.round(d.i0 + dy / d.step)));
+    d.target = t;
+    d.rows.forEach((r, j) => {
+      if(r === d.row) return;
+      r.style.transform = (j > d.i0 && j <= t) ? 'translateY(' + (-d.step) + 'px)' : (j < d.i0 && j >= t) ? 'translateY(' + d.step + 'px)' : '';
+    });
   });
   const end = e => {
-    if(!drag || e.pointerId !== drag.id) return;
-    const order = Array.from(box.querySelectorAll(cfg.row)).map(cfg.idx);
-    drag.row.classList.remove('adr-drag'); drag = null;
-    cfg.commit(order);
+    if(!d || e.pointerId !== d.id) return;
+    const dd = d; d = null;
+    dd.row.style.transition = 'transform .12s ease';
+    dd.row.style.transform = 'translateY(' + ((dd.target - dd.i0) * dd.step) + 'px)';   // докатывается до места, где остановили
+    setTimeout(() => {
+      const order = dd.rows.map((_, k) => k); order.splice(dd.i0, 1); order.splice(dd.target, 0, dd.i0);
+      dd.rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; });
+      dd.row.classList.remove('adr-drag');
+      cfg.commit(order);
+    }, 130);
   };
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
