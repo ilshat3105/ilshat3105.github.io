@@ -244,7 +244,7 @@
   .note .photo-thumb-sm{position:relative;}
   .pdfv{position:fixed;inset:0;background:#F4F7FB;z-index:62;display:none;flex-direction:column;}
   .pdfv.show{display:flex;}
-  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;}
+  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-top:58px;}   /* страница начинается сразу под верхним рядом кнопок */
   .pdfv-pg{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background:#fff;
     box-shadow:0 2px 14px rgba(0,0,0,.18);}
   .pdfv-pg canvas{display:block;}
@@ -258,8 +258,8 @@
     height:38px;border-radius:50%;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .pdfv-prev{left:10px;}.pdfv-next{right:10px;}
-  .pdfv-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:12.5px;
-    background:rgba(0,0,0,.55);padding:4px 10px;border-radius:10px;z-index:5;max-width:50%;white-space:nowrap;
+  .pdfv-count{position:absolute;top:14px;height:36px;line-height:28px;box-sizing:border-box;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;
+    background:rgba(0,0,0,.55);padding:4px 14px;border-radius:18px;z-index:5;max-width:calc(100% - 150px);white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;}
   .pdfv-ocr{position:absolute;bottom:14px;right:14px;background:rgba(37,99,235,.85);border:none;color:#fff;padding:8px 14px;
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.35);
@@ -268,6 +268,7 @@
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.35);
     font-family:'Inter',sans-serif;}
   .pdfv-close{z-index:9;}
+  .pdfv-sel,.pdfv-ocr{display:none !important;}   /* «Область» и «Aa» убраны с экрана (код остался, но кнопок не видно) */
   .ad-row{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
   .ad-pl{flex:none;min-width:60px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--muted);font-size:13px;font-weight:600;font-family:inherit;}
   .ad-in{flex:1 1 auto;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface);-webkit-user-select:text;user-select:text;}
@@ -286,7 +287,7 @@
   #adrSheet .ad-ttl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 10px;}
   #adrSheet .ad-ttl button{border:0;background:none;color:var(--steel);font-size:16px;font-weight:700;font-family:inherit;padding:6px 4px;}
   .note.lay2 .lz-adrs{cursor:pointer;}
-  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:66px;z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
   .pdfv-adr.show{display:block;}
   .pdfv-adr .ar-in{flex:1 1 auto;min-width:0;height:40px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:700;font-family:inherit;outline:none;padding:0;}
   .pdfv-adr .ar-add{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:1px dashed rgba(255,255,255,.3);border-radius:14px;background:none;color:#8ab4f8;font-size:15px;font-weight:600;font-family:inherit;}
@@ -1632,7 +1633,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 17:33 (булавка: закрепил — наверх, снял — под жёлтые)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 17:49 (PDF: страница вверх, окно адресов вниз, без «Область» и «Aa»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9274,7 +9275,7 @@ function pdfVClamp(){
   const W = pdfVEl.stage.clientWidth, H = pdfVEl.stage.clientHeight;
   const minX = sw <= W ? (W - sw) / 2 - pdfV.baseX : W - sw - pdfV.baseX;
   const maxX = sw <= W ? minX : -pdfV.baseX;
-  const minY = sh <= H ? (H - sh) / 2 - pdfV.baseY : H - sh - pdfV.baseY;
+  const minY = sh <= H ? 8 - pdfV.baseY : H - sh - pdfV.baseY;   // страница ниже экрана не центрируется, а прижата к верху
   const maxY = sh <= H ? minY : -pdfV.baseY;
   pdfV.tx = Math.min(maxX, Math.max(minX, pdfV.tx));
   pdfV.ty = Math.min(maxY, Math.max(minY, pdfV.ty));
@@ -9778,7 +9779,7 @@ async function pdfVRenderPage(num){
     const fit = Math.min((W - 16) / v1.width, (H - 16) / v1.height);
     pdfV.fitW = v1.width * fit; pdfV.fitH = v1.height * fit;
     pdfV.baseX = 0; pdfV.baseY = 0;
-    pdfV.s = 1; pdfV.tx = (W - pdfV.fitW) / 2; pdfV.ty = (H - pdfV.fitH) / 2;
+    pdfV.s = 1; pdfV.tx = (W - pdfV.fitW) / 2; pdfV.ty = 8;
     // рисуем с запасом резкости под приближение (до ~2x), но с потолком по размеру холста
     const ratio = Math.min(2 * Math.min(window.devicePixelRatio || 1, 2), 3800 / Math.max(pdfV.fitW, pdfV.fitH));
     const vp = page.getViewport({ scale: fit * ratio });
@@ -9892,7 +9893,7 @@ pdfVEl.next.addEventListener('click', () => { if(pdfV.doc && pdfV.page < pdfV.do
         } else if(!swipe.moved && Date.now() - swipe.t < 300){
           const now = Date.now();
           if(telTimer){ clearTimeout(telTimer); telTimer = null; }   // второй тап — это двойной тап (масштаб), а не звонок
-          if(now - lastTap < 350){ lastTap = 0; if(pdfV.s > 1.05){ pdfV.s = 1; pdfV.tx = (st.clientWidth - pdfV.fitW) / 2; pdfV.ty = (st.clientHeight - pdfV.fitH) / 2; pdfVClamp(); pdfVApplyTransform(); } else zoomAt(p, 2.5); }
+          if(now - lastTap < 350){ lastTap = 0; if(pdfV.s > 1.05){ pdfV.s = 1; pdfV.tx = (st.clientWidth - pdfV.fitW) / 2; pdfV.ty = 8; pdfVClamp(); pdfVApplyTransform(); } else zoomAt(p, 2.5); }
           else {
             lastTap = now;
             const nav = pdfNavAt(e.clientX, e.clientY);
