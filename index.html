@@ -1362,6 +1362,10 @@
   .note.lay2 .lz-r4 .rm-row{margin-top:2px;}
   .note.lay2 .lz-r5{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:40px;flex:none;padding-right:38px;}   /* статус и скрепка — справа, под большим пальцем */
   .note.lay2 .lz-r5 .lz-q .q-num{margin:0;font-size:16px;}
+  .note.lay2 .lz-r5{position:relative;}
+  .note.lay2 .lz-r5 > .firm-more{position:absolute;left:0;top:50%;margin:-15px 0 0;padding:3px 10px;font-size:13px;color:var(--ink);}   /* «1 ∨» (другие заявки фирмы) — внизу слева, чтобы не сдвигать сумму */
+  .note.lay2 .lz-r2{display:flex;align-items:baseline;gap:8px;}
+  .note.lay2 .lz-r2 .lz-flag{margin-left:auto;}
   .note.lay2 .lz-act{display:flex;align-items:center;gap:10px;}
   .note.lay2 .lz-act .lz-clip{margin:0;height:34px;padding:0 8px;gap:3px;font-size:15px;}
   .note.lay2 .lz-r5 > .lz-clip{position:relative;left:22px;}   /* скрепка правее; вокруг неё невидимая зона нажатия — овал 70×48 */
@@ -1608,7 +1612,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 07:53 (адреса погрузки/выгрузки, короткая сумма)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 08:26 (чип фирмы вниз слева, без НДС под суммой)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4990,12 +4994,12 @@ function noteCardHtml(n, favInfo, qn){
     ${n.reminderAt ? `<span class="reminder-tag${n.reminderAt < Date.now() ? ' overdue' : ''}" style="right:${n.pinned ? 36 : 12}px;">🔔 ${formatReminderDate(n.reminderAt)}</span>` : ''}
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
-    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}${firmChipHtml(n)}</div>
-    <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span></div>
-    <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
+    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}</div>
+    <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
+    <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span></div>
     ${cardAddrHtml(n)}
     <div class="lz-r4">${remarkRowHtml(n)}</div>
-    <div class="lz-r5"><span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
+    <div class="lz-r5">${firmChipHtml(n)}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
   </div>`;
   }
