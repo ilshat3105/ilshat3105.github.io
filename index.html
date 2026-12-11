@@ -276,6 +276,8 @@
   .ad-row.adr-drag,.pdfv-adr .ar.adr-drag{position:relative;z-index:3;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.28);background:var(--surface);}
   .pdfv-adr .ar.adr-drag{background:rgba(70,76,88,.98);}
   .pdfv-adr .ar-h{flex:none;width:30px;height:44px;display:flex;align-items:center;justify-content:center;color:#9aa0ab;touch-action:none;}
+  .ad-pl.pl-p{background:#d5d9e0;color:#2b3340;border-color:#b4bbc7;}
+  .pdfv-adr .ar-r.pl-p{background:#cdd1d9;color:#2b3340;border-color:#a0a6b2;}
   .ad-add{display:flex;align-items:center;justify-content:center;width:100%;height:42px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--steel);font-size:15px;font-weight:600;font-family:inherit;}
   #adrShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:58;display:none;}
   #adrShade.show{display:block;}
@@ -284,8 +286,10 @@
   #adrSheet .ad-ttl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 10px;}
   #adrSheet .ad-ttl button{border:0;background:none;color:var(--steel);font-size:16px;font-weight:700;font-family:inherit;padding:6px 4px;}
   .note.lay2 .lz-adrs{cursor:pointer;}
-  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:66px;z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:196px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:66px;z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
   .pdfv-adr.show{display:block;}
+  .pdfv-adr .ar-in{flex:1 1 auto;min-width:0;height:40px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:700;font-family:inherit;outline:none;padding:0;}
+  .pdfv-adr .ar-add{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:1px dashed rgba(255,255,255,.3);border-radius:14px;background:none;color:#8ab4f8;font-size:15px;font-weight:600;font-family:inherit;}
   .pdfv-adr .ar{display:flex;align-items:center;height:48px;gap:4px;color:#fff;font-size:17px;font-weight:700;touch-action:pan-y;}
   .pdfv-adr .ar-r{flex:none;min-width:64px;height:32px;margin-right:8px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.12);color:#e8eaed;font-size:13.5px;font-weight:600;font-family:inherit;padding:0 10px;}
   .pdfv-adr .ar-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -1628,7 +1632,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 16:56 (плавный перенос адресов)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 17:22 (булавка вниз, + адрес в PDF, Погр. темнее)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9504,7 +9508,7 @@ function pdfAdrRender(){
   const box = document.getElementById('pdfAdr'); if(!box) return;
   const list = pdfAdrList();
   box.classList.toggle('show', list.length > 0);
-  box.innerHTML = list.map((a, i) => `<div class="ar" data-ai="${i}"><button type="button" class="ar-r" data-ar="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><span class="ar-t">${escapeHtml(pdfAdrShort(a.t))}</span><button type="button" class="ar-x" data-ax="${i}">×</button><span class="ar-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('');
+  box.innerHTML = list.map((a, i) => `<div class="ar" data-ai="${i}"><button type="button" class="ar-r${a.r === 'p' ? ' pl-p' : ''}" data-ar="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button>${a.t ? `<span class="ar-t">${escapeHtml(pdfAdrShort(a.t))}</span>` : `<input class="ar-in" data-ain="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off">`}<button type="button" class="ar-x" data-ax="${i}">×</button><span class="ar-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + (list.length ? '<button type="button" class="ar-add" data-aadd="1">+ адрес</button>' : '');
 }
 function pdfAdrAdd(q){
   if(!pdfAdrNote()) return;
@@ -9516,10 +9520,23 @@ function pdfAdrAdd(q){
 (function(){
   const box = document.getElementById('pdfAdr'); if(!box) return;
   box.addEventListener('click', e => {
-    const x = e.target.closest('[data-ax]'), r = e.target.closest('[data-ar]');
+    const x = e.target.closest('[data-ax]'), r = e.target.closest('[data-ar]'), ad = e.target.closest('[data-aadd]');
     const list = pdfAdrList().slice();
+    if(ad){
+      if(list.some(a => !a.t)){ const f0 = box.querySelector('.ar-in'); if(f0) f0.focus(); return; }
+      list.push({ r: 'v', t: '' }); pdfAdrSave(list);
+      const ins = box.querySelectorAll('.ar-in'); const l = ins[ins.length - 1]; if(l) l.focus();
+      return;
+    }
     if(x){ list.splice(+x.dataset.ax, 1); pdfAdrSave(list); }
     else if(r){ const a = list[+r.dataset.ar]; if(a){ a.r = a.r === 'p' ? 'v' : 'p'; pdfAdrSave(list); } }
+  });
+  box.addEventListener('input', e => {
+    const t = e.target.closest('[data-ain]'); if(!t) return;
+    const n = pdfAdrNote(); if(!n || !Array.isArray(n.addrs)) return;
+    const a = n.addrs[+t.dataset.ain]; if(!a) return;
+    a.t = t.value.slice(0, 200); n.editedAt = Date.now(); pdfV.adrDirty = true;
+    clearTimeout(box._sv); box._sv = setTimeout(() => { try{ if(!(typeof editingNote !== 'undefined' && editingNote === n)) saveState(); else { scheduleTextHistoryPush(); edAdrRender(); } }catch(_){} }, 600);
   });
   adrDragBind(box, { row: '.ar', handle: '.ar-h', idx: r => +r.getAttribute('data-ai'), commit: order => {
     const old = pdfAdrList();
@@ -9528,7 +9545,7 @@ function pdfAdrAdd(q){
 })();
 // ---- Правка адресов: окно из ленты и блок «Адреса» в заявке (один и тот же список addrs) ----
 function adrRowsHtml(list){
-  return list.map((a, i) => `<div class="ad-row" data-adrow="${i}"><button type="button" class="ad-pl" data-adp="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><input class="ad-in" data-adt="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="${escapeHtml(a.t || '')}"><button type="button" class="ad-x" data-adx="${i}">×</button><span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
+  return list.map((a, i) => `<div class="ad-row" data-adrow="${i}"><button type="button" class="ad-pl${a.r === 'p' ? ' pl-p' : ''}" data-adp="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><input class="ad-in" data-adt="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="${escapeHtml(a.t || '')}"><button type="button" class="ad-x" data-adx="${i}">×</button><span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
 }
 // Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
 // cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
@@ -9812,6 +9829,7 @@ function closePdfViewer(){
   if(pdfV.doc){ try{ pdfV.doc.destroy(); }catch(e){} pdfV.doc = null; }
   pdfSelSet(false);
   pdfVEl.root.classList.remove('show');
+  try{ const n0 = pdfAdrNote(); if(n0 && Array.isArray(n0.addrs) && n0.addrs.some(a => !String(a.t || '').trim())){ n0.addrs = adrClean(n0.addrs); if(typeof editingNote !== 'undefined' && editingNote === n0){ edAdrRender(); } else saveState(); } }catch(e){}
   if(pdfV.adrDirty){ pdfV.adrDirty = false; try{ if(!editingNote) renderContent(); }catch(e){} }
   pdfV.note = null; pdfAdrRender();
 }
@@ -14304,7 +14322,7 @@ function svcSetItemDone(f, itemId, done){
   }
   svcTouch(f);
 }
-// Закрепление: невыполненный пункт встаёт в самый верх списка; повторное нажатие снимает закрепление (пункт остаётся на месте).
+// Закрепление: невыполненный пункт встаёт сразу после последнего закреплённого (если закреплённых нет — наверх); повторное нажатие снимает закрепление (пункт остаётся на месте).
 function svcTogglePin(f, itemId){
   const idx = f.items.findIndex(i => i.id === itemId);
   if(idx === -1) return false;
@@ -14314,7 +14332,9 @@ function svcTogglePin(f, itemId){
   else {
     it.pinned = true;
     f.items.splice(idx, 1);
-    f.items.unshift(it);
+    let at = 0;   // закреплённый встаёт сразу после последнего жёлтого (порядок закрепления сохраняется)
+    f.items.forEach((x, k) => { if(x.pinned && !x.done) at = k + 1; });
+    f.items.splice(at, 0, it);
   }
   svcTouch(f);
   return true;
