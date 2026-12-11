@@ -268,6 +268,18 @@
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.35);
     font-family:'Inter',sans-serif;}
   .pdfv-close{z-index:9;}
+  .ad-row{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+  .ad-pl{flex:none;min-width:60px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--muted);font-size:13px;font-weight:600;font-family:inherit;}
+  .ad-in{flex:1 1 auto;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface);-webkit-user-select:text;user-select:text;}
+  .ad-x{flex:none;width:36px;height:44px;border:0;background:none;color:var(--muted);font-size:26px;line-height:1;padding:0;}
+  .ad-add{display:flex;align-items:center;justify-content:center;width:100%;height:42px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--steel);font-size:15px;font-weight:600;font-family:inherit;}
+  #adrShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:58;display:none;}
+  #adrShade.show{display:block;}
+  #adrSheet{position:fixed;left:0;right:0;bottom:0;z-index:59;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:14px 14px 18px;max-height:80vh;overflow-y:auto;display:none;}
+  #adrSheet.show{display:block;}
+  #adrSheet .ad-ttl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 10px;}
+  #adrSheet .ad-ttl button{border:0;background:none;color:var(--steel);font-size:16px;font-weight:700;font-family:inherit;padding:6px 4px;}
+  .note.lay2 .lz-adrs{cursor:pointer;}
   .pdfv-adr{position:absolute;left:12px;right:12px;bottom:66px;z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:196px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
   .pdfv-adr.show{display:block;}
   .pdfv-adr .ar{display:flex;align-items:center;height:48px;gap:4px;color:#fff;font-size:17px;font-weight:700;touch-action:pan-y;}
@@ -1612,7 +1624,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 09:00 (название ближе к номеру)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-11 15:34 (правка адресов из ленты и в заявке)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1753,6 +1765,8 @@
           <label class="ed-cg ed-cg-wide"><span>Заметки</span><textarea id="edCgR" rows="3" maxlength="200" placeholder="Заметки к заявке…" autocomplete="off"></textarea></label>
         </div>
       </div>
+      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 6px;">Адреса:</div>
+      <div id="edAdr"></div>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Стоимость перевозки:</div>
       <div class="amount-row" id="amountRowBottom">
         <input id="amountInput" placeholder="Сумма" inputmode="decimal" pattern="[0-9]*">
@@ -1986,6 +2000,8 @@
   </div>
 </div>
 
+<div id="adrShade"></div>
+<div id="adrSheet"><div class="ad-ttl"><span id="adrSheetTtl">Адреса</span><button type="button" id="adrSheetDone">Готово</button></div><div id="adrSheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" accept="image/*" id="photoInput" style="display:none;">
 <input type="file" accept="application/pdf,.pdf" id="pdfInput" style="display:none;">
@@ -5775,6 +5791,8 @@ document.getElementById('content').addEventListener('click', (e) => {
     if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
+  const adrLine = e.target.closest('.lz-adrs');
+  if(adrLine){ const c = adrLine.closest('[data-open]'); if(c){ e.stopPropagation(); adrSheetOpen(c.getAttribute('data-open')); return; } }
   const open = e.target.closest('[data-open]');
   if(open){ openEditor(notes.find(n => n.id == open.getAttribute('data-open'))); }
 });
@@ -7793,6 +7811,7 @@ function openEditor(note, isNew){
     photoIds: (note.photoIds || []).slice(),
     photoNumbers: (note.photoNumbers || []).slice(),
     pdfFiles: (note.pdfFiles || []).map(f => Object.assign({}, f)),
+    addrs: (note.addrs || []).map(a => ({ r: a.r, t: a.t })),
     // Раньше payments не копировался — editingNote.payments был тем же самым
     // массивом, что и у живой заявки в notes[]. addPayment()/removePayment()
     // мутировали его напрямую, пока редактор ещё открыт, даже если пользователь
@@ -7849,6 +7868,7 @@ function openEditor(note, isNew){
   updatePasteOrderBtn();
   updateBodyPreview();
   renderPalette();
+  edAdrRender();
   history = [snapshotNote()];
   historyIndex = 0;
   editorSeenFiles = new Map(); editorSeenAdd(editingNote);
@@ -7874,6 +7894,7 @@ function updateHistoryButtons(){
 }
 function restoreSnapshot(){
   editingNote = JSON.parse(JSON.stringify(history[historyIndex]));
+  edAdrRender();
   bodyInput.value = editingNote.text || '';
   lastBodyValue = bodyInput.value;
   autoResizeBody();
@@ -9471,7 +9492,7 @@ function pdfAdrSave(list){
   n.addrs = list.map(a => ({ r: a.r === 'p' ? 'p' : 'v', t: String(a.t || '').slice(0, 200) }));
   n.editedAt = Date.now();
   pdfV.adrDirty = true;
-  if(typeof editingNote !== 'undefined' && editingNote && editingNote === n){ /* заявка открыта в редакторе — сохранится кнопкой «Готово» */ }
+  if(typeof editingNote !== 'undefined' && editingNote && editingNote === n){ try{ pushHistory(); edAdrRender(); }catch(e){} /* заявка открыта в редакторе — сохранится кнопкой «Готово» */ }
   else { try{ saveState(); }catch(e){} }
   pdfAdrRender();
 }
@@ -9497,6 +9518,89 @@ function pdfAdrAdd(q){
     else if(r){ const a = list[+r.dataset.ar]; if(a){ a.r = a.r === 'p' ? 'v' : 'p'; pdfAdrSave(list); } }
   });
 })();
+// ---- Правка адресов: окно из ленты и блок «Адреса» в заявке (один и тот же список addrs) ----
+function adrRowsHtml(list){
+  return list.map((a, i) => `<div class="ad-row"><button type="button" class="ad-pl" data-adp="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><input class="ad-in" data-adt="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="${escapeHtml(a.t || '')}"><button type="button" class="ad-x" data-adx="${i}">×</button></div>`).join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
+}
+// api: get() → массив, set(массив, typing) — сохраняет; typing=true при наборе текста (без перерисовки)
+function adrBind(box, api){
+  const draw = focusLast => {
+    box.innerHTML = adrRowsHtml(api.get());
+    if(focusLast){ const ins = box.querySelectorAll('.ad-in'); const l = ins[ins.length - 1]; if(l) l.focus(); }
+  };
+  box.addEventListener('click', e => {
+    const t = e.target.closest('[data-adp],[data-adx],[data-ada]'); if(!t) return;
+    const list = api.get().map(a => ({ r: a.r, t: a.t }));
+    if(t.hasAttribute('data-adp')){ const a = list[+t.getAttribute('data-adp')]; if(a) a.r = a.r === 'p' ? 'v' : 'p'; api.set(list); draw(); }
+    else if(t.hasAttribute('data-adx')){ list.splice(+t.getAttribute('data-adx'), 1); api.set(list); draw(); }
+    else { list.push({ r: 'v', t: '' }); api.set(list); draw(true); }
+  });
+  box.addEventListener('input', e => {
+    const t = e.target.closest('[data-adt]'); if(!t) return;
+    const list = api.get().map(a => ({ r: a.r, t: a.t }));
+    const a = list[+t.getAttribute('data-adt')]; if(!a) return;
+    a.t = t.value.slice(0, 200); api.set(list, true);
+  });
+  return draw;
+}
+function adrClean(list){ return (list || []).filter(a => a && String(a.t || '').trim()).map(a => ({ r: a.r === 'p' ? 'p' : 'v', t: String(a.t).trim().slice(0, 200) })); }
+// блок в редакторе заявки
+let edAdrDraw = null;
+function edAdrRender(){
+  if(!edAdrDraw){
+    const box = document.getElementById('edAdr'); if(!box) return;
+    edAdrDraw = adrBind(box, {
+      get: () => (editingNote && Array.isArray(editingNote.addrs)) ? editingNote.addrs : [],
+      set: (list, typing) => { if(!editingNote) return; editingNote.addrs = list; if(typing) scheduleTextHistoryPush(); else pushHistory(); }
+    });
+  }
+  if(editingNote) edAdrDraw();
+}
+// окно из ленты
+let adrSheetId = null, adrSaveTimer = null, adrSheetDraw = null;
+function adrSheetNote(){ return adrSheetId == null ? null : notes.find(n => n.id == adrSheetId) || null; }
+function adrSheetPersist(){
+  clearTimeout(adrSaveTimer); adrSaveTimer = null;
+  const n = adrSheetNote(); if(!n) return;
+  n.editedAt = Date.now();
+  try{ saveState(); }catch(e){}
+}
+function adrSheetOpen(id){
+  const n = notes.find(x => x.id == id); if(!n) return;
+  adrSheetId = n.id;
+  const box = document.getElementById('adrSheetBody');
+  if(!adrSheetDraw){
+    adrSheetDraw = adrBind(box, {
+      get: () => { const x = adrSheetNote(); return (x && Array.isArray(x.addrs)) ? x.addrs : []; },
+      set: (list, typing) => { const x = adrSheetNote(); if(!x) return; x.addrs = list; if(typing){ clearTimeout(adrSaveTimer); adrSaveTimer = setTimeout(adrSheetPersist, 600); } else adrSheetPersist(); }
+    });
+  }
+  document.getElementById('adrSheetTtl').textContent = 'Адреса · заявка ' + (n.number || '');
+  adrSheetDraw();
+  document.getElementById('adrShade').classList.add('show');
+  document.getElementById('adrSheet').classList.add('show');
+  adrSheetFit();
+}
+function adrSheetClose(){
+  const n = adrSheetNote();
+  if(n){
+    const clean = adrClean(n.addrs);
+    if(JSON.stringify(clean) !== JSON.stringify(n.addrs || [])){ n.addrs = clean; adrSheetPersist(); }
+    else if(adrSaveTimer) adrSheetPersist();
+  }
+  adrSheetId = null;
+  document.getElementById('adrShade').classList.remove('show');
+  document.getElementById('adrSheet').classList.remove('show');
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  try{ renderContent(); }catch(e){}
+}
+function adrSheetFit(){   // окно поднимается над экранной клавиатурой
+  const sh = document.getElementById('adrSheet'), vv = window.visualViewport; if(!sh) return;
+  sh.style.bottom = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px' : '0px';
+}
+if(window.visualViewport){ visualViewport.addEventListener('resize', adrSheetFit); visualViewport.addEventListener('scroll', adrSheetFit); }
+document.getElementById('adrSheetDone').addEventListener('click', adrSheetClose);
+document.getElementById('adrShade').addEventListener('click', adrSheetClose);
 function pdfNavOpen(q){
   const a = document.createElement('a'); a.href = 'yandexnavi://map_search?text=' + encodeURIComponent(q); a.style.display = 'none';
   document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
@@ -12331,6 +12435,7 @@ function closeEditor(commit){
   if(changed){
     diagSafe(() => DIAG.user(isNewNote ? 'editor.create' : 'editor.save', { id: editingNote.id, num: editingNote.number }));
     if(editingNote.checklist) editingNote.checklist = editingNote.checklist.filter(i => i.text.trim());
+    if(Array.isArray(editingNote.addrs)) editingNote.addrs = adrClean(editingNote.addrs);   // пустые строки адресов не сохраняем
     if(isNewNote){
       editingNote.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
       editingNote.createdAt = Date.now();
