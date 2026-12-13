@@ -1655,7 +1655,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 18:41 (Max: выключатели уведомлений)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 20:17 (дата оплаты вместо срока в днях)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1837,11 +1837,11 @@
         <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:8px 2px 4px;">Статус:</div>
         <div class="ed-paid-badge" id="edPaidBadge" style="display:none;margin:0 2px 8px;"></div>
         <div class="due-row" id="dueRow">
-          <label class="due-chip" style="display:flex;align-items:center;gap:6px;cursor:text;">
-            📅 Срок оплаты, дней:
-            <input type="number" id="dueDaysInput" min="0" placeholder="—" style="width:32px;border:none;background:none;font-size:13px;font-weight:700;color:var(--ink);font-family:'Inter',sans-serif;text-align:center;-moz-appearance:textfield;-webkit-appearance:none;appearance:none;padding:0;margin:0;">
+          <label class="due-chip" id="dueChip" style="position:relative;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <span id="dueChipText">📅 Дата оплаты</span>
+            <input type="date" id="dueDateInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;margin:0;">
+            <span id="edDueClear" style="display:none;position:relative;z-index:2;font-weight:800;padding:0 2px;opacity:.7;">×</span>
           </label>
-          <div class="ed-due-badge" id="edDueBadge" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -12006,55 +12006,49 @@ function formatDueDate(ts){
   const months = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
   return d.getDate() + ' ' + months[d.getMonth()];
 }
-function updateDueBadge(){
-  const badge = document.getElementById('edDueBadge');
-  const daysInput = document.getElementById('dueDaysInput');
-  if(!editingNote.dueAt){
-    // Явного срока нет — но для новой (уже сохранённой) заявки действует срок по
-    // умолчанию: 15 рабочих дней от даты создания. Показываем его так же, как
-    // обычный срок, только с пометкой "(по умолчанию)" — пока пользователь сам
-    // не впишет своё число, это не считается его выбором, но заявка всё равно
-    // не потеряется и подсветится просроченной, если время выйдет.
-    if(document.activeElement !== daysInput) daysInput.value = '';
-    const fallbackAt = getEffectiveDueAt(editingNote);
-    if(!fallbackAt){ badge.style.display = 'none'; return; }
-    const overdue = fallbackAt < Date.now() && getPaymentStatus(editingNote) !== 'full';
-    badge.className = 'ed-due-badge default' + (overdue ? ' overdue' : '');
-    badge.innerHTML = (overdue ? '⚠ Просрочено: ' : '📅 Оплата до: ') + formatDueDate(fallbackAt) + ' (по умолчанию, 15 раб.дней)';
-    badge.style.display = 'inline-flex';
-    return;
-  }
-  if(document.activeElement !== daysInput){
-    daysInput.value = editingNote.dueWorkDays != null ? editingNote.dueWorkDays : '';
-  }
-  const overdue = editingNote.dueAt < Date.now() && getPaymentStatus(editingNote) !== 'full';
-  badge.className = 'ed-due-badge' + (overdue ? ' overdue' : '');
-  badge.innerHTML = (overdue ? '⚠ Просрочено: ' : '📅 Оплата до: ') + formatDueDate(editingNote.dueAt) +
-    ' <span class="x" id="edDueClear">×</span>';
-  badge.style.display = 'inline-flex';
+function dueYmd(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-document.getElementById('edDueBadge').addEventListener('click', (e) => {
-  if(e.target.id === 'edDueClear'){
-    editingNote.dueAt = null;
-    editingNote.dueWorkDays = null;
-    document.getElementById('dueDaysInput').value = '';
-    updateDueBadge();
-    pushHistory();
-  }
-});
-// Поле "дней" всегда считает срок от сегодняшнего дня — ввели число, сразу
-// пересчитался и сохранился срок оплаты; очистили поле — срок снят.
-document.getElementById('dueDaysInput').addEventListener('input', (e) => {
-  const val = parseInt(e.target.value, 10);
-  if(!val || val <= 0){
-    editingNote.dueAt = null;
-    editingNote.dueWorkDays = null;
-    updateDueBadge();
-    pushHistory();
+// «Дата оплаты»: одна кнопка. Нажатие открывает календарь телефона (прозрачное поле type=date поверх кнопки).
+// Явной даты нет — ничего не показываем. Дата хранится как dueAt (18:00 выбранного дня).
+function updateDueBadge(){
+  const inp = document.getElementById('dueDateInput'), tx = document.getElementById('dueChipText');
+  const chip = document.getElementById('dueChip'), x = document.getElementById('edDueClear');
+  if(!inp || !tx || !chip || !x) return;
+  inp.min = dueYmd(Date.now());
+  const at = editingNote && editingNote.dueAt;
+  if(!at){
+    tx.textContent = '📅 Дата оплаты';
+    inp.value = '';
+    x.style.display = 'none';
+    chip.style.color = ''; chip.style.borderColor = '';
     return;
   }
-  editingNote.dueWorkDays = val;
-  editingNote.dueAt = addRussianWorkingDays(val).getTime();
+  const overdue = at < Date.now() && getPaymentStatus(editingNote) !== 'full';
+  tx.textContent = (overdue ? '⚠ Просрочено: ' : '📅 Дата оплаты: ') + formatDueDate(at);
+  inp.value = dueYmd(at);
+  x.style.display = 'inline';
+  chip.style.color = overdue ? 'var(--danger)' : 'var(--ink)';
+  chip.style.borderColor = overdue ? 'var(--danger)' : 'var(--ink)';
+}
+document.getElementById('dueDateInput').addEventListener('change', (e) => {
+  if(!editingNote) return;
+  const v = e.target.value;
+  if(!v){ editingNote.dueAt = null; }
+  else{
+    const p = v.split('-').map(Number);
+    editingNote.dueAt = new Date(p[0], p[1] - 1, p[2], 18, 0, 0).getTime();
+  }
+  editingNote.dueWorkDays = null;
+  updateDueBadge();
+  pushHistory();
+});
+document.getElementById('edDueClear').addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  if(!editingNote) return;
+  editingNote.dueAt = null;
+  editingNote.dueWorkDays = null;
   updateDueBadge();
   pushHistory();
 });
