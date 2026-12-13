@@ -1656,7 +1656,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 22:13 (экран «Напоминания»: календарь и список)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 22:28 (Max: время сообщений об оплате)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -19642,8 +19642,10 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   let linked = null, unsub = null, code = '';
   // выключатели видов уведомлений (по умолчанию все включены; хранятся в users/{uid}/maxLink/state, сервер читает их перед отправкой)
   const PK = [['nNew', '🆕 Новые заявки'], ['nRem', '🔔 Мои напоминания'], ['nPay', '💰 Срок оплаты']];
-  let pf = { nNew: true, nRem: true, nPay: true };
-  const setPf = (d) => { pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false) }; };
+  let pf = { nNew: true, nRem: true, nPay: true, payHour: 8 };
+  const setPf = (d) => { const h = d && Number(d.payHour); pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false), payHour: (Number.isInteger(h) && h >= 6 && h <= 20) ? h : 8 }; };
+  // Час (по Уфе), в который приходят сообщения об оплате: 6–20, по умолчанию 8.
+  const hourHtml = () => { let o = ''; for(let h = 6; h <= 20; h++) o += '<option value="' + h + '"' + (h === pf.payHour ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>'; return '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--concrete);padding:10px 0;font-size:15px;color:var(--ink);font-weight:600;"><span>🕘 Время сообщений</span><select id="maxHourSel" style="border:none;background:none;font-size:15px;font-weight:700;color:var(--ink);font-family:inherit;text-align:right;text-align-last:right;padding:6px 0 6px 6px;cursor:pointer;">' + o + '</select></div><div style="font-size:12px;color:var(--muted);margin:6px 0 2px;">Во сколько приходят сообщения о сроке оплаты. Напоминания 🔔 приходят точно в то время, что ты поставил.</div>'; };
   const swHtml = (on) => '<span style="flex:none;width:46px;height:28px;border-radius:14px;position:relative;background:' + (on ? '#16a34a' : 'var(--concrete)') + ';"><span style="position:absolute;top:3px;' + (on ? 'right:3px;' : 'left:3px;') + 'width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span></span>';
   const rowsHtml = () => PK.map(([k, t]) => '<button type="button" data-pk="' + k + '" style="display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid var(--concrete);padding:13px 0;font-size:15px;color:var(--ink);font-weight:600;cursor:pointer;text-align:left;"><span>' + t + '</span>' + swHtml(pf[k]) + '</button>').join('');
   const ref = (n) => db.collection('users').doc(currentUID).collection('maxLink').doc(n);
@@ -19654,7 +19656,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     if(linked){
       box.innerHTML = T +
         '<div style="font-size:15px;color:var(--ink);font-weight:600;margin:12px 0 6px;">✅ Max подключён</div>' +
-        '<div style="margin-bottom:2px;">' + rowsHtml() + '</div>' +
+        '<div style="margin-bottom:2px;">' + rowsHtml() + hourHtml() + '</div>' +
         '<button type="button" id="maxOffBtn" style="' + B + 'background:var(--concrete);color:var(--danger);margin-top:16px;">Отключить</button>' + CLOSE;
     } else {
       box.innerHTML = T +
@@ -19710,6 +19712,13 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
       try{ await ref('state').set({ linked: false, at: Date.now() }); linked = false; setVal(); close(); showToast('Max отключён', 2500); }
       catch(err){ showToast('Не удалось отключить. Проверьте интернет', 3000); }
     }
+  });
+  box.addEventListener('change', (e) => {
+    const sel = e.target && e.target.id === 'maxHourSel' ? e.target : null; if(!sel) return;
+    const prev = pf.payHour, nv = parseInt(sel.value, 10);
+    if(!(nv >= 6 && nv <= 20)) return;
+    pf.payHour = nv;
+    try{ ref('state').set({ payHour: nv }, { merge: true }).catch(() => { pf.payHour = prev; draw(); showToast('Не удалось сохранить. Проверьте интернет', 3000); }); }catch(err){}
   });
   ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
   // значок «Вкл/Выкл» в меню: одно чтение при открытии меню
