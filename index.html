@@ -1656,7 +1656,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 21:13 (панель заявки сдвинута вправо)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 22:13 (экран «Напоминания»: календарь и список)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1677,6 +1677,10 @@
     <button id="mapsBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
       <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Карты</span>
       <span id="mapsVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
+    </button>
+    <button id="remBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Напоминания</span>
+      <span id="remVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
     </button>
     <button id="maxBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
       <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Уведомления в Max</span>
@@ -1722,6 +1726,14 @@
     </div>
   </div>
 
+  <div id="remOverlay" style="display:none;position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:35;background:var(--surface);flex-direction:column;">
+    <div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;flex-shrink:0;">
+      <button type="button" class="nav-back" id="remBack" title="Назад" style="width:42px;height:42px;border:none;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div style="font-size:20px;font-weight:700;color:var(--ink);flex:1;">Напоминания</div>
+      <button type="button" id="remToggle" style="width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;"></button>
+    </div>
+    <div id="remBody" style="flex:1;overflow-y:auto;padding:0 14px 30px;-webkit-overflow-scrolling:touch;"></div>
+  </div>
   <div id="maxOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
     <div id="maxBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
   </div>
@@ -19208,6 +19220,7 @@ const NAV_LAYERS = [
   { n:'editor',      open:() => navShow('editorOverlay'),      close:() => editorRequestExit() },
   { n:'svcDetail',   open:() => navShow('svcDetailOverlay'),   close:() => svcRequestCloseDetail() },
   { n:'carDetail',   open:() => navShow('svcCarDetailOverlay'),close:() => carRequestClose() },
+  { n:'reminders',   open:() => navFlex('remOverlay'),         close:() => { document.getElementById('remOverlay').style.display = 'none'; } },
   { n:'drawer',      open:() => navShow('drawer'),             close:() => { drawer.classList.remove('show'); overlay.classList.remove('show'); } },
   { n:'svcMoveMode', open:() => currentSection === 'service' && !!svcMoveCur(), close:() => { svcMove = null; renderService(); } },
   { n:'svcFolder',   open:() => currentSection === 'service' && !!svcOpenFolderId, close:() => svcRequestCloseFolder() },
@@ -19704,6 +19717,121 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   if(mb) mb.addEventListener('click', () => {
     if(!currentUID) return;
     try{ ref('state').get().then(st => { linked = !!(st.exists && st.data().linked === true); setVal(); }).catch(() => {}); }catch(e){}
+  });
+})();
+
+// ---- «Напоминания» (меню): общий экран — календарь месяца ⇄ список. Только чтение: данные заявок не меняются ----
+// Показывает 🔔 напоминания и 💰 «Оплата до» из заявок. Нажатие на строку открывает заявку.
+(function setupRemindersScreen(){
+  const btn = document.getElementById('remBtn'), ov = document.getElementById('remOverlay'), body = document.getElementById('remBody');
+  const tgl = document.getElementById('remToggle'), val = document.getElementById('remVal');
+  if(!btn || !ov || !body || !tgl) return;
+  const MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const MONF = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const SVG_LIST = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const SVG_CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  let mode = 'cal', cy = 0, cm = 0, sel = '';
+  const dk = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const titleOfNote = (n) => String(n.title || String(n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия').trim();
+  function items(){
+    const start = dayStart(), out = [];
+    (typeof notes !== 'undefined' ? notes : []).forEach((n) => {
+      if(!n || n.trashed || n.archived || n.stage === 'superseded') return;
+      const nm = titleOfNote(n), num = n.number != null ? '№' + n.number + ' ' : '';
+      if(n.reminderAt && n.reminderAt >= start) out.push({ k: 'bell', at: n.reminderAt, id: n.id, t: String(n.reminderText || '').trim() || nm, sub: num + nm });
+      if(n.dueAt && getPaymentStatus(n) !== 'full'){
+        const late = n.dueAt < start;
+        out.push({ k: 'pay', at: n.dueAt, late, id: n.id, t: nm, sub: (n.number != null ? '№' + n.number + ' · ' : '') + (late ? 'оплата просрочена' : 'оплата до') + (n.payWarnDays ? ' (за ' + n.payWarnDays + ' дн.)' : '') });
+      }
+    });
+    out.sort((a, b) => a.at - b.at);
+    return out;
+  }
+  function whenText(it, withDate){
+    const d = new Date(it.at);
+    if(it.k === 'bell') return (withDate ? d.getDate() + ' ' + MON[d.getMonth()] + ', ' : '') + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return withDate ? d.getDate() + ' ' + MON[d.getMonth()] : '';
+  }
+  function rowHtml(it, withDate){
+    const red = it.k === 'pay' && it.late;
+    return '<div data-ropen="' + it.id + '" style="display:flex;gap:12px;align-items:flex-start;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;">' +
+      '<div style="font-size:19px;width:26px;text-align:center;">' + (it.k === 'bell' ? '🔔' : '💰') + '</div>' +
+      '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--ink);word-break:break-word;">' + escapeHtml(it.t) + '</div>' +
+      '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-word;">' + escapeHtml(it.sub) + '</div></div>' +
+      '<div style="font-size:13px;font-weight:700;white-space:nowrap;color:' + (red ? 'var(--danger)' : 'var(--ink)') + ';">' + whenText(it, withDate) + '</div></div>';
+  }
+  const head = (t) => '<div style="font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:18px 4px 2px;">' + t + '</div>';
+  function listHtml(all){
+    if(!all.length) return '<div style="text-align:center;color:var(--muted);font-size:14px;padding:40px 0;">Напоминаний нет</div>';
+    const start = dayStart(), tom = start + 86400000, after = tom + 86400000;
+    const g = [['Просрочено', all.filter(i => i.k === 'pay' && i.late)], ['Сегодня', all.filter(i => !(i.k === 'pay' && i.late) && i.at < tom)],
+      ['Завтра', all.filter(i => i.at >= tom && i.at < after)], ['Позже', all.filter(i => i.at >= after)]];
+    return g.filter(x => x[1].length).map(x => head(x[0]) + x[1].map(i => rowHtml(i, x[0] === 'Позже' || x[0] === 'Просрочено')).join('')).join('');
+  }
+  function calHtml(all){
+    const start = dayStart(), byDay = {};
+    all.forEach((i) => { (byDay[dk(i.at)] = byDay[dk(i.at)] || []).push(i); });
+    const first = (new Date(cy, cm, 1).getDay() + 6) % 7, dim = new Date(cy, cm + 1, 0).getDate(), today = dk(Date.now());
+    let cells = '';
+    for(let i = 0; i < first; i++) cells += '<div></div>';
+    for(let d = 1; d <= dim; d++){
+      const key = cy + '-' + pad(cm + 1) + '-' + pad(d), list = byDay[key] || [];
+      const kinds = [];
+      if(list.some(i => i.k === 'pay' && i.late)) kinds.push('var(--danger)');
+      if(list.some(i => i.k === 'bell')) kinds.push('#2563eb');
+      if(list.some(i => i.k === 'pay' && !i.late)) kinds.push('#16a34a');
+      const isT = key === today, isS = key === sel;
+      cells += '<div data-rday="' + key + '" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;">' +
+        '<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;font-weight:' + (isT || isS ? 700 : 500) + ';' +
+        (isT ? 'background:var(--ink);color:var(--surface);' : (isS ? 'box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);' : 'color:var(--ink);')) + '">' + d + '</div>' +
+        '<div style="height:6px;line-height:6px;">' + kinds.map(c => '<span style="width:6px;height:6px;border-radius:50%;background:' + c + ';display:inline-block;margin:0 1px;"></span>').join('') + '</div></div>';
+    }
+    const wd = ['пн','вт','ср','чт','пт','сб','вс'].map(x => '<div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;">' + x + '</div>').join('');
+    const dayList = byDay[sel] || [];
+    const sd = sel ? sel.split('-').map(Number) : null;
+    return '<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 4px 10px;">' +
+      '<button type="button" data-rnav="-1" style="width:42px;height:36px;border:none;background:none;font-size:24px;color:var(--muted);cursor:pointer;">‹</button>' +
+      '<span style="font-size:17px;font-weight:700;color:var(--ink);">' + MONF[cm] + ' ' + cy + '</span>' +
+      '<button type="button" data-rnav="1" style="width:42px;height:36px;border:none;background:none;font-size:24px;color:var(--muted);cursor:pointer;">›</button></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);">' + wd + cells + '</div>' +
+      (sd ? head(sd[2] + ' ' + ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][sd[1] - 1]) +
+        (dayList.length ? dayList.map(i => rowHtml(i, false)).join('') : '<div style="color:var(--muted);font-size:14px;padding:14px 4px;">В этот день ничего нет</div>') : '');
+  }
+  function render(){
+    if(!cy){ const n = new Date(); cy = n.getFullYear(); cm = n.getMonth(); }
+    if(!sel) sel = dk(Date.now());
+    const all = items();
+    tgl.innerHTML = mode === 'cal' ? SVG_LIST : SVG_CAL;
+    tgl.title = mode === 'cal' ? 'Показать списком' : 'Показать календарём';
+    body.innerHTML = mode === 'cal' ? calHtml(all) : listHtml(all);
+  }
+  function openScr(e){
+    if(e) e.stopPropagation();
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(_){}
+    const n = new Date(); cy = n.getFullYear(); cm = n.getMonth(); sel = dk(Date.now());
+    render();
+    ov.style.display = 'flex';
+    body.scrollTop = 0;
+  }
+  btn.addEventListener('click', openScr);
+  tgl.addEventListener('click', () => { mode = mode === 'cal' ? 'list' : 'cal'; render(); body.scrollTop = 0; });
+  body.addEventListener('click', (e) => {
+    const nv = e.target.closest('[data-rnav]');
+    if(nv){ cm += parseInt(nv.getAttribute('data-rnav'), 10); if(cm < 0){ cm = 11; cy--; } if(cm > 11){ cm = 0; cy++; } render(); return; }
+    const dy = e.target.closest('[data-rday]');
+    if(dy){ sel = dy.getAttribute('data-rday'); render(); return; }
+    const op = e.target.closest('[data-ropen]');
+    if(op){ const n = (typeof notes !== 'undefined' ? notes : []).find(x => String(x.id) === op.getAttribute('data-ropen')); if(n) openEditor(n, false); }
+  });
+  // после закрытия заявки список обновляется (мог измениться срок или напоминание)
+  const ed = document.getElementById('editorOverlay');
+  if(ed) new MutationObserver(() => { if(ov.style.display === 'flex' && !ed.classList.contains('show')) render(); }).observe(ed, { attributes: true, attributeFilter: ['class'] });
+  // число в меню: просрочено + на сегодня
+  const mb = document.getElementById('menuBtn');
+  if(mb) mb.addEventListener('click', () => {
+    try{ const tom = dayStart() + 86400000; const c = items().filter(i => i.at < tom).length; val.textContent = c ? String(c) : ''; }catch(_){}
   });
 })();
 
@@ -20814,7 +20942,7 @@ function refreshFromCloudOnResume(){
   // (setupNativeBackButton), плюс экран входа — везде здесь жест тянуть
   // вниз не должен запускать обновление списка под ними.
   const BLOCKING_OVERLAY_IDS = ['confirmOverlay', 'lightbox', 'ocrResultOverlay', 'drawer',
-    'backupsOverlay', 'maxOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
+    'backupsOverlay', 'maxOverlay', 'remOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
     'editorOverlay', 'expSheetOverlay', 'svcSheetOverlay', 'svcMoveOverlay', 'svcDetailOverlay', 'svcCarDetailOverlay', 'authOverlay'];
 
   function blockingOverlayOpen(){
