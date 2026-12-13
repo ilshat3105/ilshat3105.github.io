@@ -1655,7 +1655,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 16:17 (свайп «Удалить» на вкладке «Новые»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 18:41 (Max: выключатели уведомлений)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -19664,6 +19664,12 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   const T = '<div style="font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px;">Уведомления в Max</div>';
   const CLOSE = '<button type="button" id="maxCloseBtn" style="' + B + 'background:var(--concrete);color:var(--ink);">Закрыть</button>';
   let linked = null, unsub = null, code = '';
+  // выключатели видов уведомлений (по умолчанию все включены; хранятся в users/{uid}/maxLink/state, сервер читает их перед отправкой)
+  const PK = [['nNew', '🆕 Новые заявки'], ['nRem', '🔔 Мои напоминания'], ['nPay', '💰 Срок оплаты']];
+  let pf = { nNew: true, nRem: true, nPay: true };
+  const setPf = (d) => { pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false) }; };
+  const swHtml = (on) => '<span style="flex:none;width:46px;height:28px;border-radius:14px;position:relative;background:' + (on ? '#16a34a' : 'var(--concrete)') + ';"><span style="position:absolute;top:3px;' + (on ? 'right:3px;' : 'left:3px;') + 'width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span></span>';
+  const rowsHtml = () => PK.map(([k, t]) => '<button type="button" data-pk="' + k + '" style="display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid var(--concrete);padding:13px 0;font-size:15px;color:var(--ink);font-weight:600;cursor:pointer;text-align:left;"><span>' + t + '</span>' + swHtml(pf[k]) + '</button>').join('');
   const ref = (n) => db.collection('users').doc(currentUID).collection('maxLink').doc(n);
   const setVal = () => { val.textContent = linked === true ? 'Вкл' : (linked === false ? 'Выкл' : ''); };
   const fmt = (c) => c.slice(0, 3) + ' ' + c.slice(3);
@@ -19672,7 +19678,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     if(linked){
       box.innerHTML = T +
         '<div style="font-size:15px;color:var(--ink);font-weight:600;margin:12px 0 6px;">✅ Max подключён</div>' +
-        '<div style="font-size:12.5px;color:var(--muted);">Приходят: новые заявки, напоминания 🔔, сроки оплаты.</div>' +
+        '<div style="margin-bottom:2px;">' + rowsHtml() + '</div>' +
         '<button type="button" id="maxOffBtn" style="' + B + 'background:var(--concrete);color:var(--danger);margin-top:16px;">Отключить</button>' + CLOSE;
     } else {
       box.innerHTML = T +
@@ -19700,11 +19706,13 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     try{
       const st = await ref('state').get();
       linked = !!(st.exists && st.data().linked === true);
+      setPf(st.exists ? st.data() : null);
       setVal();
       if(!linked){ code = genCode(); await ref('code').set({ code, exp: Date.now() + 600000, createdAt: Date.now() }); }
       draw();
       unsub = ref('state').onSnapshot(s => {
         const l = !!(s.exists && s.data().linked === true);
+        setPf(s.exists ? s.data() : null);
         if(l !== linked && ov.style.display === 'flex'){ linked = l; setVal(); draw(); if(l) showToast('Max подключён', 2500); }
       }, () => {});
     }catch(err){
@@ -19714,6 +19722,12 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   btn.addEventListener('click', openDlg);
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if(!t) return;
+    if(t.dataset && t.dataset.pk){
+      const k = t.dataset.pk, nv = !pf[k];
+      pf[k] = nv; draw();
+      try{ ref('state').set({ [k]: nv }, { merge: true }).catch(() => { pf[k] = !nv; draw(); showToast('Не удалось сохранить. Проверьте интернет', 3000); }); }catch(err){}
+      return;
+    }
     if(t.id === 'maxCloseBtn') close();
     else if(t.id === 'maxBotBtn') mapsLink(BOT_URL);
     else if(t.id === 'maxOffBtn'){
