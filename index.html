@@ -1665,7 +1665,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-14 23:30 (экран входа: приглашение над полями)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-15 00:38 (окно «Подписка»: новый вид, оплата пока не подключена)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -19751,6 +19751,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   const T = '<div style="font-size:17px;font-weight:700;color:var(--ink);margin-bottom:10px;">Подписка</div>';
   const CLOSE = '<button type="button" id="subCloseBtn" style="display:block;width:100%;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;margin-top:16px;background:var(--concrete);color:var(--ink);cursor:pointer;">Закрыть</button><div style="text-align:center;margin-top:14px;font-size:13px;"><a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">Публичная оферта</a></div>';
   const PRICE = '<div style="border-top:1px solid var(--concrete);padding-top:12px;font-size:14px;color:var(--ink);">Дальше — 490 ₽ в месяц</div><div style="font-size:12.5px;color:var(--muted);margin-top:6px;">Оплата пока не подключена. Ничего не блокируется.</div>';
+  const PAYBTN = (t) => '<button type="button" id="subPayBtn" style="display:block;width:100%;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:600;margin-top:14px;background:#2563eb;color:#fff;cursor:pointer;">' + t + '</button>';
   function days(n){ const m = n % 10, h = n % 100; return (m === 1 && h !== 11) ? 'день' : ((m >= 2 && m <= 4 && (h < 12 || h > 14)) ? 'дня' : 'дней'); }
   function update(){
     const i = info();
@@ -19758,8 +19759,8 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   }
   function draw(){
     const i = info();
-    if(i.kind === 'trial') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц</div><div style="margin:6px 0 2px;"><span style="font-size:40px;font-weight:800;color:var(--ink);">' + i.left + '</span> <span style="font-size:15px;color:var(--muted);font-weight:600;">' + days(i.left) + (days(i.left) === 'день' ? ' остался' : ' осталось') + '</span></div><div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">до ' + dateRu(i.end) + '</div>' + PRICE + CLOSE;
-    else if(i.kind === 'over') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц закончился</div><div style="font-size:12.5px;color:var(--muted);margin:2px 0 14px;">' + dateRu(i.end) + '</div>' + PRICE + CLOSE;
+    if(i.kind === 'trial') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц</div><div style="margin:6px 0 2px;"><span style="font-size:40px;font-weight:800;color:var(--ink);">' + i.left + '</span> <span style="font-size:15px;color:var(--muted);font-weight:600;">' + days(i.left) + (days(i.left) === 'день' ? ' остался' : ' осталось') + '</span></div><div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">до ' + dateRu(i.end) + '</div><div style="border-top:1px solid var(--concrete);padding-top:12px;font-size:14px;color:var(--ink);">Далее 490 ₽ в месяц</div>' + PAYBTN('Привязать карту') + '<div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;line-height:1.4;">Списание начнётся после бесплатного месяца. Отменить можно в любой момент.</div>' + CLOSE;
+    else if(i.kind === 'over') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц закончился</div><div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.45;">Все ваши заявки доступны.</div><div style="border-top:1px solid var(--concrete);margin-top:14px;padding-top:12px;font-size:14px;color:var(--ink);">490 ₽ в месяц</div>' + PAYBTN('Оплатить 490 ₽') + CLOSE;
     else if(i.kind === 'legacy') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Для вашего аккаунта</div><div style="font-size:34px;font-weight:800;color:var(--ink);margin:6px 0 14px;">Бесплатно</div>' + PRICE + CLOSE;
     else box.innerHTML = T + '<div style="font-size:14px;color:var(--muted);">Не удалось определить дату регистрации. Попробуйте позже.</div>' + CLOSE;
   }
@@ -19769,7 +19770,10 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(err){}
     draw(); ov.style.display = 'flex';
   });
-  box.addEventListener('click', (e) => { if(e.target.closest('#subCloseBtn')) close(); });
+  box.addEventListener('click', (e) => {
+    if(e.target.closest('#subCloseBtn')) close();
+    else if(e.target.closest('#subPayBtn')) showToast('Оплата скоро будет подключена', 3000);
+  });
   ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
   const mb = document.getElementById('menuBtn'); if(mb) mb.addEventListener('click', update, true);
   setTimeout(update, 1500); setTimeout(update, 5000);
