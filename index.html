@@ -1334,7 +1334,7 @@
 
   @media (max-width:520px){
     body{padding:0;background:var(--bg);}
-    .phone{max-width:none;width:100%;height:100vh;border-radius:0;border:0;box-shadow:none;}
+    .phone{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;}
   }
 
 
@@ -1661,7 +1661,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-13 22:46 (без мигания при первом входе)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-14 18:59 (диагностика: блок «Приборы»; высота окна dvh)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -3277,8 +3277,23 @@ const SD = (() => {
     return o;
   }
   function devSnap(why){ ev('dev.snap', 'info', why, devInfo(), { op: '' , src: 'device' }); }
+  // Нижняя панель ушла за край экрана / скрыта — одна запись при смене состояния (только размеры)
+  let tabsBad = false;
+  function checkTabs(why){
+    try{
+      const tabs = document.getElementById('topTabs'), ph = document.querySelector('.phone'); if(!tabs || !ph) return;
+      const ih = window.innerHeight, r = tabs.getBoundingClientRect(), pr = ph.getBoundingClientRect();
+      const bad = (r.height < 5) || (r.bottom - ih > 2) || (pr.bottom - ih > 2);
+      if(bad !== tabsBad){
+        tabsBad = bad;
+        const vv = window.visualViewport;
+        ev('dev.layout', bad ? 'warn' : 'info', bad ? 'Нижняя панель вне экрана' : 'Нижняя панель снова на месте', { why, inner: [window.innerWidth, ih], vv: vv ? [Math.round(vv.width), Math.round(vv.height)] : null, phoneBottom: Math.round(pr.bottom), phoneH: Math.round(pr.height), tabsBottom: Math.round(r.bottom), tabsH: Math.round(r.height), scrollY: Math.round(window.scrollY || 0) }, { src: 'device' });
+      }
+    }catch(_){}
+  }
   let vvT = null;
   function onViewport(){
+    setTimeout(() => checkTabs('resize'), 300);
     if(vvT) return;
     vvT = setTimeout(() => { vvT = null; try{ const vv = window.visualViewport; ev('dev.viewport', 'info', 'Размер видимой области', { vv: vv ? [Math.round(vv.width), Math.round(vv.height), +vv.scale.toFixed(2)] : null, inner: [window.innerWidth, window.innerHeight], kb: !!(vv && window.innerHeight - vv.height > 120) }, { src: 'device' }); }catch(_){} }, 250);
   }
@@ -4422,6 +4437,70 @@ const SD = (() => {
     }catch(e){ o.err = String(e && e.name || e); }
     return o;
   }
+  // ---------- «Приборы»: короткая панель показателей (только чтение, без названий, адресов и сумм) ----------
+  function gauges(){
+    const out = [];
+    const g = (group, key, level, label, text) => out.push({ group, key, level, label, text });
+    try{
+      const now = Date.now();
+      const $ = (id) => document.getElementById(id);
+      // 1. Экран
+      const vv = window.visualViewport, ih = window.innerHeight, iw = window.innerWidth;
+      const vvh = vv ? Math.round(vv.height) : null;
+      g('Экран', 'win', 'ok', 'Окно', iw + '×' + ih + (vv ? ', видимая область ' + Math.round(vv.width) + '×' + vvh : '') + ', экран ' + screen.width + '×' + screen.height + ' (×' + window.devicePixelRatio + ')');
+      const standalone = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      g('Экран', 'mode', 'ok', 'Режим', (standalone ? 'установленное приложение' : 'в браузере') + ', ' + ((screen.orientation && screen.orientation.type) || '?'));
+      const ph = document.querySelector('.phone'), tabs = $('topTabs');
+      if(ph){ const r = ph.getBoundingClientRect(); const over = Math.round(r.bottom - ih); g('Экран', 'phone', over > 2 ? 'bad' : 'ok', 'Окно приложения', 'высота ' + Math.round(r.height) + ', низ ' + Math.round(r.bottom) + (over > 2 ? ' — ниже видимого экрана на ' + over : ' — в пределах экрана')); }
+      if(tabs){ const r = tabs.getBoundingClientRect(); const cs = getComputedStyle(tabs); const hidden = cs.display === 'none' || cs.visibility === 'hidden' || r.height < 5; const over = Math.round(r.bottom - ih); g('Экран', 'tabs', (hidden || over > 2) ? 'bad' : 'ok', 'Нижняя панель', hidden ? 'скрыта' : ('высота ' + Math.round(r.height) + ', низ ' + Math.round(r.bottom) + (over > 2 ? ' — за краем экрана на ' + over : ' — на месте'))); }
+      else g('Экран', 'tabs', 'bad', 'Нижняя панель', 'элемент не найден');
+      const sp = (window.scrollY || 0) + (document.documentElement.scrollTop || 0); g('Экран', 'scroll', sp > 2 ? 'warn' : 'ok', 'Прокрутка страницы', sp > 2 ? 'страница сдвинута на ' + Math.round(sp) : 'нет');
+      // 2. Max
+      const mg = sg(() => window.__maxGauge && window.__maxGauge(), null);
+      if(!mg || mg.linked === null) g('Max', 'link', 'warn', 'Подключение', 'неизвестно (окно «Уведомления в Max» ещё не открывали в этом запуске)');
+      else if(!mg.linked) g('Max', 'link', 'warn', 'Подключение', 'не подключён');
+      else {
+        g('Max', 'link', 'ok', 'Подключение', 'подключён');
+        g('Max', 'toggles', 'ok', 'Выключатели', '🆕 ' + (mg.nNew ? 'вкл' : 'выкл') + ', 🔔 ' + (mg.nRem ? 'вкл' : 'выкл') + ', 💰 ' + (mg.nPay ? 'вкл' : 'выкл'));
+        g('Max', 'hour', 'ok', 'Час сообщений об оплате', String(mg.payHour).padStart(2, '0') + ':00 (Уфа)');
+      }
+      // 3. Срок оплаты и напоминания
+      const ns = (sg(() => notes, []) || []).filter(n => n && !n.trashed && !n.archived);
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0); const start = t0.getTime(), DAYMS = 86400000;
+      const withDue = ns.filter(n => n.dueAt != null && sg(() => getPaymentStatus(n), '') !== 'full');
+      const bad = ns.filter(n => n.dueAt != null && !(Number(n.dueAt) > 0)).length;
+      const late = withDue.filter(n => Number(n.dueAt) < start).length, today = withDue.filter(n => Number(n.dueAt) >= start && Number(n.dueAt) < start + DAYMS).length;
+      const warn = withDue.filter(n => n.payWarnDays != null).length;
+      g('Оплата', 'due', late ? 'warn' : 'ok', 'Сроки «Оплата до»', 'с датой ' + withDue.length + ', просрочено ' + late + ', сегодня ' + today + ', с «предупредить за» ' + warn);
+      if(bad) g('Оплата', 'dueBad', 'bad', 'Некорректные даты оплаты', String(bad));
+      const rem = ns.filter(n => n.reminderAt != null);
+      const remLate = rem.filter(n => Number(n.reminderAt) < now).length, remSoon = rem.filter(n => Number(n.reminderAt) >= now && Number(n.reminderAt) < now + DAYMS).length;
+      g('Оплата', 'rem', remLate ? 'warn' : 'ok', 'Напоминания 🔔', 'всего ' + rem.length + ', прошли ' + remLate + ', в ближайшие 24 ч ' + remSoon);
+      g('Оплата', 'legacy', 'ok', 'Старые поля срока (дни)', String(ns.filter(n => n.dueWorkDays != null).length));
+      // 4. Данные и синхронизация
+      const all = sg(() => notes, []) || [], lsn = sg(() => lastSyncedNotes.size, null);
+      g('Данные', 'notes', 'ok', 'Заявки', 'всего ' + all.length + ', активных ' + ns.length + ', в корзине ' + all.filter(n => n && n.trashed).length);
+      g('Данные', 'synced', (lsn != null && lsn !== all.length) ? 'warn' : 'ok', 'Сверка с облаком', 'на телефоне ' + all.length + ', известно облаку ' + (lsn == null ? '?' : lsn) + ((lsn != null && lsn !== all.length) ? ' — разница ' + Math.abs(all.length - lsn) : ''));
+      const pend = sg(() => pendingDeletedNoteIds.length, 0), conf = all.filter(n => n && n.syncConflict).length;
+      g('Данные', 'queue', pend ? 'warn' : 'ok', 'Очередь удалений', String(pend));
+      g('Данные', 'conf', conf ? 'bad' : 'ok', 'Конфликты синхронизации', String(conf));
+      g('Данные', 'exp', 'ok', 'Расходы / автосервис / авто', (sg(() => expenses, []) || []).length + ' / ' + (sg(() => serviceFolders, []) || []).length + ' папок / ' + (sg(() => serviceCarNotes, []) || []).length);
+      const si = storageInfo(); const lsMB = si.localStorageChars ? +(si.localStorageChars * 2 / 1048576).toFixed(2) : 0;
+      g('Данные', 'ls', lsMB > 4 ? 'bad' : (lsMB > 3 ? 'warn' : 'ok'), 'Память телефона (localStorage)', lsMB + ' МБ из ~5, ключей ' + (si.keyCount != null ? si.keyCount : '?') + (lastFlushErr ? ', ошибка записи: ' + lastFlushErr : ''));
+      if(lastFlushErr) g('Данные', 'flush', 'bad', 'Запись журнала', lastFlushErr);
+      // 5. Здоровье приложения
+      g('Здоровье', 'ver', 'ok', 'Версия', verNow().replace(/^Версия:\s*/, ''));
+      const ub = $('updateBanner'); const upd = ub && (getComputedStyle(ub).display !== 'none') && ub.classList.contains('show');
+      g('Здоровье', 'upd', upd ? 'warn' : 'ok', 'Обновление приложения', upd ? 'доступна новая версия' : 'установлена последняя (баннера нет)');
+      g('Здоровье', 'sw', 'ok', 'Автономная работа (service worker)', sg(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), false) ? 'работает' : 'не активен');
+      g('Здоровье', 'up', 'ok', 'Работает с запуска', Math.round((now - T0) / 60000) + ' мин');
+      try{ const nv = performance.getEntriesByType('navigation')[0]; if(nv) g('Здоровье', 'load', nv.domContentLoadedEventEnd > 4000 ? 'warn' : 'ok', 'Загрузка страницы', Math.round(nv.domContentLoadedEventEnd) + ' мс до готовности'); }catch(_){}
+      try{ const c = navigator.connection; g('Здоровье', 'net', navigator.onLine === false ? 'bad' : ((c && c.rtt > 400) ? 'warn' : 'ok'), 'Связь', (navigator.onLine === false ? 'нет сети' : 'есть') + (c ? ', ' + (c.effectiveType || c.type || '?') + ', задержка ' + c.rtt + ' мс' : '')); }catch(_){}
+      try{ const pm = performance.memory; if(pm) g('Здоровье', 'heap', pm.usedJSHeapSize / pm.jsHeapSizeLimit > 0.7 ? 'warn' : 'ok', 'Память страницы', Math.round(pm.usedJSHeapSize / 1048576) + ' МБ'); }catch(_){}
+      g('Здоровье', 'diag', (st.dropped || st.internal) ? 'warn' : 'ok', 'Сама диагностика', 'событий ' + st.events + ', сброшено ' + st.dropped + ', внутренних сбоев ' + st.internal);
+    }catch(e){ internal(e); g('Прибор', 'err', 'bad', 'Сбой сбора приборов', errText(e)); }
+    return out;
+  }
   function pushLines(){ return sg(() => (typeof pushDebugLines !== 'undefined' ? pushDebugLines.map(x => scrub(x, 200, true)) : []), []); }
   function opsSummary(events){
     const m = new Map();
@@ -4514,6 +4593,7 @@ const SD = (() => {
       'Типы: ui.click/ui.tap/ui.tap.noclick/ui.result — нажатия и их итог; fn.call/fn.start/fn.settle/fn.handler — вызовы функций и обработчики; fb.start/fb.ok/fb.fail/fb.snapshot/fb.listen — Firebase; st.* — изменения данных (только id и счётчики); dev.* — устройство; life.* — запуск/перезапуск/версия; js.* и console.* — ошибки.',
       'Как искать «нажал «+», а записи нет»: найти ui.click с #globalFab → его op → ui.result (fn/fb/st счётчики) → fn.call openExpenseSheet / svcCreateFolder / saveState → fb.start/fb.ok для записи → st.expenses/st.serviceFolders (add) → затем fb.snapshot с rem>0 или sync.reconcile/firestore.removed (синхронизация стёрла запись).',
       'Не собирается: тексты и поля заявок, имена, телефоны, адреса, суммы и любые введённые значения, пароли, токены, ссылки с токенами, uid, содержимое документов Firestore (только имена полей и размеры).',
+      'Раздел gauges — «приборы»: короткие показатели по группам (Экран, Max, Оплата, Данные, Здоровье), level ok/warn/bad. Только счётчики и размеры, без названий, адресов и сумм. Группа «Экран»: bad у «Нижняя панель» означает, что панель Груз/Расходы/Автосервис ушла за край экрана.',
       'Раздел gaps — чего в этом файле не хватает для точного вывода.',
       'Этап 1. cls у события: ok — норма; waiting — нормальное ожидание; suspect — подозрение (не доказано); confirmed — подтверждённый сбой (ошибка, которую вернул Firebase/браузер); unverifiable — проверить нельзя. oi: c — операция назначена по недавнему нажатию, f — по окну отправки в облако (предположение), без oi — точно по стеку вызовов.',
       'res.op — итог операции через ~2 с (было/стало, id, ревизия, есть ли в состоянии и на экране); res.final — через ~7 с: записалось ли локально и поставлено ли в очередь Firebase, причина обрыва цепочки; res.ack — сервер подтвердил; res.noeffect/res.dup/res.noea/res.resurrected/res.after-restart — подозрительные результаты; op.link — отправка в облако связана с правками; fb.pending.* — долгое ожидание подтверждения; sync.* — чужие изменения из облака и расхождения.',
@@ -4527,7 +4607,7 @@ const SD = (() => {
       limits: { fromIncidents: fromInc, eventsInFile: events.length, eventsBeforeTrim: total0, oldestEvent: oldest ? iso(oldest) : null, trimmed, ringSegments: segs.length, ringCapacityEvents: SEG * MAXSEG },
       self: { events: st.events, dropped: st.dropped, internalErrors: st.internal, overheadMsTotal: Math.round(st.selfMs), wrappedFunctions: st.wrapped, missingFunctions: st.missing, firebaseHooks: st.fbPatched, firebaseSkipped: st.fbSkipped, clickHandlerHook: st.ael, fetchHook: st.fetch, longtasks: st.longtasks },
       device_now: devInfo(), storage: Object.assign(storageInfo(), storageEst ? { estimate: storageEst } : {}),
-      state_now: liveState(), systemStatus: status, extendedCheck: ext,
+      state_now: liveState(), systemStatus: status, gauges: gauges(), extendedCheck: ext,
       results: s1r.results, sync: s1r.sync, incidents: s1r.incidents, findings: s1r.findings, cannotVerify: s1r.cannotVerify, loss: s1r.loss,
       pushLog: pushLines(), sessions, unfinishedCalls: unfinished,
       operations: ops.slice(-800),
@@ -4584,6 +4664,8 @@ const SD = (() => {
     document.addEventListener('paste', onPaste, true);
     window.addEventListener('resize', onViewport);
     if(window.visualViewport) window.visualViewport.addEventListener('resize', onViewport);
+    document.addEventListener('visibilitychange', () => setTimeout(() => checkTabs('visibility:' + document.visibilityState), 400));
+    setInterval(() => checkTabs('timer'), 5000);
   }catch(e){ internal(e); }
   installObservers();
   installFirebase();
@@ -19680,6 +19762,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     if(linked !== true && currentUID){ try{ ref('code').delete().catch(() => {}); }catch(e){} }
   }
   window.maxNotifyClose = close;
+  window.__maxGauge = () => ({ linked, nNew: pf.nNew, nRem: pf.nRem, nPay: pf.nPay, payHour: pf.payHour });
   async function openDlg(e){
     if(e) e.stopPropagation();
     drawer.classList.remove('show'); overlay.classList.remove('show');
