@@ -1540,11 +1540,13 @@
     <button type="button" id="updateBannerBtn">Обновить</button>
   </div>
 
-  <div id="authOverlay" style="position:absolute;inset:0;background:var(--surface);z-index:100;display:none;flex-direction:column;justify-content:center;padding:32px 28px;box-sizing:border-box;">
-    <div style="text-align:center;margin-bottom:28px;">
+  <div id="authOverlay" style="position:absolute;inset:0;background:var(--surface);z-index:100;display:none;flex-direction:column;justify-content:flex-start;padding:32px 28px;box-sizing:border-box;overflow-y:auto;">
+    <div style="text-align:center;margin-bottom:28px;margin-top:auto;">
       <div style="font-size:26px;font-weight:800;color:var(--ink);">В рейсе</div>
-      <div style="font-size:13px;color:var(--muted);margin-top:6px;" id="authSubtitle">Войдите, чтобы продолжить</div>
+      <div style="font-size:14.5px;color:var(--ink);margin-top:16px;line-height:1.45;">Удобное приложение для учёта грузоперевозок.</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.55;">Первый месяц бесплатно<br>Далее 490 ₽ в месяц<br>Отмена подписки в любой момент</div>
     </div>
+    <div style="font-size:14px;font-weight:600;color:var(--ink);text-align:center;margin:0 0 12px;" id="authSubtitle">Войдите, чтобы продолжить</div>
     <input id="authEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;margin-bottom:10px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
     <div style="position:relative;width:100%;margin-bottom:6px;">
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль для входа в приложение" style="width:100%;box-sizing:border-box;padding:14px 44px 14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
@@ -1558,6 +1560,7 @@
     <div id="authOferta" style="display:none;font-size:12px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.4;">Регистрируясь, вы принимаете условия <a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">публичной оферты</a></div>
     <button id="authToggleBtn" type="button" style="width:100%;background:none;border:none;color:#2563eb;font-size:13.5px;margin-top:16px;cursor:pointer;padding:6px;">Нет аккаунта? Зарегистрироваться</button>
     <button id="authForgotBtn" type="button" style="width:100%;background:none;border:none;color:var(--muted);font-size:12.5px;margin-top:2px;cursor:pointer;padding:6px;">Забыли пароль?</button>
+    <div id="authInfoFooter" style="text-align:center;font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:22px;margin-bottom:auto;"><a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">Публичная оферта</a><br>ИП Хасанов Ильшат Хасипович · ИНН 026503371894<br>chi102@mail.ru · +7 927 927-43-21</div>
   </div>
   <script>
   // Если телефон ещё не запоминал e-mail (первый заход) — сразу показываем окно входа,
@@ -1662,7 +1665,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-14 21:33 (ссылка на оферту: регистрация и «Подписка»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-14 23:30 (экран входа: приглашение над полями)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
