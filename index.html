@@ -203,6 +203,10 @@
   .lightbox.show{display:flex;}
   .lightbox img{max-width:90%;max-height:80%;object-fit:contain;border-radius:6px;touch-action:none;
     position:relative;z-index:1;}
+  .lightbox .lb-hl-wrap{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2;}   /* отметки телефонов и адресов поверх фото заявки */
+  .lb-hl-wrap .pdf-hl{position:absolute;box-sizing:border-box;background:none;border:none;border-bottom:2px solid #e00000;pointer-events:none;}
+  .lb-hl-wrap .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}
+  .lb-hl-wrap .pdf-nv{position:absolute;pointer-events:none;background:var(--pdf-nav-svg) center/contain no-repeat;}
   .lightbox .lb-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);
     border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;
     display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.35);}
@@ -1665,7 +1669,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-15 20:11 (загрузка заявки: «Файл» открывает файлы, JPEG и PDF)» как раньше)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-15 20:47 (отметки телефонов и адресов на фото заявки)» как раньше)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1921,6 +1925,7 @@
     <button type="button" class="nav-back float" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
     <button class="lb-nav lb-prev" id="lbPrev">‹</button>
     <img id="lbImg" src="">
+    <div class="lb-hl-wrap" id="lbHl"></div>
     <div class="lb-select-overlay" id="lbSelectOverlay">
       <div class="lb-select-box" id="lbSelectBox"></div>
     </div>
@@ -8689,6 +8694,7 @@ function renderLightbox(){
   document.getElementById('lbPrev').style.display = multi ? 'flex' : 'none';
   document.getElementById('lbNext').style.display = multi ? 'flex' : 'none';
   resetLbZoom();
+  try{ lbHlSchedule(); }catch(e){}
 }
 document.getElementById('lbClose').addEventListener('click', () => {
   document.getElementById('lightbox').classList.remove('show');
@@ -8839,6 +8845,7 @@ let lbLastTapTime = 0;
 
 function applyLbTransform(){
   lbImgEl.style.transform = `translate(${lbTX}px, ${lbTY}px) scale(${lbScale})`;
+  const hl = document.getElementById('lbHl'); if(hl) hl.style.transform = lbImgEl.style.transform;   // отметки двигаются и увеличиваются вместе с фото
 }
 function resetLbZoom(){
   lbScale = 1; lbTX = 0; lbTY = 0;
@@ -8912,6 +8919,147 @@ lbImgEl.addEventListener('touchend', (e) => {
 });
 
 
+
+// ---- Красные и жёлтые отметки на ФОТО заявки (как в PDF): телефоны — красные, адреса — жёлтые со стрелкой Навигатора ----
+// Фото один раз распознаётся (тот же движок, что у «Аа»), результат помнится, пока приложение открыто.
+// Не работает — просто нет отметок, само фото и остальные кнопки не затрагиваются.
+const lbHlEl = document.getElementById('lbHl');
+const lbHlCache = new Map();
+let lbHlRunId = 0, lbHlToastAt = 0, lbHlTimer = null, lbHlCur = null;
+function lbHlPlace(){
+  lbHlEl.style.left = lbImgEl.offsetLeft + 'px'; lbHlEl.style.top = lbImgEl.offsetTop + 'px';
+  lbHlEl.style.width = lbImgEl.offsetWidth + 'px'; lbHlEl.style.height = lbImgEl.offsetHeight + 'px';
+}
+function lbHlClear(){ lbHlRunId++; lbHlCur = null; lbHlEl.innerHTML = ''; }
+function lbHlDraw(entry){
+  lbHlEl.innerHTML = '';
+  if(!entry || !entry.cw || !lbImgEl.offsetWidth) return;
+  lbHlCur = entry;
+  lbHlPlace();
+  const k = lbImgEl.offsetWidth / entry.cw;
+  const frag = document.createDocumentFragment();
+  entry.boxes.forEach(b => {
+    const x0 = b.x0 * k, y0 = b.y0 * k, x1 = b.x1 * k, y1 = b.y1 * k;
+    const d = document.createElement('div'); d.className = 'pdf-hl' + (b.addr ? ' pdf-ad' : '');
+    if(b.tel) d.dataset.tel = b.tel; if(b.addr) d.dataset.addr = b.addr;
+    d.style.left = (x0 - 3) + 'px'; d.style.top = (y0 - 2) + 'px';
+    d.style.width = (x1 - x0 + 6) + 'px'; d.style.height = (y1 - y0 + 4) + 'px';
+    frag.appendChild(d);
+    if(b.addr){ const sz = (y1 - y0 + 4) * 0.95; frag.appendChild(pdfNavMake(x1 + 7, y0 - 1, sz, b.addr)); }
+  });
+  lbHlEl.appendChild(frag);
+}
+function lbHlSchedule(){
+  lbHlClear();
+  const id = lbHlRunId;
+  let started = false;
+  const run = () => { if(started || lbHlRunId !== id) return; started = true; lbHlMark(id); };
+  lbImgEl.onload = run;
+  setTimeout(() => { if(lbImgEl.complete && lbImgEl.naturalWidth) run(); }, 150);
+}
+async function lbHlMark(id){
+  const ocrBtn = document.getElementById('lbOcrBtn');
+  if(!ocrBtn || ocrBtn.style.display === 'none') return;   // фото автосервиса и т.п. — не документы заявок, отметок нет
+  const photos = lightboxPhotos || (editingNote ? editingNote.photos : null) || [];
+  const ids = lightboxPhotoIds || (editingNote ? editingNote.photoIds : null) || [];
+  const src = photoOcrSrc(photos[lbIndex], ids[lbIndex]);
+  if(!src || typeof src !== 'string') return;
+  const key = String(ids[lbIndex] || ('s' + src.length + ':' + src.slice(-40)));
+  const countEl = document.getElementById('lbCount');
+  const setBusy = (on) => { if(lbHlRunId !== id) return; const base = (countEl.textContent || '').replace(/ · ищу номера…$/, ''); countEl.textContent = on ? base + ' · ищу номера…' : base; };
+  if(lbHlCache.has(key)){ lbHlDraw(lbHlCache.get(key)); return; }
+  if(!window.Tesseract){
+    if(Date.now() - lbHlToastAt > 60000){ lbHlToastAt = Date.now(); showToast('Отметки номеров недоступны: нет интернета для распознавания', 3500); }
+    return;
+  }
+  setBusy(true);
+  try{
+    const img = new Image();
+    if(src.indexOf('data:') !== 0) img.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
+    if(lbHlRunId !== id) return;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const sc = Math.max(0.5, Math.min(2.5, 2800 / Math.max(w, h)));
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(w * sc); cv.height = Math.ceil(h * sc);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const url = cv.toDataURL('image/png');
+    const cw = cv.width; cv.width = cv.height = 0;
+    const worker = await getOcrWorker();
+    if(!worker || lbHlRunId !== id) return;
+    const r = await worker.recognize(url);
+    if(lbHlRunId !== id) return;
+    const boxes = [];
+    ((r && r.data && r.data.lines) || []).forEach(line => {
+      let str = '', map = [];
+      (line.words || []).forEach(wd => {
+        const syms = (wd.symbols && wd.symbols.length) ? wd.symbols : null;
+        if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
+        else { for(let i = 0; i < (wd.text || '').length; i++){ map.push(wd.bbox); } str += (wd.text || ''); }
+        str += ' '; map.push(null);
+      });
+      const boxOf = (a, b) => {
+        while(a < b - 1 && !map[a]) a++;
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+        return x1 > x0 ? { x0, y0, x1, y1 } : null;
+      };
+      const phones = findPhoneMatches(str);
+      phones.forEach(m => { const b = boxOf(m.start, m.end); if(b){ b.tel = m.tel; boxes.push(b); } });
+      const phoneSp = phones.map(m => [m.start, m.end]);
+      const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r2 => a < r2[1] && b > r2[0]));
+      addrSp.forEach(([a, b]) => { const bx = boxOf(a, b); if(bx){ bx.addr = pdfAddrQuery(str, a, b); boxes.push(bx); } });
+      findLabelAddrs(str).forEach(it => {
+        if(!addrSp.some(r2 => it.a < r2[1] && it.b > r2[0]) && !phoneSp.some(r2 => it.a < r2[1] && it.b > r2[0])){
+          const bx = boxOf(it.a, it.b); if(bx){ bx.addr = pdfLabelQuery(it); boxes.push(bx); }
+        }
+      });
+    });
+    const entry = { boxes, cw };
+    lbHlCache.set(key, entry);
+    if(lbHlRunId === id) lbHlDraw(entry);
+  }catch(e){ /* нет распознавания — просто без отметок */ }
+  finally { setBusy(false); }
+}
+function lbHitTel(cx, cy){
+  const pad = 8; let best = null, bd = 1e9;
+  lbHlEl.querySelectorAll('.pdf-hl[data-tel]').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if(cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad){
+      const d = Math.abs(cx - (r.left + r.right) / 2) + Math.abs(cy - (r.top + r.bottom) / 2);
+      if(d < bd){ bd = d; best = el.dataset.tel; }
+    }
+  });
+  return best;
+}
+function lbHitNav(cx, cy){
+  let best = null, bd = 1e9;
+  lbHlEl.querySelectorAll('.pdf-nv').forEach(el => {
+    const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    const rad = Math.min(30, Math.max(18, r.height * 1.4)), dist = Math.hypot(cx - x, cy - y);
+    if(dist <= rad && dist < bd){ bd = dist; best = el.dataset.nav; }
+  });
+  return best;
+}
+// Тап по красной отметке — набор номера, по жёлтой стрелке — адрес в выбранных картах (как в PDF). Двойной тап остаётся увеличением.
+let lbTapS = null;
+lbImgEl.addEventListener('touchstart', (e) => {
+  if(lbHlTimer){ clearTimeout(lbHlTimer); lbHlTimer = null; }
+  lbTapS = (e.touches.length === 1) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+}, { passive: true });
+lbImgEl.addEventListener('touchend', (e) => {
+  if(!lbTapS || e.touches.length > 0) return;
+  const s = lbTapS; lbTapS = null;
+  const t = e.changedTouches[0];
+  if(Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10 || Date.now() - s.t > 300) return;
+  const nav = lbHitNav(t.clientX, t.clientY);
+  const tel = nav ? null : lbHitTel(t.clientX, t.clientY);
+  if(nav) lbHlTimer = setTimeout(() => { lbHlTimer = null; mapOpen(nav); }, 340);
+  else if(tel) lbHlTimer = setTimeout(() => { lbHlTimer = null; pdfDial(tel); }, 340);
+}, { passive: true });
+document.getElementById('lbClose').addEventListener('click', lbHlClear);
+window.addEventListener('resize', () => { if(lbHlCur) lbHlDraw(lbHlCur); });
 
 // Автообрезка тёмных/чёрных полей вокруг листа — актуально для скриншотов из
 // просмотрщика PDF или почты (тёмная панель сверху/снизу, чёрные боковые поля),
