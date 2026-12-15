@@ -244,10 +244,13 @@
   .note .photo-thumb-sm{position:relative;}
   .pdfv{position:fixed;inset:0;background:#F4F7FB;z-index:62;display:none;flex-direction:column;}
   .pdfv.show{display:flex;}
-  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;}
+  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-top:58px;}   /* страница начинается сразу под верхним рядом кнопок */
   .pdfv-pg{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background:#fff;
     box-shadow:0 2px 14px rgba(0,0,0,.18);}
   .pdfv-pg canvas{display:block;}
+  .pdfv-pg .pdf-hl{position:absolute;box-sizing:border-box;background:none;border:none;border-bottom:var(--hlw,2px) solid #e00000;pointer-events:none;}   /* красная полоска под номером телефона (только на экране), цифры не закрывает */
+  .pdfv-pg .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}
+  .pdfv-pg .pdf-nv{position:absolute;pointer-events:none;background:var(--pdf-nav-svg) center/contain no-repeat;}   /* жёлтая стрелка Яндекс Навигатора рядом с адресом */   /* жёлтая полоска под адресом (улица, дом) */
   .pdfv-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);border:none;color:#fff;width:36px;height:36px;
     border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
@@ -255,8 +258,8 @@
     height:38px;border-radius:50%;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .pdfv-prev{left:10px;}.pdfv-next{right:10px;}
-  .pdfv-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:12.5px;
-    background:rgba(0,0,0,.55);padding:4px 10px;border-radius:10px;z-index:5;max-width:50%;white-space:nowrap;
+  .pdfv-count{position:absolute;top:14px;height:36px;line-height:28px;box-sizing:border-box;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;
+    background:rgba(0,0,0,.55);padding:4px 14px;border-radius:18px;z-index:5;max-width:calc(100% - 150px);white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;}
   .pdfv-ocr{position:absolute;bottom:14px;right:14px;background:rgba(37,99,235,.85);border:none;color:#fff;padding:8px 14px;
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.35);
@@ -265,6 +268,33 @@
     border-radius:20px;font-size:13.5px;font-weight:700;cursor:pointer;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.35);
     font-family:'Inter',sans-serif;}
   .pdfv-close{z-index:9;}
+  .pdfv-sel,.pdfv-ocr{display:none !important;}   /* «Область» и «Aa» убраны с экрана (код остался, но кнопок не видно) */
+  .ad-row{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+  .ad-pl{flex:none;min-width:60px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--muted);font-size:13px;font-weight:600;font-family:inherit;}
+  .ad-in{flex:1 1 auto;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface);-webkit-user-select:text;user-select:text;}
+  .ad-x{flex:none;width:36px;height:44px;border:0;background:none;color:var(--muted);font-size:26px;line-height:1;padding:0;}
+  .ad-h{flex:none;width:30px;height:44px;display:flex;align-items:center;justify-content:center;color:#9aa0ab;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .ad-row.adr-drag,.pdfv-adr .ar.adr-drag{position:relative;z-index:3;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.28);background:var(--surface);}
+  .pdfv-adr .ar.adr-drag{background:rgba(70,76,88,.98);}
+  .pdfv-adr .ar-h{flex:none;width:30px;height:44px;display:flex;align-items:center;justify-content:center;color:#9aa0ab;touch-action:none;}
+  .ad-pl.pl-p{background:#d5d9e0;color:#2b3340;border-color:#b4bbc7;}
+  .pdfv-adr .ar-r.pl-p{background:#cdd1d9;color:#2b3340;border-color:#a0a6b2;}
+  .ad-add{display:flex;align-items:center;justify-content:center;width:100%;height:42px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--steel);font-size:15px;font-weight:600;font-family:inherit;}
+  #adrShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:58;display:none;}
+  #adrShade.show{display:block;}
+  #adrSheet{position:fixed;left:0;right:0;bottom:0;z-index:59;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:14px 14px 18px;max-height:80vh;overflow-y:auto;display:none;}
+  #adrSheet.show{display:block;}
+  #adrSheet .ad-ttl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 10px;}
+  #adrSheet .ad-ttl button{border:0;background:none;color:var(--steel);font-size:16px;font-weight:700;font-family:inherit;padding:6px 4px;}
+  .note.lay2 .lz-adrs{cursor:pointer;}
+  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+  .pdfv-adr.show{display:block;}
+  .pdfv-adr .ar-in{flex:1 1 auto;min-width:0;height:40px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:700;font-family:inherit;outline:none;padding:0;}
+  .pdfv-adr .ar-add{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:1px dashed rgba(255,255,255,.3);border-radius:14px;background:none;color:#8ab4f8;font-size:15px;font-weight:600;font-family:inherit;}
+  .pdfv-adr .ar{display:flex;align-items:center;height:48px;gap:4px;color:#fff;font-size:17px;font-weight:700;touch-action:pan-y;}
+  .pdfv-adr .ar-r{flex:none;min-width:64px;height:32px;margin-right:8px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.12);color:#e8eaed;font-size:13.5px;font-weight:600;font-family:inherit;padding:0 10px;}
+  .pdfv-adr .ar-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pdfv-adr .ar-x{flex:none;width:44px;height:44px;border:0;background:none;color:#aab0bb;font-size:28px;line-height:1;padding:0;}
   .pdfv-sel.active{background:var(--danger);box-shadow:0 0 0 3px rgba(217,48,37,.45);}
   .pdfv-selov{position:absolute;inset:0;z-index:8;pointer-events:none;touch-action:none;}
   .pdfv-selov.active{pointer-events:auto;}
@@ -618,6 +648,14 @@
   .stage-menu{position:fixed;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.22);overflow:hidden;}
   .stage-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:0 18px;height:52px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;}
   .stage-row:last-child{border-bottom:0;}
+  .stage-row.mark-row{color:var(--muted);}
+  .stage-row .mk-l{display:inline-flex;align-items:center;gap:10px;}
+  .mark-q{flex:none;width:26px;height:26px;padding:0;border-radius:50%;border:1.5px solid #8a93a3;background:transparent;color:#6b7482;font-size:15px;font-weight:600;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;}
+  .mark-chip svg:first-child{flex:none;}
+  .note.lay2.marked{opacity:.55;filter:grayscale(1);}
+  .note.lay2.marked .lz-amt,.note.lay2.marked .lz-flag{display:none;}
+  .mark-help{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.18);}
+  .mark-help-box{max-width:320px;padding:18px 20px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.22);font-size:16px;line-height:1.4;}
   .stage-row.cur{font-weight:700;}
   .firm-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-alt);color:var(--steel);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .firm-more svg{transition:transform .15s;}
@@ -668,6 +706,8 @@
   .inc-card .inc-status.full{background:var(--tint-green-bg);color:#1e7e34;}
   .inc-card .inc-status.partial{background:var(--tint-amber-bg);color:var(--tint-warn-text);}
   .inc-card .inc-status.none{background:var(--concrete);color:var(--muted);}
+  .inc-card .inc-due{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;}
+  .inc-card .inc-due.over{color:var(--danger);}
   .inc-card .inc-pay{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;line-height:1.2;}
 
   /* ---- Окно добавления/редактирования расхода — выезжает снизу, рядом с клавиатурой ---- */
@@ -985,6 +1025,9 @@
     padding:6px 4px 6px 12px;margin-bottom:6px;position:relative;}
   .svc-row input[type=text]{color:var(--ink);min-width:0;padding:6px 0;}
   .svc-group{position:relative;}
+  .svc-pin{background:none;border:none;color:var(--faint);padding:8px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
+  .svc-pin.on{color:#e0a800;}
+  .svc-pin.on svg{fill:currentColor;}   /* закреплённый пункт: только булавка жёлтая, строка обычная */
   .svc-group-title{font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;
     letter-spacing:.5px;margin:16px 4px 8px;}
   .svc-flash{animation:svcflash 1.8s ease;}
@@ -1214,6 +1257,7 @@
     display:flex;
     flex-wrap:nowrap;
     align-items:center;
+    justify-content:flex-end;
     gap:2px;
     width:100%;
     padding:8px 8px max(8px, env(safe-area-inset-bottom));
@@ -1290,7 +1334,7 @@
 
   @media (max-width:520px){
     body{padding:0;background:var(--bg);}
-    .phone{max-width:none;width:100%;height:100vh;border-radius:0;border:0;box-shadow:none;}
+    .phone{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;}
   }
 
 
@@ -1304,7 +1348,7 @@
   .note.lay2 .lz-num.has-rem{padding-right:112px;}
   .note.lay2 .lz-num.has-rem.has-pin{padding-right:138px;}
   .note.lay2 .lz-num .fav-num{margin-right:8px;}
-  .note.lay2 .lz-flag{flex:none;font-size:13px;font-weight:500;color:#6B7280;white-space:nowrap;}
+  .note.lay2 .lz-flag{flex:none;font-size:13px;font-weight:500;color:#4B5563;white-space:nowrap;}
   .note.lay2 .lz-route{height:30px;flex:none;display:flex;align-items:center;min-width:0;}
   .note.lay2 .lz-route .rt{margin:0;padding:0;width:100%;font-size:18px;font-weight:700;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset;color:var(--ink);}
   .note.lay2 .lz-route .rt strong{font-size:inherit;font-weight:700;}
@@ -1312,7 +1356,23 @@
   .note.lay2 .lz-r2,.note.lay2 .lz-r3{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-width:0;}
   .note.lay2 .lz-r2{height:28px;}
   .note.lay2 .lz-meas{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#4B5563;}
-  .note.lay2 .lz-amt{flex:none;margin-left:auto;font-size:19.5px;font-weight:700;color:var(--ink);white-space:nowrap;}
+  .note.lay2 .lz-amt{flex:none;margin-left:auto;font-size:17px;font-weight:700;color:var(--ink);white-space:nowrap;}
+  .note.lay2 .lz-adrs{flex:none;min-width:0;font-size:15.5px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;}
+  .note.lay2 .lz-adrs i{font-style:normal;color:var(--muted);padding:0 6px;}
+  .note.lay2 .lz-adrs .adr-nw{white-space:nowrap;}
+  .note.lay2 .lz-adrs .adr-nv{display:inline-block;position:relative;width:12px;height:12px;margin:0 5px 0 0;vertical-align:-1px;color:#7d8491;opacity:.8;}
+  .note.lay2 .lz-adrs .adr-nv svg{display:block;width:12px;height:12px;}
+  .note.lay2 .lz-adrs .adr-nv::after{content:"";position:absolute;left:-22px;top:-14px;width:40px;height:40px;}   /* зона нажатия большая, сама стрелка маленькая */
+  #mapsShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:58;display:none;}
+  #mapsShade.show{display:block;}
+  #mapsSheet{position:fixed;left:0;right:0;bottom:0;z-index:59;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:14px 14px 22px;display:none;}
+  #mapsSheet.show{display:block;}
+  #mapsSheet .mp-ttl{font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 6px;}
+  #mapsSheet .mp-row{display:flex;align-items:center;gap:14px;height:56px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;font-size:18px;color:var(--ink);font-family:inherit;padding:0 2px;}
+  #mapsSheet .mp-dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #b9bfca;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  #mapsSheet .mp-row.on .mp-dot{border-color:var(--accent,#2f6bf0);}
+  #mapsSheet .mp-row.on .mp-dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent,#2f6bf0);}
+  #mapsSheet .mp-note{font-size:13px;color:var(--muted);padding:12px 2px 0;}
   .note.lay2 .lz-r3{height:32px;}
   .note.lay2 .lz-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#4B5563;}
   .note.lay2 .lz-r4 .stage-chip{margin:1px 0 0;flex:none;padding:3px 9px;font-size:12.5px;}
@@ -1338,13 +1398,25 @@
   .note.lay2 .lz-r3{height:30px;}
   .note.lay2 .lz-r4{display:block;min-height:30px;}
   .note.lay2 .lz-r4 .rm-row{margin-top:2px;}
-  .note.lay2 .lz-r5{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:40px;flex:none;}   /* статус и скрепка — справа, под большим пальцем */
+  .note.lay2 .lz-r5{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:40px;flex:none;padding-right:38px;}   /* статус и скрепка — справа, под большим пальцем */
   .note.lay2 .lz-r5 .lz-q .q-num{margin:0;font-size:16px;}
+  .note.lay2 .lz-r5{position:relative;}
+  .note.lay2 .lz-r4.empty{display:none;min-height:0;}
+  .note.lay2 .lz-r5 > .rm-row.rm-pen{position:absolute;left:2px;top:50%;margin:-14px 0 0;min-height:0;}   /* пустое примечание: карандаш в строке статуса, слева */
+  .note.lay2 .lz-r5 > .firm-more ~ .rm-row.rm-pen{left:72px;}   /* если есть «N ∨» — правее неё */
+  .note.lay2 .lz-r5 > .rm-row.rm-pen svg{margin-top:5px;width:20px;height:20px;flex-basis:20px;}
+  .note.lay2 .lz-r5 > .rm-row.rm-pen::after{content:"";position:absolute;left:-8px;top:-8px;right:-8px;bottom:-8px;}   /* зона нажатия побольше */
+  .note.lay2 .lz-r4 .rm-row:not(.open) .rm-tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;word-break:break-word;text-overflow:clip;}   /* примечание в ленте — до 3 строк, дальше «ещё» */
+  .note.lay2 .lz-r5 > .firm-more{position:absolute;left:0;top:50%;margin:-15px 0 0;padding:3px 10px;font-size:13px;color:var(--ink);}   /* «1 ∨» (другие заявки фирмы) — внизу слева, чтобы не сдвигать сумму */
+  .note.lay2 .lz-r2{display:flex;align-items:baseline;gap:8px;}
+  .note.lay2 .lz-r2 .lz-flag{margin-left:auto;}
   .note.lay2 .lz-act{display:flex;align-items:center;gap:10px;}
   .note.lay2 .lz-act .lz-clip{margin:0;height:34px;padding:0 8px;gap:3px;font-size:15px;}
+  .note.lay2 .lz-r5 > .lz-clip{position:relative;left:22px;}   /* скрепка правее; вокруг неё невидимая зона нажатия — овал 70×48 */
+  .note.lay2 .lz-r5 > .lz-clip::after{content:"";position:absolute;left:50%;top:50%;width:70px;height:48px;margin:-24px 0 0 -35px;border-radius:50%;}
   .note.lay2 .lz-act .lz-clip svg{width:20px;height:20px;}
-  .note.lay2 .lz-act .stage-chip{margin:0;flex:none;padding:3px 9px;font-size:12.5px;}
-  #content:has(.note.lay2){padding-bottom:80px;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
+  .note.lay2 .lz-act .stage-chip{margin:0;flex:none;padding:5px 11px;gap:6px;border-radius:18px;font-size:14px;}
+  #content:has(.note.lay2){padding-bottom:0;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
 
   /* Светлая тема: шапка светлее (цвет приложения #3d5a80, как строка состояния); ночная тема не меняется */
   .phone:not([data-theme="dark"]){--navy:#3d5a80;}
@@ -1379,7 +1451,6 @@
   #cargoToggle .cargo-btn.active{color:var(--ink);font-weight:700;font-size:15px;}
   #cargoToggle .cargo-btn.active::after{left:10%;right:10%;bottom:0;height:3px;border-radius:2px;background:var(--ink);}
   #cargoToggle .cargo-btn .cw{font-weight:700;}
-  #cargoToggle .cargo-btn.active .cw{color:#1a8a46;}
 
   #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
   #topTabs .top-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 4px 6px;border-radius:16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#6e788a;}
@@ -1394,7 +1465,7 @@
   .phone.kbd .global-fab{bottom:24px;}
 
   /* номер очереди — перед маршрутом, светло-серый и тонкий */
-  .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 10px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
+  .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 -4px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
   .note.lay2 .lz-route .q-num:empty{display:none;}
 
   /* примечание в «Выполненные»: правка на месте */
@@ -1469,11 +1540,13 @@
     <button type="button" id="updateBannerBtn">Обновить</button>
   </div>
 
-  <div id="authOverlay" style="position:absolute;inset:0;background:var(--surface);z-index:100;display:none;flex-direction:column;justify-content:center;padding:32px 28px;box-sizing:border-box;">
-    <div style="text-align:center;margin-bottom:28px;">
+  <div id="authOverlay" style="position:absolute;inset:0;background:var(--surface);z-index:100;display:none;flex-direction:column;justify-content:flex-start;padding:32px 28px;box-sizing:border-box;overflow-y:auto;">
+    <div style="text-align:center;margin-bottom:28px;margin-top:auto;">
       <div style="font-size:26px;font-weight:800;color:var(--ink);">В рейсе</div>
-      <div style="font-size:13px;color:var(--muted);margin-top:6px;" id="authSubtitle">Войдите, чтобы продолжить</div>
+      <div style="font-size:14.5px;color:var(--ink);margin-top:16px;line-height:1.45;">Удобное приложение для учёта грузоперевозок.</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.55;">Первый месяц бесплатно<br>Далее 490 ₽ в месяц<br>Отмена подписки в любой момент</div>
     </div>
+    <div style="font-size:14px;font-weight:600;color:var(--ink);text-align:center;margin:0 0 12px;" id="authSubtitle">Войдите, чтобы продолжить</div>
     <input id="authEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;margin-bottom:10px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
     <div style="position:relative;width:100%;margin-bottom:6px;">
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль для входа в приложение" style="width:100%;box-sizing:border-box;padding:14px 44px 14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
@@ -1484,9 +1557,16 @@
     <div id="authError" style="color:var(--danger);font-size:13px;min-height:18px;margin:4px 2px;"></div>
     <div id="authHint" style="display:none;color:var(--muted);font-size:12px;margin:0 2px 8px;line-height:1.4;">Это отдельный пароль только для приложения — не пароль от вашей почты.</div>
     <button id="authSubmitBtn" type="button" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:600;margin-top:6px;cursor:pointer;">Войти</button>
+    <div id="authOferta" style="display:none;font-size:12px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.4;">Регистрируясь, вы принимаете условия <a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">публичной оферты</a></div>
     <button id="authToggleBtn" type="button" style="width:100%;background:none;border:none;color:#2563eb;font-size:13.5px;margin-top:16px;cursor:pointer;padding:6px;">Нет аккаунта? Зарегистрироваться</button>
     <button id="authForgotBtn" type="button" style="width:100%;background:none;border:none;color:var(--muted);font-size:12.5px;margin-top:2px;cursor:pointer;padding:6px;">Забыли пароль?</button>
+    <div id="authInfoFooter" style="text-align:center;font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:22px;margin-bottom:auto;"><a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">Публичная оферта</a><br>ИП Хасанов Ильшат Хасипович · ИНН 026503371894<br>chi102@mail.ru · +7 927 927-43-21</div>
   </div>
+  <script>
+  // Если телефон ещё не запоминал e-mail (первый заход) — сразу показываем окно входа,
+  // чтобы не мигала пустая оболочка, пока Firebase Auth проверяет вход.
+  try{ if(!localStorage.getItem('vreyse_lastEmail')) document.getElementById('authOverlay').style.display = 'flex'; }catch(e){}
+  </script>
 
   <header>
     <button class="icon-btn" id="menuBtn">
@@ -1585,7 +1665,7 @@
   <nav class="drawer" id="drawer">
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-05 16:16 (Убраны кружки в статусе)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-15 20:11 (загрузка заявки: «Файл» открывает файлы, JPEG и PDF)» как раньше)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1602,6 +1682,22 @@
         Тёмная тема
       </span>
       <span class="theme-switch" id="themeSwitch"><span class="theme-switch-knob"></span></span>
+    </button>
+    <button id="mapsBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Карты</span>
+      <span id="mapsVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
+    </button>
+    <button id="remBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Напоминания</span>
+      <span id="remVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
+    </button>
+    <button id="subBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Подписка</span>
+      <span id="subVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
+    </button>
+    <button id="maxBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
+      <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Уведомления в Max</span>
+      <span id="maxVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
     </button>
     <button id="changePassBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1641,6 +1737,22 @@
       <div id="backupsList" style="flex:1;overflow-y:auto;min-height:0;"></div>
       <button id="backupsCloseBtn" type="button" style="flex-shrink:0;width:100%;margin:10px 0;background:var(--concrete);color:var(--ink);border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;">Закрыть</button>
     </div>
+  </div>
+
+  <div id="remOverlay" style="display:none;position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:35;background:var(--surface);flex-direction:column;">
+    <div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;flex-shrink:0;">
+      <button type="button" class="nav-back" id="remBack" title="Назад" style="width:42px;height:42px;border:none;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div style="font-size:20px;font-weight:700;color:var(--ink);flex:1;">Напоминания</div>
+      <button type="button" id="remToggle" style="width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;"></button>
+    </div>
+    <div id="remBody" style="flex:1;overflow-y:auto;padding:0 14px 30px;-webkit-overflow-scrolling:touch;"></div>
+  </div>
+  <div id="subOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
+    <div id="subBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
+  </div>
+
+  <div id="maxOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
+    <div id="maxBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
   </div>
 
   <div id="diagOverlay">
@@ -1726,16 +1838,18 @@
           <label class="ed-cg ed-cg-wide"><span>Заметки</span><textarea id="edCgR" rows="3" maxlength="200" placeholder="Заметки к заявке…" autocomplete="off"></textarea></label>
         </div>
       </div>
-      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Заявка:</div>
-      <div class="ed-photos-wrap">
-        <div class="ed-photos" id="edPhotos"></div>
-      </div>
+      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 6px;">Адреса:</div>
+      <div id="edAdr"></div>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Стоимость перевозки:</div>
       <div class="amount-row" id="amountRowBottom">
         <input id="amountInput" placeholder="Сумма" inputmode="decimal" pattern="[0-9]*">
         <span id="amountPreview"></span>
         <label class="flag-chip"><input type="checkbox" id="noNdsCheck"> Без НДС</label>
         <label class="flag-chip"><input type="checkbox" id="cashCheck"> Нал</label>
+      </div>
+      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:18px 2px 4px;">Заявка:</div>
+      <div class="ed-photos-wrap">
+        <div class="ed-photos" id="edPhotos"></div>
       </div>
       <button type="button" id="paySectionToggle" style="display:flex;align-items:center;gap:6px;width:100%;background:none;border:none;padding:6px 2px;margin:2px 0 0;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;">
         <svg id="paySectionChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s;"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1752,22 +1866,21 @@
         <div id="paymentEntryList" style="margin:0 2px 8px;"></div>
         <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:8px 2px 4px;">Статус:</div>
         <div class="ed-paid-badge" id="edPaidBadge" style="display:none;margin:0 2px 8px;"></div>
-        <div class="due-row" id="dueRow">
-          <label class="due-chip" style="display:flex;align-items:center;gap:6px;cursor:text;">
-            📅 Срок оплаты, дней:
-            <input type="number" id="dueDaysInput" min="0" placeholder="—" style="width:32px;border:none;background:none;font-size:13px;font-weight:700;color:var(--ink);font-family:'Inter',sans-serif;text-align:center;-moz-appearance:textfield;-webkit-appearance:none;appearance:none;padding:0;margin:0;">
+        <div class="due-row" id="dueRow" style="flex-wrap:wrap;">
+          <label class="due-chip" id="dueChip" style="position:relative;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <span id="dueChipText">📅 Оплата до</span>
+            <input type="date" id="dueDateInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;margin:0;">
+            <span id="edDueClear" style="display:none;position:relative;z-index:2;font-weight:800;padding:0 2px;opacity:.7;">×</span>
           </label>
-          <div class="ed-due-badge" id="edDueBadge" style="display:none;"></div>
+          <label class="due-chip" id="warnChip" style="display:none;align-items:center;gap:6px;cursor:text;">
+            🔔 Предупредить за
+            <input type="number" id="warnDaysInput" inputmode="numeric" min="1" max="14" placeholder="—" style="width:30px;border:none;border-bottom:2px solid var(--line);background:none;font-size:13px;font-weight:700;color:var(--ink);font-family:'Inter',sans-serif;text-align:center;-moz-appearance:textfield;-webkit-appearance:none;appearance:none;padding:0;margin:0;">
+            дн.
+          </label>
         </div>
       </div>
     </div>
     <div class="editor-toolbar">
-      <button class="icon-btn" id="photoBtn" title="Прикрепить фото или PDF">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-      </button>
-      <button class="icon-btn" id="paidBtn" title="Отметить оплаченной">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg>
-      </button>
       <button class="icon-btn" id="reminderBtn" title="Напоминание">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
@@ -1786,9 +1899,6 @@
       </button>
       <button class="icon-btn" id="redoBtn" title="Повторить" disabled>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
-      </button>
-      <button class="icon-btn" id="deleteBtn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
       </button>
       <button class="close-btn" id="editorDone">Сохранить</button>
       <div class="palette" id="palette"></div>
@@ -1825,7 +1935,7 @@
 
   <div class="pdfv" id="pdfViewer">
     <div class="pdfv-stage" id="pdfStage">
-      <div class="pdfv-pg" id="pdfPg"><canvas id="pdfCanvas"></canvas></div>
+      <div class="pdfv-pg" id="pdfPg"><canvas id="pdfCanvas"></canvas><div id="pdfHl" style="position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;"></div></div>
       <div class="pdfv-msg" id="pdfMsg"></div>
     </div>
     <button class="pdfv-close" id="pdfClose" type="button">×</button>
@@ -1837,6 +1947,7 @@
     <div class="pdfv-selhint" id="pdfSelHint">Проведите пальцем прямоугольник по нужному участку страницы</div>
     <button class="pdfv-ocr" id="pdfOcrBtn" type="button" title="Распознать текст из PDF">Aa</button>
     <div class="pdfv-count" id="pdfCount"></div>
+    <div class="pdfv-adr" id="pdfAdr"></div>
   </div>
 
   <div class="confirm-overlay" id="fileTitleOverlay">
@@ -1958,15 +2069,19 @@
   </div>
 </div>
 
+<div id="mapsShade"></div>
+<div id="mapsSheet"><div class="mp-ttl">Какие карты открывать</div><div id="mapsList"></div><div class="mp-note">Адрес откроется в выбранной программе. Если её нет на телефоне, откроется в браузере.</div></div>
+<div id="adrShade"></div>
+<div id="adrSheet"><div class="ad-ttl"><span id="adrSheetTtl">Адреса</span><button type="button" id="adrSheetDone">Готово</button></div><div id="adrSheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" accept="image/*" id="photoInput" style="display:none;">
-<input type="file" accept="application/pdf,.pdf" id="pdfInput" style="display:none;">
+<input type="file" accept="application/pdf,.pdf,image/*" id="pdfInput" style="display:none;">
 <div class="exp-sheet-overlay" id="attachSrcOverlay">
   <div class="exp-sheet">
     <div class="exp-sheet-handle"></div>
     <div id="attachSrcTitle" style="font-size:16px;font-weight:700;color:var(--ink);">Загрузить заявку</div>
+    <button type="button" id="attachSrcFile" class="exp-save-btn" style="padding:18px;font-size:17px;">📎 Файл (JPEG, PDF)</button>
     <button type="button" id="attachSrcPhoto" class="exp-save-btn" style="padding:18px;font-size:17px;">📷 Фото</button>
-    <button type="button" id="attachSrcFile" class="exp-save-btn" style="padding:18px;font-size:17px;">📄 Файл (PDF)</button>
     <button type="button" id="attachSrcCancel" class="exp-delete-btn" style="border-color:var(--card-line);color:var(--muted);padding:14px;">Отмена</button>
   </div>
 </div>
@@ -3174,8 +3289,23 @@ const SD = (() => {
     return o;
   }
   function devSnap(why){ ev('dev.snap', 'info', why, devInfo(), { op: '' , src: 'device' }); }
+  // Нижняя панель ушла за край экрана / скрыта — одна запись при смене состояния (только размеры)
+  let tabsBad = false;
+  function checkTabs(why){
+    try{
+      const tabs = document.getElementById('topTabs'), ph = document.querySelector('.phone'); if(!tabs || !ph) return;
+      const ih = window.innerHeight, r = tabs.getBoundingClientRect(), pr = ph.getBoundingClientRect();
+      const bad = (r.height < 5) || (r.bottom - ih > 2) || (pr.bottom - ih > 2);
+      if(bad !== tabsBad){
+        tabsBad = bad;
+        const vv = window.visualViewport;
+        ev('dev.layout', bad ? 'warn' : 'info', bad ? 'Нижняя панель вне экрана' : 'Нижняя панель снова на месте', { why, inner: [window.innerWidth, ih], vv: vv ? [Math.round(vv.width), Math.round(vv.height)] : null, phoneBottom: Math.round(pr.bottom), phoneH: Math.round(pr.height), tabsBottom: Math.round(r.bottom), tabsH: Math.round(r.height), scrollY: Math.round(window.scrollY || 0) }, { src: 'device' });
+      }
+    }catch(_){}
+  }
   let vvT = null;
   function onViewport(){
+    setTimeout(() => checkTabs('resize'), 300);
     if(vvT) return;
     vvT = setTimeout(() => { vvT = null; try{ const vv = window.visualViewport; ev('dev.viewport', 'info', 'Размер видимой области', { vv: vv ? [Math.round(vv.width), Math.round(vv.height), +vv.scale.toFixed(2)] : null, inner: [window.innerWidth, window.innerHeight], kb: !!(vv && window.innerHeight - vv.height > 120) }, { src: 'device' }); }catch(_){} }, 250);
   }
@@ -4319,6 +4449,70 @@ const SD = (() => {
     }catch(e){ o.err = String(e && e.name || e); }
     return o;
   }
+  // ---------- «Приборы»: короткая панель показателей (только чтение, без названий, адресов и сумм) ----------
+  function gauges(){
+    const out = [];
+    const g = (group, key, level, label, text) => out.push({ group, key, level, label, text });
+    try{
+      const now = Date.now();
+      const $ = (id) => document.getElementById(id);
+      // 1. Экран
+      const vv = window.visualViewport, ih = window.innerHeight, iw = window.innerWidth;
+      const vvh = vv ? Math.round(vv.height) : null;
+      g('Экран', 'win', 'ok', 'Окно', iw + '×' + ih + (vv ? ', видимая область ' + Math.round(vv.width) + '×' + vvh : '') + ', экран ' + screen.width + '×' + screen.height + ' (×' + window.devicePixelRatio + ')');
+      const standalone = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      g('Экран', 'mode', 'ok', 'Режим', (standalone ? 'установленное приложение' : 'в браузере') + ', ' + ((screen.orientation && screen.orientation.type) || '?'));
+      const ph = document.querySelector('.phone'), tabs = $('topTabs');
+      if(ph){ const r = ph.getBoundingClientRect(); const over = Math.round(r.bottom - ih); g('Экран', 'phone', over > 2 ? 'bad' : 'ok', 'Окно приложения', 'высота ' + Math.round(r.height) + ', низ ' + Math.round(r.bottom) + (over > 2 ? ' — ниже видимого экрана на ' + over : ' — в пределах экрана')); }
+      if(tabs){ const r = tabs.getBoundingClientRect(); const cs = getComputedStyle(tabs); const hidden = cs.display === 'none' || cs.visibility === 'hidden' || r.height < 5; const over = Math.round(r.bottom - ih); g('Экран', 'tabs', (hidden || over > 2) ? 'bad' : 'ok', 'Нижняя панель', hidden ? 'скрыта' : ('высота ' + Math.round(r.height) + ', низ ' + Math.round(r.bottom) + (over > 2 ? ' — за краем экрана на ' + over : ' — на месте'))); }
+      else g('Экран', 'tabs', 'bad', 'Нижняя панель', 'элемент не найден');
+      const sp = (window.scrollY || 0) + (document.documentElement.scrollTop || 0); g('Экран', 'scroll', sp > 2 ? 'warn' : 'ok', 'Прокрутка страницы', sp > 2 ? 'страница сдвинута на ' + Math.round(sp) : 'нет');
+      // 2. Max
+      const mg = sg(() => window.__maxGauge && window.__maxGauge(), null);
+      if(!mg || mg.linked === null) g('Max', 'link', 'warn', 'Подключение', 'неизвестно (окно «Уведомления в Max» ещё не открывали в этом запуске)');
+      else if(!mg.linked) g('Max', 'link', 'warn', 'Подключение', 'не подключён');
+      else {
+        g('Max', 'link', 'ok', 'Подключение', 'подключён');
+        g('Max', 'toggles', 'ok', 'Выключатели', '🆕 ' + (mg.nNew ? 'вкл' : 'выкл') + ', 🔔 ' + (mg.nRem ? 'вкл' : 'выкл') + ', 💰 ' + (mg.nPay ? 'вкл' : 'выкл'));
+        g('Max', 'hour', 'ok', 'Час сообщений об оплате', String(mg.payHour).padStart(2, '0') + ':00 (Уфа)');
+      }
+      // 3. Срок оплаты и напоминания
+      const ns = (sg(() => notes, []) || []).filter(n => n && !n.trashed && !n.archived);
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0); const start = t0.getTime(), DAYMS = 86400000;
+      const withDue = ns.filter(n => n.dueAt != null && sg(() => getPaymentStatus(n), '') !== 'full');
+      const bad = ns.filter(n => n.dueAt != null && !(Number(n.dueAt) > 0)).length;
+      const late = withDue.filter(n => Number(n.dueAt) < start).length, today = withDue.filter(n => Number(n.dueAt) >= start && Number(n.dueAt) < start + DAYMS).length;
+      const warn = withDue.filter(n => n.payWarnDays != null).length;
+      g('Оплата', 'due', late ? 'warn' : 'ok', 'Сроки «Оплата до»', 'с датой ' + withDue.length + ', просрочено ' + late + ', сегодня ' + today + ', с «предупредить за» ' + warn);
+      if(bad) g('Оплата', 'dueBad', 'bad', 'Некорректные даты оплаты', String(bad));
+      const rem = ns.filter(n => n.reminderAt != null);
+      const remLate = rem.filter(n => Number(n.reminderAt) < now).length, remSoon = rem.filter(n => Number(n.reminderAt) >= now && Number(n.reminderAt) < now + DAYMS).length;
+      g('Оплата', 'rem', remLate ? 'warn' : 'ok', 'Напоминания 🔔', 'всего ' + rem.length + ', прошли ' + remLate + ', в ближайшие 24 ч ' + remSoon);
+      g('Оплата', 'legacy', 'ok', 'Старые поля срока (дни)', String(ns.filter(n => n.dueWorkDays != null).length));
+      // 4. Данные и синхронизация
+      const all = sg(() => notes, []) || [], lsn = sg(() => lastSyncedNotes.size, null);
+      g('Данные', 'notes', 'ok', 'Заявки', 'всего ' + all.length + ', активных ' + ns.length + ', в корзине ' + all.filter(n => n && n.trashed).length);
+      g('Данные', 'synced', (lsn != null && lsn !== all.length) ? 'warn' : 'ok', 'Сверка с облаком', 'на телефоне ' + all.length + ', известно облаку ' + (lsn == null ? '?' : lsn) + ((lsn != null && lsn !== all.length) ? ' — разница ' + Math.abs(all.length - lsn) : ''));
+      const pend = sg(() => pendingDeletedNoteIds.length, 0), conf = all.filter(n => n && n.syncConflict).length;
+      g('Данные', 'queue', pend ? 'warn' : 'ok', 'Очередь удалений', String(pend));
+      g('Данные', 'conf', conf ? 'bad' : 'ok', 'Конфликты синхронизации', String(conf));
+      g('Данные', 'exp', 'ok', 'Расходы / автосервис / авто', (sg(() => expenses, []) || []).length + ' / ' + (sg(() => serviceFolders, []) || []).length + ' папок / ' + (sg(() => serviceCarNotes, []) || []).length);
+      const si = storageInfo(); const lsMB = si.localStorageChars ? +(si.localStorageChars * 2 / 1048576).toFixed(2) : 0;
+      g('Данные', 'ls', lsMB > 4 ? 'bad' : (lsMB > 3 ? 'warn' : 'ok'), 'Память телефона (localStorage)', lsMB + ' МБ из ~5, ключей ' + (si.keyCount != null ? si.keyCount : '?') + (lastFlushErr ? ', ошибка записи: ' + lastFlushErr : ''));
+      if(lastFlushErr) g('Данные', 'flush', 'bad', 'Запись журнала', lastFlushErr);
+      // 5. Здоровье приложения
+      g('Здоровье', 'ver', 'ok', 'Версия', verNow().replace(/^Версия:\s*/, ''));
+      const ub = $('updateBanner'); const upd = ub && (getComputedStyle(ub).display !== 'none') && ub.classList.contains('show');
+      g('Здоровье', 'upd', upd ? 'warn' : 'ok', 'Обновление приложения', upd ? 'доступна новая версия' : 'установлена последняя (баннера нет)');
+      g('Здоровье', 'sw', 'ok', 'Автономная работа (service worker)', sg(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), false) ? 'работает' : 'не активен');
+      g('Здоровье', 'up', 'ok', 'Работает с запуска', Math.round((now - T0) / 60000) + ' мин');
+      try{ const nv = performance.getEntriesByType('navigation')[0]; if(nv) g('Здоровье', 'load', nv.domContentLoadedEventEnd > 4000 ? 'warn' : 'ok', 'Загрузка страницы', Math.round(nv.domContentLoadedEventEnd) + ' мс до готовности'); }catch(_){}
+      try{ const c = navigator.connection; g('Здоровье', 'net', navigator.onLine === false ? 'bad' : ((c && c.rtt > 400) ? 'warn' : 'ok'), 'Связь', (navigator.onLine === false ? 'нет сети' : 'есть') + (c ? ', ' + (c.effectiveType || c.type || '?') + ', задержка ' + c.rtt + ' мс' : '')); }catch(_){}
+      try{ const pm = performance.memory; if(pm) g('Здоровье', 'heap', pm.usedJSHeapSize / pm.jsHeapSizeLimit > 0.7 ? 'warn' : 'ok', 'Память страницы', Math.round(pm.usedJSHeapSize / 1048576) + ' МБ'); }catch(_){}
+      g('Здоровье', 'diag', (st.dropped || st.internal) ? 'warn' : 'ok', 'Сама диагностика', 'событий ' + st.events + ', сброшено ' + st.dropped + ', внутренних сбоев ' + st.internal);
+    }catch(e){ internal(e); g('Прибор', 'err', 'bad', 'Сбой сбора приборов', errText(e)); }
+    return out;
+  }
   function pushLines(){ return sg(() => (typeof pushDebugLines !== 'undefined' ? pushDebugLines.map(x => scrub(x, 200, true)) : []), []); }
   function opsSummary(events){
     const m = new Map();
@@ -4411,6 +4605,7 @@ const SD = (() => {
       'Типы: ui.click/ui.tap/ui.tap.noclick/ui.result — нажатия и их итог; fn.call/fn.start/fn.settle/fn.handler — вызовы функций и обработчики; fb.start/fb.ok/fb.fail/fb.snapshot/fb.listen — Firebase; st.* — изменения данных (только id и счётчики); dev.* — устройство; life.* — запуск/перезапуск/версия; js.* и console.* — ошибки.',
       'Как искать «нажал «+», а записи нет»: найти ui.click с #globalFab → его op → ui.result (fn/fb/st счётчики) → fn.call openExpenseSheet / svcCreateFolder / saveState → fb.start/fb.ok для записи → st.expenses/st.serviceFolders (add) → затем fb.snapshot с rem>0 или sync.reconcile/firestore.removed (синхронизация стёрла запись).',
       'Не собирается: тексты и поля заявок, имена, телефоны, адреса, суммы и любые введённые значения, пароли, токены, ссылки с токенами, uid, содержимое документов Firestore (только имена полей и размеры).',
+      'Раздел gauges — «приборы»: короткие показатели по группам (Экран, Max, Оплата, Данные, Здоровье), level ok/warn/bad. Только счётчики и размеры, без названий, адресов и сумм. Группа «Экран»: bad у «Нижняя панель» означает, что панель Груз/Расходы/Автосервис ушла за край экрана.',
       'Раздел gaps — чего в этом файле не хватает для точного вывода.',
       'Этап 1. cls у события: ok — норма; waiting — нормальное ожидание; suspect — подозрение (не доказано); confirmed — подтверждённый сбой (ошибка, которую вернул Firebase/браузер); unverifiable — проверить нельзя. oi: c — операция назначена по недавнему нажатию, f — по окну отправки в облако (предположение), без oi — точно по стеку вызовов.',
       'res.op — итог операции через ~2 с (было/стало, id, ревизия, есть ли в состоянии и на экране); res.final — через ~7 с: записалось ли локально и поставлено ли в очередь Firebase, причина обрыва цепочки; res.ack — сервер подтвердил; res.noeffect/res.dup/res.noea/res.resurrected/res.after-restart — подозрительные результаты; op.link — отправка в облако связана с правками; fb.pending.* — долгое ожидание подтверждения; sync.* — чужие изменения из облака и расхождения.',
@@ -4424,7 +4619,7 @@ const SD = (() => {
       limits: { fromIncidents: fromInc, eventsInFile: events.length, eventsBeforeTrim: total0, oldestEvent: oldest ? iso(oldest) : null, trimmed, ringSegments: segs.length, ringCapacityEvents: SEG * MAXSEG },
       self: { events: st.events, dropped: st.dropped, internalErrors: st.internal, overheadMsTotal: Math.round(st.selfMs), wrappedFunctions: st.wrapped, missingFunctions: st.missing, firebaseHooks: st.fbPatched, firebaseSkipped: st.fbSkipped, clickHandlerHook: st.ael, fetchHook: st.fetch, longtasks: st.longtasks },
       device_now: devInfo(), storage: Object.assign(storageInfo(), storageEst ? { estimate: storageEst } : {}),
-      state_now: liveState(), systemStatus: status, extendedCheck: ext,
+      state_now: liveState(), systemStatus: status, gauges: gauges(), extendedCheck: ext,
       results: s1r.results, sync: s1r.sync, incidents: s1r.incidents, findings: s1r.findings, cannotVerify: s1r.cannotVerify, loss: s1r.loss,
       pushLog: pushLines(), sessions, unfinishedCalls: unfinished,
       operations: ops.slice(-800),
@@ -4481,6 +4676,8 @@ const SD = (() => {
     document.addEventListener('paste', onPaste, true);
     window.addEventListener('resize', onViewport);
     if(window.visualViewport) window.visualViewport.addEventListener('resize', onViewport);
+    document.addEventListener('visibilitychange', () => setTimeout(() => checkTabs('visibility:' + document.visibilityState), 400));
+    setInterval(() => checkTabs('timer'), 5000);
   }catch(e){ internal(e); }
   installObservers();
   installFirebase();
@@ -4634,6 +4831,22 @@ function parseExactAmount(str){
 function formatAmount(n){
   return n.toLocaleString('ru-RU') + ' ₽';
 }
+// Короткая сумма для строки маршрута в ленте: 34000 → «34 тыс. ₽», 28500 → «28,5 тыс. ₽»; всё остальное — полностью
+function formatAmountShort(n){
+  if(n >= 1000 && n % 100 === 0){ const k = n / 1000; return (Number.isInteger(k) ? String(k) : k.toFixed(1).replace('.', ',')) + ' тыс. ₽'; }
+  return formatAmount(n);
+}
+function cardAddrHtml(n){
+  const a = Array.isArray(n.addrs) ? n.addrs.filter(x => x && x.t) : [];
+  if(!a.length) return '';
+  // перед каждым адресом — маленькая серая стрелка (нажатие открывает выбранные карты по полному адресу «город, улица дом»); стрелка приклеена к первому слову, чтобы не оставаться одной в конце строки
+  const nvSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+  const one = x => { const sh = pdfAdrShort(x.t); const i = sh.search(/\s/); const first = i > 0 ? sh.slice(0, i) : sh, rest = i > 0 ? sh.slice(i) : ''; return '<span class="adr-nw"><span class="adr-nv" data-nav="' + escapeHtml(String(x.t)) + '" role="button" aria-label="Открыть в картах">' + nvSvg + '</span>' + escapeHtml(first) + '</span>' + escapeHtml(rest); };
+  const part = r => a.filter(x => x.r === r).map(one).join(', ');
+  const p = part('p'), v = part('v');
+  // одна строка: погрузки (через запятую) → выгрузки (через запятую); если не влезло — переносится
+  return '<div class="lz-adrs">' + p + (v ? (p ? '<i>→</i>' : '<i>→&nbsp;</i>') + v : '') + '</div>';
+}
 
 function ensureCurrentMonth(){
   const now = new Date();
@@ -4674,6 +4887,20 @@ let isNewNote = false;
 // id остаётся null, конфликтовать не с чем.
 let editorBaseVersion = null;
 
+// Поиск по телефону: номер вводят как угодно (+7 908 906-03-05, 8(908)9060305, 906-03-05), в заявке он записан тоже как угодно —
+// сравниваются только цифры, построчно (чтобы цифры соседних строк не склеивались в «чужой» номер). Нужно от 4 цифр.
+function searchPhoneDigits(q){
+  q = String(q || '').trim();
+  if(!/^[\d\s+()\-–—.]+$/.test(q)) return '';
+  let d = q.replace(/\D/g, '');
+  if(d.length === 11 && /^[78]/.test(d)) d = d.slice(1);
+  return d.length >= 4 ? d : '';
+}
+function notePhoneMatches(n, d){
+  if(!d) return false;
+  const parts = [n.title, n.text, n.remark].filter(Boolean).join('\n').split(/\r?\n/);
+  return parts.some(line => line.replace(/\D/g, '').includes(d));
+}
 function filtered(){
   let list = notes.filter(n => {
     if(view === 'trash') return n.trashed;
@@ -4684,10 +4911,12 @@ function filtered(){
   });
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
+    const qd = searchPhoneDigits(q);
     list = list.filter(n =>
       (n.title||'').toLowerCase().includes(q) ||
       (n.text||'').toLowerCase().includes(q) ||
-      (n.checklist||[]).some(i => i.text.toLowerCase().includes(q))
+      (n.checklist||[]).some(i => i.text.toLowerCase().includes(q)) ||
+      notePhoneMatches(n, qd)
     );
   }
   return list;
@@ -4821,7 +5050,7 @@ function remarkMoreScan(){
     document.querySelectorAll('.rm-row[data-remark] .rm-tx, .inc-rm .rm-tx').forEach(tx => {
       const row = tx.parentElement; if(!row) return;
       const open = row.classList.contains('open');
-      row.classList.toggle('has-more', open || tx.scrollWidth > tx.clientWidth + 1);
+      row.classList.toggle('has-more', open || tx.scrollWidth > tx.clientWidth + 1 || tx.scrollHeight > tx.clientHeight + 1);
     });
   }catch(e){}
 }
@@ -4840,6 +5069,12 @@ function remarkStartEdit(row){
   const n = notes.find(x => x.id == id);
   if(!n || row.querySelector('.rm-in')) return;
   remarkDraft = { id, value: String(n.remark || '') };
+  if(row.classList.contains('rm-pen')){   // карандаш в строке статуса: перерисовываем карточку — поле ввода встаёт на всю ширину отдельной строкой
+    renderContent();
+    const inp0 = document.querySelector('#content .rm-row[data-remark="' + id + '"] .rm-in');
+    if(inp0){ inp0.focus(); try{ inp0.setSelectionRange(inp0.value.length, inp0.value.length); }catch(_){} }
+    return;
+  }
   row.classList.add('on', 'editing');
   row.innerHTML = remarkEditHtml(n, remarkDraft.value);
   const inp = row.querySelector('.rm-in');
@@ -4918,7 +5153,9 @@ function noteCardHtml(n, favInfo, qn){
       : (n.amount && incCategoryOf(n) === 'nds' ? '<div class="flag-tags"><span class="flag-tag">с НДС</span></div>' : '');
     const titleOrder = !!n.title && cargoOrderOk(n.text);
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
-    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageLabelOf(n)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const markOn = isMark(n);
+    const hgSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
+    const stageChip = markOn ? `<button type="button" class="stage-chip mark-chip" data-stagechip="${n.id}">${hgSvg}В процессе<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageIconSvg(noteStageOf(n))}${stageLabelOf(n)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -4926,8 +5163,9 @@ function noteCardHtml(n, favInfo, qn){
     const fileCnt = photos.length + pdfs.length;
     const clipSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
     const clipAttr = photos.length ? `data-cardphoto="${n.id}:0"` : (pdfs.length ? `data-cardpdf="${n.id}:${escapeHtml(String(pdfs[0].id))}"` : '');
+    const rmEmptyPen = !String(n.remark || '').trim() && !(remarkDraft && remarkDraft.id == n.id);   // пустое примечание: только карандаш — в строке статуса
     const clipH = fileCnt ? `<span class="lz-clip" ${clipAttr}>${clipSvg}<b>${fileCnt}</b></span>` : '';
-    return `<div class="note lay2 ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
+    return `<div class="note lay2${markOn ? ' marked' : ''} ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
     </button>` : ''}
@@ -4935,11 +5173,12 @@ function noteCardHtml(n, favInfo, qn){
     ${n.reminderAt ? `<span class="reminder-tag${n.reminderAt < Date.now() ? ' overdue' : ''}" style="right:${n.pinned ? 36 : 12}px;">🔔 ${formatReminderDate(n.reminderAt)}</span>` : ''}
     ${n.delivered ? '<div class="deliv-tag">✓ Доставлен</div>' : ''}
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
-    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${firmChipHtml(n)}</div>
-    <div class="lz-r2"><span class="lz-meas">${escapeHtml(cg.measure || '')}</span>${n.amount ? `<span class="lz-amt">${formatAmount(n.amount)}</span>` : ''}</div>
-    <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
-    <div class="lz-r4">${remarkRowHtml(n)}</div>
-    <div class="lz-r5"><span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
+    <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}</div>
+    <div class="lz-r2"><span class="lz-meas">${escapeHtml(String(cg.measure || '').replace(/\s*\/\s*[-–—]\s*$/, '').replace(/^[-–—]\s*\/\s*/, ''))}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
+    <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span></div>
+    ${cardAddrHtml(n)}
+    <div class="lz-r4${rmEmptyPen ? ' empty' : ''}">${rmEmptyPen ? '' : remarkRowHtml(n)}</div>
+    <div class="lz-r5">${firmChipHtml(n)}${rmEmptyPen ? remarkRowHtml(n, 'rm-pen') : ''}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
   </div>`;
   }
@@ -5206,6 +5445,16 @@ function firmRelCardsHtml(list){
         ${rmT ? `<div class="inc-rm${rmOpen ? ' open has-more' : ''}">${REMARK_PEN}<span class="rm-tx">${escapeHtml(rmT)}</span><button type="button" class="rm-more" data-rmmore="${n.id}">${rmOpen ? 'свернуть' : 'ещё'}</button></div>` : ''}
       </div>`;
   }).join('');
+}
+// Строка срока оплаты под статусом в «Выполненные»: «оплата до 11 янв» / «просрочено · 9 дек». Только если срок поставлен вручную; у оплаченных заявок строки нет.
+function incDueHtml(n, status){
+  try{
+    if(status === 'full' || !n.delivered) return '';
+    const at = n.dueAt; // только свой срок, поставленный вручную; по умолчанию (15 раб. дней) — не показываем
+    if(!at) return '';
+    const over = at < Date.now();
+    return '<span class="inc-due' + (over ? ' over' : '') + '">' + (over ? 'просрочено · ' : 'оплата до ') + formatDueDate(at) + '</span>';
+  }catch(e){ return ''; }
 }
 function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
@@ -5633,8 +5882,10 @@ function buildGrids(list){
   if(others.length){
     // вкладка «Новые» или «Загружено»: одна группа без заголовка (вес показан на вкладке); очередь выгрузки — внутри группы
     const k = cargoTab === 'new' ? 'created' : 'going';
-    const arr = queueSort(others.filter(n => noteStageOf(n) === k)); // порядок, заданный переносом; новые заявки — сверху
-    if(arr.length) html += `<div class="grid" data-qgroup="${k}">${arr.map((n, i) => noteCardHtml(n, favInfo[n.id], i + 1)).join('')}</div>`;
+    const arrQ = queueSort(others.filter(n => noteStageOf(n) === k));
+    const arr = arrQ.filter(n => !isMark(n)).concat(arrQ.filter(n => isMark(n)));   // «В процессе» — всегда в самом низу списка
+    let qi = 0; // порядок, заданный переносом; новые заявки — сверху
+    if(arr.length) html += `<div class="grid" data-qgroup="${k}">${arr.map(n => noteCardHtml(n, favInfo[n.id], isMark(n) ? 0 : ++qi)).join('')}</div>`;
   }
   return html;
 }
@@ -5656,6 +5907,7 @@ document.getElementById('content').addEventListener('click', (e) => {
     renderContent();
     return;
   }
+  if(e.target.closest('[data-markhelp]')){ e.stopPropagation(); markHelpShow(); return; }
   const stageChipEl = e.target.closest('[data-stagechip]');
   if(stageChipEl){
     e.stopPropagation();
@@ -5709,9 +5961,13 @@ document.getElementById('content').addEventListener('click', (e) => {
     const sep = cardPdf.getAttribute('data-cardpdf').indexOf(':');
     const nid = cardPdf.getAttribute('data-cardpdf').slice(0, sep), pid = cardPdf.getAttribute('data-cardpdf').slice(sep + 1);
     const n = notes.find(x => x.id == nid);
-    if(n) openPdfViewer(n.pdfFiles || [], pid);
+    if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
+  const adrNav = e.target.closest('.adr-nv[data-nav]');
+  if(adrNav){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } mapOpen(adrNav.getAttribute('data-nav')); return; }
+  const adrLine = e.target.closest('.lz-adrs');
+  if(adrLine){ const c = adrLine.closest('[data-open]'); if(c){ e.stopPropagation(); adrSheetOpen(c.getAttribute('data-open')); return; } }
   const open = e.target.closest('[data-open]');
   if(open){ openEditor(notes.find(n => n.id == open.getAttribute('data-open'))); }
 });
@@ -5834,7 +6090,7 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]')) return;
+  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]')) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
@@ -5890,6 +6146,19 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
   const dy = t.clientY - cardGesture.startY;
   if(cardGesture.mode === 'pending'){
     if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    // Вкладка «Новые»: свайп справа налево (преимущественно горизонтальный) — «🗑 Удалить» с подтверждением. Больше нигде свайпов нет.
+    if(cargoTab === 'new' && dx <= -10 && Math.abs(dx) > Math.abs(dy) * 1.5 && cardGesture.card.classList.contains('note') && notes.some(x => x.id == cardGesture.id && !x.trashed)){
+      clearTimeout(longPressTimer);
+      const W = cardGesture.card.offsetWidth || 300;
+      cardGesture.mode = 'swipe';
+      cardGesture.delOnly = true;
+      cardGesture.override = [null, { cls: 'z2', ic: '🗑', t: 'Удалить', th: Math.max(64, W * 0.22) }];
+      cardGesture.dx = dx;
+      cardGesture.card.style.transition = 'none';
+      e.preventDefault();
+      swpUpdate(cardGesture, dx);
+      return;
+    }
     clearTimeout(longPressTimer);
     cardGesture = null; return; // свайпы по карточке отключены: вертикальная прокрутка и горизонтальные движения не мешают (перенос — долгим нажатием)
   }
@@ -6239,6 +6508,17 @@ function finishCardGesture(e){
         n.trashedAt = Date.now();
         n.archived = false;
         n.favorite = false; n.favoriteOrder = 0; // в корзине «избранного» нет
+        n.editedAt = Date.now();
+        saveState();
+        renderContent();
+        showToast('Заявка перемещена в корзину');
+      });
+    } else if(g.delOnly){
+      showConfirm('Удалить заявку?', () => {
+        n.trashed = true;
+        n.trashedAt = Date.now();
+        n.archived = false;
+        n.favorite = false; n.favoriteOrder = 0;
         n.editedAt = Date.now();
         saveState();
         renderContent();
@@ -7730,6 +8010,7 @@ function openEditor(note, isNew){
     photoIds: (note.photoIds || []).slice(),
     photoNumbers: (note.photoNumbers || []).slice(),
     pdfFiles: (note.pdfFiles || []).map(f => Object.assign({}, f)),
+    addrs: (note.addrs || []).map(a => ({ r: a.r, t: a.t })),
     // Раньше payments не копировался — editingNote.payments был тем же самым
     // массивом, что и у живой заявки в notes[]. addPayment()/removePayment()
     // мутировали его напрямую, пока редактор ещё открыт, даже если пользователь
@@ -7786,6 +8067,7 @@ function openEditor(note, isNew){
   updatePasteOrderBtn();
   updateBodyPreview();
   renderPalette();
+  edAdrRender();
   history = [snapshotNote()];
   historyIndex = 0;
   editorSeenFiles = new Map(); editorSeenAdd(editingNote);
@@ -7811,6 +8093,7 @@ function updateHistoryButtons(){
 }
 function restoreSnapshot(){
   editingNote = JSON.parse(JSON.stringify(history[historyIndex]));
+  edAdrRender();
   bodyInput.value = editingNote.text || '';
   lastBodyValue = bodyInput.value;
   autoResizeBody();
@@ -8334,7 +8617,7 @@ document.getElementById('editorOverlay').addEventListener('click', (e) => {
     return;
   }
   const pdfView = e.target.closest('[data-viewpdf]');
-  if(pdfView){ openPdfViewer(editingNote.pdfFiles || [], (editingNote.pdfFiles[parseInt(pdfView.getAttribute('data-viewpdf'), 10)] || {}).id); return; }
+  if(pdfView){ openPdfViewer(editingNote.pdfFiles || [], (editingNote.pdfFiles[parseInt(pdfView.getAttribute('data-viewpdf'), 10)] || {}).id, editingNote); return; }
   const view = e.target.closest('[data-viewphoto]');
   if(view){ openLightbox(parseInt(view.getAttribute('data-viewphoto'))); return; }
   const add = e.target.closest('#edAddPhotoBtn');
@@ -9161,13 +9444,16 @@ document.getElementById('pdfInput').addEventListener('change', (e) => {
   e.target.value = '';
   if(!file) return; // выбор отменён — ничего не происходит
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-  if(!isPdf){ showToast('Это не PDF: ' + (file.name || 'файл')); return; }
+  // Пункт «Файл (фото или PDF)»: картинка уходит в тот же путь, что и обычное фото
+  const isImg = /^image\//i.test(file.type || '') || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name || '');
+  if(!isPdf && isImg){ photoPickKind = pdfPickKind; pdfPickKind = 'request'; handlePhotoFile(file); return; }
+  if(!isPdf){ showToast('Это не фото и не PDF: ' + (file.name || 'файл')); return; }
   const kind = pdfPickKind; pdfPickKind = 'request';
   addPdfFromFile(file, kind);
 });
 
 // ======================= Просмотр PDF на весь экран =======================
-const pdfV = { entries: [], idx: 0, doc: null, page: 1, token: 0, renderTask: null, s: 1, tx: 0, ty: 0, baseX: 0, baseY: 0, fitW: 0, fitH: 0 };
+const pdfV = { entries: [], idx: 0, doc: null, page: 1, token: 0, renderTask: null, s: 1, tx: 0, ty: 0, baseX: 0, baseY: 0, fitW: 0, fitH: 0, cities: null, note: null, adrDirty: false };
 const pdfVEl = {
   root: document.getElementById('pdfViewer'), stage: document.getElementById('pdfStage'),
   pg: document.getElementById('pdfPg'), cv: document.getElementById('pdfCanvas'), msg: document.getElementById('pdfMsg'),
@@ -9175,13 +9461,14 @@ const pdfVEl = {
 };
 function pdfVApplyTransform(){
   pdfVEl.pg.style.transform = 'translate(' + pdfV.tx + 'px,' + pdfV.ty + 'px) scale(' + pdfV.s + ')';
+  pdfVEl.pg.style.setProperty('--hlw', (2 / Math.max(pdfV.s, 0.2)).toFixed(2) + 'px');   // полоска под номером/адресом всегда ~2 пикселя на экране, как бы ни приблизили страницу
 }
 function pdfVClamp(){
   const sw = pdfV.fitW * pdfV.s, sh = pdfV.fitH * pdfV.s;
   const W = pdfVEl.stage.clientWidth, H = pdfVEl.stage.clientHeight;
   const minX = sw <= W ? (W - sw) / 2 - pdfV.baseX : W - sw - pdfV.baseX;
   const maxX = sw <= W ? minX : -pdfV.baseX;
-  const minY = sh <= H ? (H - sh) / 2 - pdfV.baseY : H - sh - pdfV.baseY;
+  const minY = sh <= H ? 8 - pdfV.baseY : H - sh - pdfV.baseY;   // страница ниже экрана не центрируется, а прижата к верху
   const maxY = sh <= H ? minY : -pdfV.baseY;
   pdfV.tx = Math.min(maxX, Math.max(minX, pdfV.tx));
   pdfV.ty = Math.min(maxY, Math.max(minY, pdfV.ty));
@@ -9194,11 +9481,517 @@ function pdfVUpdateCount(){
   pdfVEl.prev.style.display = n > 1 ? 'flex' : 'none';
   pdfVEl.next.style.display = n > 1 ? 'flex' : 'none';
 }
+// ---- жёлтая отметка адресов (улица + дом) на странице PDF ----
+// Находит «ул. Название, дом» в обеих записях: «ул. Кирзаводская 4» и «Чебоксарская ул., 21/1»; город и область не отмечаются.
+const PDF_ADDR_ADJ = '(?:[А-ЯЁ][а-яё-]{2,}|[а-яё-]{2,}(?:ский|ская|ское|цкий|цкая|цкое|ной|ная|ный|ой|ая|ый|ий|ое))';
+const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание)?\\s*\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
+const PDF_ADDR_PREFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|ш|шоссе|б-р|бульвар|наб|набережная)';
+const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар)';
+const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})' + PDF_ADDR_NUM, 'g');
+const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
+function findAddrMatches(str){
+  const out = [];
+  [PDF_ADDR_RE_A, PDF_ADDR_RE_B].forEach(re => {
+    re.lastIndex = 0; let m;
+    while((m = re.exec(str))){
+      let a = m.index, b = m.index + m[0].length;
+      while(b > a && /[\s,.]/.test(str[b - 1])) b--;   // хвостовые запятая/точка/пробел в полоску не входят
+      if(b - a < 5){ if(m[0].length === 0) re.lastIndex++; continue; }
+      if(!out.some(r => a < r[1] && b > r[0])) out.push([a, b]);
+    }
+  });
+  return out.sort((x, y) => x[0] - y[0]);
+}
+// Города погрузки и разгрузки из маршрута заявки («Екатеринбург → Уфа»): нужны, когда в PDF адрес написан без города.
+function pdfNoteCities(n){
+  try{
+    if(!n) return null;
+    const src = String(n.title || '').indexOf('→') >= 0 ? String(n.title) : String(n.text || '').split('\n').find(l => l.indexOf('→') >= 0) || '';
+    const parts = src.replace(/^\s*Груз\s*:\s*/i, '').split('→');
+    if(parts.length < 2) return null;
+    const clean = (t) => String(t).replace(/\([^)]*\)/g, '').replace(/^\s*(?:г\.?|город)\s+/i, '').trim();
+    const a = clean(parts[0]), b = clean(parts[parts.length - 1]);
+    return (a && b) ? { from: a, to: b } : null;
+  }catch(e){ return null; }
+}
+// Адрес без «ул.»: всё, что написано после подписи «Адрес погрузки:» / «Адрес разгрузки:» в той же строке.
+const PDF_LABEL_RE = /Адрес\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*:?\s*/gi;
+function findLabelAddrs(str){
+  const out = []; PDF_LABEL_RE.lastIndex = 0; let m;
+  while((m = PDF_LABEL_RE.exec(str))){
+    const a = m.index + m[0].length;
+    let rest = str.slice(a);
+    const cut = rest.search(/\s[А-ЯЁ][а-яё]+(?:\s[а-яё]+)?\s*:|\s\+?[78][\s\d()\-]{9,}|\s\/\s/);
+    if(cut >= 0) rest = rest.slice(0, cut);
+    const trimmed = rest.replace(/[\s,.;]+$/, '');
+    if(trimmed.length < 3 || trimmed.length > 90 || !/[А-Яа-яЁё]/.test(trimmed)) continue;
+    out.push({ a, b: a + trimmed.length, kind: /^(?:загрузки|погрузки)$/i.test(m[1]) ? 'from' : 'to', text: trimmed });
+  }
+  return out;
+}
+function pdfLabelQuery(item){
+  const c = pdfV.cities ? pdfV.cities[item.kind] : '';
+  if(!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(item.text) || item.text.toLowerCase().indexOf(c.toLowerCase()) >= 0) return item.text.replace(/\s+/g, ' ');
+  return c + ', ' + item.text.replace(/\s+/g, ' ');
+}
+// Что отправить в Навигатор: «город, улица, дом». Город берётся только если он явно написан перед улицей («г. Уфа,», «Уфа г.,», «• Уфа,»).
+function pdfAddrQuery(str, a, b){
+  const txt = str.slice(a, b).replace(/\s+/g, ' ').trim();
+  const pre = str.slice(0, a);
+  const W = '[А-ЯЁ][а-яё]+(?:-[А-ЯЁа-яё][а-яё]+)?(?:\\s[А-ЯЁ][а-яё]+)?';
+  let m = pre.match(new RegExp('(?:^|[\\s,;(])(?:г\\.?|город|гор\\.)\\s*(' + W + ')\\s*[,.]?\\s*$'))
+       || pre.match(new RegExp('(' + W + ')\\s+г\\.?\\s*,?\\s*$'))
+       || pre.match(new RegExp('^[\\s•\\-–—*\\d)]*(' + W + '),\\s*$'));
+  const city = m ? m[1].trim() : '';
+  if(!city || /респ|област|край|район|росси|округ/i.test(city)) return txt;
+  return city + ', ' + txt;
+}
+// ---- красная отметка номеров телефонов на странице PDF (по текстовому слою; в скане без текста отметок нет) ----
+// Рисуется отдельным слоем поверх холста: сам PDF, «Область» и «Аа» это не затрагивает.
+function pdfPhoneRanges(str){
+  const out = [];
+  const reA = /(?<![\d])(?:\+7|8|7)[\s\-.]*\(?\d{3,5}\)?[\s\-.]*\d{1,3}(?:[\s\-.]*\d{2,3}){1,3}(?![\d])/g;
+  const reB = /(?<![\d])\(\d{3,5}\)[\s\-.]*\d[\d\s\-.]{3,9}\d(?![\d])/g;
+  let m;
+  while((m = reA.exec(str))){ const n = m[0].replace(/\D/g, '').length; if(n === 11) out.push([m.index, m.index + m[0].length]); }
+  while((m = reB.exec(str))){ const n = m[0].replace(/\D/g, '').length; if(n >= 9 && n <= 11 && !out.some(r => m.index < r[1] && m.index + m[0].length > r[0])) out.push([m.index, m.index + m[0].length]); }
+  return out;
+}
+async function pdfVMarkPhones(page, vp, token){
+  const hl = document.getElementById('pdfHl'); if(!hl) return;
+  hl.innerHTML = '';
+  let tc; try{ tc = await page.getTextContent(); }catch(e){ return; }
+  if(token !== pdfV.token) return;
+  const U = window.pdfjsLib && window.pdfjsLib.Util; if(!U) return;
+  const textLen = (tc.items || []).reduce((a, it) => a + ((it && typeof it.str === 'string') ? it.str.replace(/\s/g, '').length : 0), 0);
+  if(textLen < 25){ pdfVMarkPhonesScan(page, vp, token); return; }   // скан без текстового слоя — ищем номера распознаванием
+  const items = (tc.items || []).filter(it => it && typeof it.str === 'string' && it.str.trim() && it.transform).map(it => {
+    const t = U.transform(vp.transform, it.transform);
+    return { str: it.str, x: t[4], y: t[5], h: Math.hypot(t[2], t[3]) || 8, w: (it.width || 0) * vp.scale, fam: ((tc.styles || {})[it.fontName] || {}).fontFamily || 'sans-serif' };
+  });
+  const lines = [];
+  items.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x)).forEach(it => {
+    let ln = lines.find(l => Math.abs(l.y - it.y) <= Math.max(2, it.h * 0.4));
+    if(!ln){ ln = { y: it.y, parts: [] }; lines.push(ln); }
+    ln.parts.push(it);
+  });
+  const frag = document.createDocumentFragment();
+  // позиция символа внутри строки: ширина слева от него в долях всей строки (по реальным ширинам букв шрифта, а не «поровну на символ»)
+  const mctx = document.createElement('canvas').getContext('2d');
+  const offOf = (it, k) => {
+    const len = it.str.length || 1;
+    try{
+      mctx.font = '100px ' + it.fam;
+      const tot = mctx.measureText(it.str).width;
+      if(tot > 0) return it.w * mctx.measureText(it.str.slice(0, k)).width / tot;
+    }catch(e){}
+    return it.w * k / len;
+  };
+  lines.forEach(ln => {
+    ln.parts.sort((a, b) => a.x - b.x);
+    let str = '', map = [];
+    ln.parts.forEach((it, i) => {
+      if(i){ const prev = ln.parts[i - 1]; if(it.x - (prev.x + prev.w) > it.h * 0.15){ str += ' '; map.push(null); } }
+      for(let k = 0; k < it.str.length; k++){ map.push({ it, k }); }
+      str += it.str;
+    });
+    const markRange = (a, b, tel, cls, addrQ) => {
+      const segs = new Map();
+      for(let i = a; i < b; i++){ const c = map[i]; if(!c) continue; const g = segs.get(c.it) || { lo: c.k, hi: c.k }; g.lo = Math.min(g.lo, c.k); g.hi = Math.max(g.hi, c.k); segs.set(c.it, g); }
+      // один номер/адрес = одна полоска (раньше на каждый кусочек текста рисовалась своя — рамки накладывались и закрывали цифры)
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      segs.forEach((g, it) => {
+        const x0 = it.x + offOf(it, g.lo), x1 = it.x + offOf(it, g.hi + 1);
+        bx0 = Math.min(bx0, x0); bx1 = Math.max(bx1, x1);
+        by0 = Math.min(by0, it.y - it.h * 0.86); by1 = Math.max(by1, it.y - it.h * 0.86 + it.h * 1.16);
+      });
+      if(bx1 > bx0){
+        const d = document.createElement('div'); d.className = 'pdf-hl' + (cls ? ' ' + cls : ''); if(tel) d.dataset.tel = tel; if(addrQ) d.dataset.addr = addrQ;
+        d.style.left = (bx0 - 2) + 'px'; d.style.width = (bx1 - bx0 + 4) + 'px';
+        d.style.top = by0 + 'px'; d.style.height = (by1 - by0) + 'px';
+        frag.appendChild(d);
+        if(addrQ){ const sz = (by1 - by0) * 0.95; frag.appendChild(pdfNavMake(bx1 + 4, by0 + (by1 - by0) * 0.02, sz, addrQ)); }
+      }
+    };
+    const phoneR = pdfPhoneRanges(str);
+    phoneR.forEach(([a, b]) => markRange(a, b, pdfTelOf(str.slice(a, b)), ''));
+    const addrR = findAddrMatches(str).filter(([a, b]) => !phoneR.some(r => a < r[1] && b > r[0]));
+    addrR.forEach(([a, b]) => markRange(a, b, '', 'pdf-ad', pdfAddrQuery(str, a, b)));
+    findLabelAddrs(str).forEach(it => { if(!addrR.some(r => it.a < r[1] && it.b > r[0]) && !phoneR.some(r => it.a < r[1] && it.b > r[0])) markRange(it.a, it.b, '', 'pdf-ad', pdfLabelQuery(it)); });
+  });
+  if(token === pdfV.token) hl.appendChild(frag);
+}
+
+// Скан без текстового слоя: страница один раз распознаётся (тот же движок, что у «Аа»), номера ищутся тем же разбором,
+// что в окне распознанного текста, и получают такие же красные рамки. Результат запоминается на время просмотра файла.
+const pdfScanHl = new Map();
+function pdfTelOf(raw){ const d = String(raw || '').replace(/\D/g, ''); return d.length >= 10 ? '+7' + d.slice(-10) : ''; }
+// Касание по красной рамке: открывает набор номера (сам звонок не начинается). Рамки не ловят нажатия сами —
+// попадание считается здесь по координатам касания, чтобы не мешать жестам просмотра.
+function pdfTelAt(cx, cy){
+  const pad = 8;
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#pdfHl .pdf-hl[data-tel]').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if(cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad){
+      const d = Math.abs(cx - (r.left + r.right) / 2) + Math.abs(cy - (r.top + r.bottom) / 2);
+      if(d < bd){ bd = d; best = el.dataset.tel; }
+    }
+  });
+  return best;
+}
+// Нажатие на жёлтую полоску: адрес копируется.
+function pdfAddrAt(cx, cy){
+  const pad = 8;
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#pdfHl .pdf-hl[data-addr]').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if(cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad){
+      const d = Math.abs(cx - (r.left + r.right) / 2) + Math.abs(cy - (r.top + r.bottom) / 2);
+      if(d < bd){ bd = d; best = { q: el.dataset.addr, d }; }
+    }
+  });
+  return best;
+}
+// ---- Адрес в PDF: нажатие на жёлтую полоску копирует «город, улица, дом»; жёлтая стрелка рядом открывает Яндекс Навигатор ----
+try{ localStorage.removeItem('vreyse_route_v1'); }catch(e){}   // список маршрута больше не используется
+function pdfNote(msg){ try{ pdfVSetMsg(msg); setTimeout(() => { if(pdfVEl.msg.textContent === msg) pdfVSetMsg(''); }, 2200); }catch(e){} }   // сообщение внутри просмотра (обычный тост лежит под ним)
+// Копирование в момент нажатия пальцем (внутри жеста): сначала обычный способ через временное поле, потом буфер браузера;
+// надпись «Скопировано» только если что-то из этого сработало.
+function pdfCopyAddr(q){
+  let ok = false;
+  try{
+    const ta = document.createElement('textarea'); ta.value = q; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;width:1px;height:1px;';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, q.length);
+    ok = !!document.execCommand('copy'); ta.remove();
+  }catch(e){}
+  if(ok) pdfNote('Скопировано: ' + q);
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(q).then(() => { if(!ok) pdfNote('Скопировано: ' + q); }, () => { if(!ok) pdfNote('Не удалось скопировать: ' + q); });
+    }else if(!ok){ pdfNote('Не удалось скопировать: ' + q); }
+  }catch(e){ if(!ok) pdfNote('Не удалось скопировать: ' + q); }
+}
+// ---- Список адресов заявки (погрузка ▲ / выгрузка ▼) в окне PDF: нажатие на адрес копирует его и добавляет в список ----
+// Хранится в заявке: addrs = [{ r: 'p' | 'v', t: 'Город, улица дом' }], уходит в облако вместе с заявкой.
+function pdfAdrShort(t){   // без города: «Екатеринбург, Самолетная 51» → «Самолетная 51»; «ул. Чайковского, 12» остаётся как есть
+  t = String(t || ''); const i = t.indexOf(', ');
+  if(i <= 0) return t;
+  const head = t.slice(0, i);
+  if(/\d/.test(head) || /(^|[\s.])(ул|улица|пр|пр-т|проспект|просп|пер|переулок|ш|шоссе|тракт|бульвар|б-р)([\s.]|$)/i.test(head)) return t;
+  return t.slice(i + 2);
+}
+// Живая заявка: из списка notes (после сохранения объект заменяется новым, поэтому ищем каждый раз заново); если открыта в редакторе — его черновик
+function pdfAdrNote(){
+  const r = pdfV.note; if(!r) return null;
+  if(typeof editingNote !== 'undefined' && editingNote && (editingNote === r || (r.id != null && editingNote.id == r.id))) return editingNote;
+  return (r.id != null && notes.find(x => x.id == r.id)) || null;
+}
+function pdfAdrList(){ const n = pdfAdrNote(); return (n && Array.isArray(n.addrs)) ? n.addrs : []; }
+function pdfAdrSave(list){
+  const n = pdfAdrNote(); if(!n) return;
+  n.addrs = list.map(a => ({ r: a.r === 'p' ? 'p' : 'v', t: String(a.t || '').slice(0, 200) }));
+  n.editedAt = Date.now();
+  pdfV.adrDirty = true;
+  if(typeof editingNote !== 'undefined' && editingNote && editingNote === n){ try{ pushHistory(); edAdrRender(); }catch(e){} /* заявка открыта в редакторе — сохранится кнопкой «Готово» */ }
+  else { try{ saveState(); }catch(e){} }
+  pdfAdrRender();
+}
+function pdfAdrRender(){
+  const box = document.getElementById('pdfAdr'); if(!box) return;
+  const list = pdfAdrList();
+  box.classList.toggle('show', list.length > 0);
+  box.innerHTML = list.map((a, i) => `<div class="ar" data-ai="${i}"><button type="button" class="ar-r${a.r === 'p' ? ' pl-p' : ''}" data-ar="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button>${a.t ? `<span class="ar-t">${escapeHtml(pdfAdrShort(a.t))}</span>` : `<input class="ar-in" data-ain="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off">`}<button type="button" class="ar-x" data-ax="${i}">×</button><span class="ar-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + (list.length ? '<button type="button" class="ar-add" data-aadd="1">+ адрес</button>' : '');
+}
+function pdfAdrAdd(q){
+  if(!pdfAdrNote()) return;
+  const list = pdfAdrList().slice();
+  if(list.some(a => a.t === q)) return;   // повторное нажатие на тот же адрес только копирует
+  list.push({ r: list.length === 0 ? 'p' : 'v', t: q });   // 1-й адрес — погрузка, остальные — выгрузки
+  pdfAdrSave(list);
+}
+(function(){
+  const box = document.getElementById('pdfAdr'); if(!box) return;
+  box.addEventListener('click', e => {
+    const x = e.target.closest('[data-ax]'), r = e.target.closest('[data-ar]'), ad = e.target.closest('[data-aadd]');
+    const list = pdfAdrList().slice();
+    if(ad){
+      if(list.some(a => !a.t)){ const f0 = box.querySelector('.ar-in'); if(f0) f0.focus(); return; }
+      list.push({ r: 'v', t: '' }); pdfAdrSave(list);
+      const ins = box.querySelectorAll('.ar-in'); const l = ins[ins.length - 1]; if(l) l.focus();
+      return;
+    }
+    if(x){ list.splice(+x.dataset.ax, 1); pdfAdrSave(list); }
+    else if(r){ const a = list[+r.dataset.ar]; if(a){ a.r = a.r === 'p' ? 'v' : 'p'; pdfAdrSave(list); } }
+  });
+  box.addEventListener('input', e => {
+    const t = e.target.closest('[data-ain]'); if(!t) return;
+    const n = pdfAdrNote(); if(!n || !Array.isArray(n.addrs)) return;
+    const a = n.addrs[+t.dataset.ain]; if(!a) return;
+    a.t = t.value.slice(0, 200); n.editedAt = Date.now(); pdfV.adrDirty = true;
+    clearTimeout(box._sv); box._sv = setTimeout(() => { try{ if(!(typeof editingNote !== 'undefined' && editingNote === n)) saveState(); else { scheduleTextHistoryPush(); edAdrRender(); } }catch(_){} }, 600);
+  });
+  adrDragBind(box, { row: '.ar', handle: '.ar-h', idx: r => +r.getAttribute('data-ai'), commit: order => {
+    const old = pdfAdrList();
+    if(order.some((v, k) => v !== k)) pdfAdrSave(order.map(i => old[i]).filter(Boolean)); else pdfAdrRender();
+  } });
+})();
+// ---- Правка адресов: окно из ленты и блок «Адреса» в заявке (один и тот же список addrs) ----
+function adrRowsHtml(list){
+  return list.map((a, i) => `<div class="ad-row" data-adrow="${i}"><button type="button" class="ad-pl${a.r === 'p' ? ' pl-p' : ''}" data-adp="${i}">${a.r === 'p' ? 'Погр.' : 'Выгр.'}</button><input class="ad-in" data-adt="${i}" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="${escapeHtml(a.t || '')}"><button type="button" class="ad-x" data-adx="${i}">×</button><span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>`).join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
+}
+// Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
+// cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
+function adrDragBind(box, cfg){
+  let d = null;
+  box.addEventListener('pointerdown', e => {
+    const h = e.target.closest(cfg.handle); if(!h) return;
+    const row = h.closest(cfg.row); if(!row) return;
+    const rows = Array.from(box.querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
+    if(i0 < 0) return;
+    const step = rows.length > 1 ? Math.abs(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top) : row.getBoundingClientRect().height + 8;
+    d = { row, rows, i0, step: step || 52, y0: e.clientY, id: e.pointerId, target: i0 };
+    row.classList.add('adr-drag'); row.style.transition = 'none';
+    rows.forEach(r => { if(r !== row) r.style.transition = 'transform .14s ease'; });
+    try{ h.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+  });
+  box.addEventListener('pointermove', e => {
+    if(!d || e.pointerId !== d.id) return;
+    const n = d.rows.length;
+    let dy = e.clientY - d.y0;
+    dy = Math.max(-d.i0 * d.step, Math.min((n - 1 - d.i0) * d.step, dy));
+    d.row.style.transform = 'translateY(' + dy + 'px)';
+    const t = Math.max(0, Math.min(n - 1, Math.round(d.i0 + dy / d.step)));
+    d.target = t;
+    d.rows.forEach((r, j) => {
+      if(r === d.row) return;
+      r.style.transform = (j > d.i0 && j <= t) ? 'translateY(' + (-d.step) + 'px)' : (j < d.i0 && j >= t) ? 'translateY(' + d.step + 'px)' : '';
+    });
+  });
+  const end = e => {
+    if(!d || e.pointerId !== d.id) return;
+    const dd = d; d = null;
+    dd.row.style.transition = 'transform .12s ease';
+    dd.row.style.transform = 'translateY(' + ((dd.target - dd.i0) * dd.step) + 'px)';   // докатывается до места, где остановили
+    setTimeout(() => {
+      const order = dd.rows.map((_, k) => k); order.splice(dd.i0, 1); order.splice(dd.target, 0, dd.i0);
+      dd.rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; });
+      dd.row.classList.remove('adr-drag');
+      cfg.commit(order);
+    }, 130);
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+}
+// api: get() → массив, set(массив, typing) — сохраняет; typing=true при наборе текста (без перерисовки)
+function adrBind(box, api){
+  const draw = focusLast => {
+    box.innerHTML = adrRowsHtml(api.get());
+    if(focusLast){ const ins = box.querySelectorAll('.ad-in'); const l = ins[ins.length - 1]; if(l) l.focus(); }
+  };
+  box.addEventListener('click', e => {
+    const t = e.target.closest('[data-adp],[data-adx],[data-ada]'); if(!t) return;
+    const list = api.get().map(a => ({ r: a.r, t: a.t }));
+    if(t.hasAttribute('data-adp')){ const a = list[+t.getAttribute('data-adp')]; if(a) a.r = a.r === 'p' ? 'v' : 'p'; api.set(list); draw(); }
+    else if(t.hasAttribute('data-adx')){ list.splice(+t.getAttribute('data-adx'), 1); api.set(list); draw(); }
+    else { list.push({ r: 'v', t: '' }); api.set(list); draw(true); }
+  });
+  adrDragBind(box, { row: '.ad-row', handle: '.ad-h', idx: r => +r.getAttribute('data-adrow'), commit: order => {
+    const old = api.get(); const list = order.map(i => old[i]).filter(Boolean).map(a => ({ r: a.r, t: a.t }));
+    if(order.some((v, k) => v !== k)) api.set(list);
+    draw();
+  } });
+  box.addEventListener('input', e => {
+    const t = e.target.closest('[data-adt]'); if(!t) return;
+    const list = api.get().map(a => ({ r: a.r, t: a.t }));
+    const a = list[+t.getAttribute('data-adt')]; if(!a) return;
+    a.t = t.value.slice(0, 200); api.set(list, true);
+  });
+  return draw;
+}
+function adrClean(list){ return (list || []).filter(a => a && String(a.t || '').trim()).map(a => ({ r: a.r === 'p' ? 'p' : 'v', t: String(a.t).trim().slice(0, 200) })); }
+// блок в редакторе заявки
+let edAdrDraw = null;
+function edAdrRender(){
+  if(!edAdrDraw){
+    const box = document.getElementById('edAdr'); if(!box) return;
+    edAdrDraw = adrBind(box, {
+      get: () => (editingNote && Array.isArray(editingNote.addrs)) ? editingNote.addrs : [],
+      set: (list, typing) => { if(!editingNote) return; editingNote.addrs = list; if(typing) scheduleTextHistoryPush(); else pushHistory(); }
+    });
+  }
+  if(editingNote) edAdrDraw();
+}
+// окно из ленты
+let adrSheetId = null, adrSaveTimer = null, adrSheetDraw = null;
+function adrSheetNote(){ return adrSheetId == null ? null : notes.find(n => n.id == adrSheetId) || null; }
+function adrSheetPersist(){
+  clearTimeout(adrSaveTimer); adrSaveTimer = null;
+  const n = adrSheetNote(); if(!n) return;
+  n.editedAt = Date.now();
+  try{ saveState(); }catch(e){}
+}
+function adrSheetOpen(id){
+  const n = notes.find(x => x.id == id); if(!n) return;
+  adrSheetId = n.id;
+  const box = document.getElementById('adrSheetBody');
+  if(!adrSheetDraw){
+    adrSheetDraw = adrBind(box, {
+      get: () => { const x = adrSheetNote(); return (x && Array.isArray(x.addrs)) ? x.addrs : []; },
+      set: (list, typing) => { const x = adrSheetNote(); if(!x) return; x.addrs = list; if(typing){ clearTimeout(adrSaveTimer); adrSaveTimer = setTimeout(adrSheetPersist, 600); } else adrSheetPersist(); }
+    });
+  }
+  document.getElementById('adrSheetTtl').textContent = 'Адреса · заявка ' + (n.number || '');
+  adrSheetDraw();
+  document.getElementById('adrShade').classList.add('show');
+  document.getElementById('adrSheet').classList.add('show');
+  adrSheetFit();
+}
+function adrSheetClose(){
+  const n = adrSheetNote();
+  if(n){
+    const clean = adrClean(n.addrs);
+    if(JSON.stringify(clean) !== JSON.stringify(n.addrs || [])){ n.addrs = clean; adrSheetPersist(); }
+    else if(adrSaveTimer) adrSheetPersist();
+  }
+  adrSheetId = null;
+  document.getElementById('adrShade').classList.remove('show');
+  document.getElementById('adrSheet').classList.remove('show');
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  try{ renderContent(); }catch(e){}
+}
+function adrSheetFit(){   // окно поднимается над экранной клавиатурой
+  const sh = document.getElementById('adrSheet'), vv = window.visualViewport; if(!sh) return;
+  sh.style.bottom = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px' : '0px';
+}
+if(window.visualViewport){ visualViewport.addEventListener('resize', adrSheetFit); visualViewport.addEventListener('scroll', adrSheetFit); }
+document.getElementById('adrSheetDone').addEventListener('click', adrSheetClose);
+document.getElementById('adrShade').addEventListener('click', adrSheetClose);
+// ---- Какие карты открывать (настройка хранится только на этом телефоне) ----
+const MAPS_KEY = 'vreyse_maps_v1';
+const MAPS_LIST = [{ k: 'navi', name: 'Яндекс Навигатор' }, { k: 'ymaps', name: 'Яндекс Карты' }, { k: 'google', name: 'Google Карты' }, { k: '2gis', name: '2ГИС' }];
+function mapsGet(){ try{ const v = localStorage.getItem(MAPS_KEY); if(MAPS_LIST.some(m => m.k === v)) return v; }catch(e){} return 'navi'; }
+function mapsSet(k){ try{ localStorage.setItem(MAPS_KEY, k); }catch(e){} mapsRenderVal(); }
+function mapsRenderVal(){ const el = document.getElementById('mapsVal'); const m = MAPS_LIST.find(x => x.k === mapsGet()); if(el && m) el.textContent = m.name + ' ›'; }
+function mapsLink(u){ const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+function mapOpen(q){
+  const e = encodeURIComponent(q), k = mapsGet();
+  const web = { navi: 'https://yandex.ru/maps/?text=' + e, ymaps: 'https://yandex.ru/maps/?text=' + e, google: 'https://www.google.com/maps/search/?api=1&query=' + e, '2gis': 'https://2gis.ru/search/' + e }[k];
+  const app = { navi: 'yandexnavi://map_search?text=' + e, ymaps: 'yandexmaps://maps.yandex.ru/?text=' + e, '2gis': 'dgis://2gis.ru/search/' + e }[k];
+  if(!app){ mapsLink(web); return; }
+  // программу открываем по её ссылке; если за ~2 секунды экран приложения не ушёл в фон (программы нет) — открываем адрес в браузере
+  let left = false; const mark = () => { left = true; };
+  document.addEventListener('visibilitychange', mark); window.addEventListener('blur', mark); window.addEventListener('pagehide', mark);
+  mapsLink(app);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', mark); window.removeEventListener('blur', mark); window.removeEventListener('pagehide', mark);
+    if(!left && !document.hidden) mapsLink(web);
+  }, 2000);
+}
+function pdfNavOpen(q){ mapOpen(q); }   // жёлтая стрелка в PDF ведёт в выбранные карты
+(function(){
+  const sh = document.getElementById('mapsSheet'), shade = document.getElementById('mapsShade'), list = document.getElementById('mapsList'), btn = document.getElementById('mapsBtn');
+  if(!sh || !shade || !list || !btn) return;
+  const draw = () => { const cur = mapsGet(); list.innerHTML = MAPS_LIST.map(m => '<button type="button" class="mp-row' + (m.k === cur ? ' on' : '') + '" data-mp="' + m.k + '"><span class="mp-dot"></span>' + m.name + '</button>').join(''); };
+  const close = () => { sh.classList.remove('show'); shade.classList.remove('show'); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); drawer.classList.remove('show'); overlay.classList.remove('show'); draw(); shade.classList.add('show'); sh.classList.add('show'); });
+  list.addEventListener('click', (e) => { const r = e.target.closest('[data-mp]'); if(!r) return; mapsSet(r.getAttribute('data-mp')); close(); });
+  shade.addEventListener('click', close);
+  mapsRenderVal();
+})();
+// Жёлтая стрелка Навигатора рядом с адресом. Нажатие ловится по расстоянию до её центра (зона больше самой стрелки), сама стрелка нажатий не ловит.
+const PDF_NAV_SVG = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='92,6 8,44 46,52' fill='%23FFD600'/><polygon points='92,6 46,52 50,94' fill='%23F5A600'/></svg>\")";
+document.documentElement.style.setProperty('--pdf-nav-svg', PDF_NAV_SVG);
+function pdfNavMake(left, top, size, q){
+  const d = document.createElement('div'); d.className = 'pdf-nv'; d.dataset.nav = q;
+  d.style.left = left + 'px'; d.style.top = top + 'px'; d.style.width = size + 'px'; d.style.height = size + 'px';
+  return d;
+}
+function pdfNavAt(cx, cy){
+  let best = null, bd = 1e9;
+  document.querySelectorAll('#pdfHl .pdf-nv').forEach(el => {
+    const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    const rad = Math.min(30, Math.max(18, r.height * 1.4)), dist = Math.hypot(cx - x, cy - y);
+    if(dist <= rad && dist < bd){ bd = dist; best = { q: el.dataset.nav }; }
+  });
+  return best;
+}
+function pdfDial(tel){ const a = document.createElement('a'); a.href = 'tel:' + tel; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+function pdfVDrawBoxes(boxes){
+  const hl = document.getElementById('pdfHl'); if(!hl) return;
+  hl.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  boxes.forEach(b => {
+    const d = document.createElement('div'); d.className = 'pdf-hl' + (b.addr ? ' pdf-ad' : ''); if(b.tel) d.dataset.tel = b.tel; if(b.addr) d.dataset.addr = b.addr;
+    d.style.left = (b.x0 - 3) + 'px'; d.style.top = (b.y0 - 2) + 'px';
+    d.style.width = (b.x1 - b.x0 + 6) + 'px'; d.style.height = (b.y1 - b.y0 + 4) + 'px';
+    frag.appendChild(d);
+    if(b.addr){ const sz = (b.y1 - b.y0 + 4) * 0.95; frag.appendChild(pdfNavMake(b.x1 + 7, b.y0 - 1, sz, b.addr)); }
+  });
+  hl.appendChild(frag);
+}
+async function pdfVMarkPhonesScan(page, vp, token){
+  const entry = pdfV.entries[pdfV.idx] || {};
+  const key = String(entry.id) + ':' + pdfV.page;
+  if(pdfScanHl.has(key)){ pdfVDrawBoxes(pdfScanHl.get(key)); return; }
+  if(!window.Tesseract) return;
+  const setBusy = (on) => { if(token !== pdfV.token) return; if(on) pdfVEl.count.textContent = pdfVEl.count.textContent.replace(/ · ищу номера…$/, '') + ' · ищу номера…'; else pdfVUpdateCount(); };
+  setBusy(true);
+  try{
+    const v1 = page.getViewport({ scale: 1 });
+    const sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
+    const big = page.getViewport({ scale: sc });
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(big.width); cv.height = Math.ceil(big.height);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: big }).promise;
+    if(token !== pdfV.token){ cv.width = cv.height = 0; return; }
+    const url = cv.toDataURL('image/png');
+    const k = vp.width / cv.width;                                   // пиксели распознавания → пиксели страницы на экране
+    cv.width = cv.height = 0;
+    const worker = await getOcrWorker();
+    if(!worker || token !== pdfV.token) return;
+    const r = await worker.recognize(url);
+    if(token !== pdfV.token) return;
+    const boxes = [];
+    ((r && r.data && r.data.lines) || []).forEach(line => {
+      let str = '', map = [];
+      (line.words || []).forEach(w => {
+        const syms = (w.symbols && w.symbols.length) ? w.symbols : null;
+        if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
+        else { for(let i = 0; i < (w.text || '').length; i++){ map.push(w.bbox); } str += (w.text || ''); }
+        str += ' '; map.push(null);
+      });
+      findPhoneMatches(str).forEach(m => {
+        let a = m.start, b = m.end;
+        while(a < b - 1 && !map[a]) a++;
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
+      });
+      const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
+      const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
+      const pushBox = (a, b, q) => {
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: q });
+      };
+      addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
+      findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, pdfLabelQuery(it)); });
+    });
+    pdfScanHl.set(key, boxes);
+    if(token === pdfV.token) pdfVDrawBoxes(boxes);
+  }catch(e){ /* нет распознавания — просто без отметок */ }
+  finally { setBusy(false); }
+}
 async function pdfVRenderPage(num){
   const doc = pdfV.doc; if(!doc) return;
   const token = ++pdfV.token;
   if(pdfV.renderTask){ try{ pdfV.renderTask.cancel(); }catch(e){} pdfV.renderTask = null; }
   pdfV.page = num; pdfVUpdateCount(); pdfVSetMsg('');
+  { const hl0 = document.getElementById('pdfHl'); if(hl0) hl0.innerHTML = ''; }
   try{
     const page = await doc.getPage(num);
     if(token !== pdfV.token) return;
@@ -9207,7 +10000,7 @@ async function pdfVRenderPage(num){
     const fit = Math.min((W - 16) / v1.width, (H - 16) / v1.height);
     pdfV.fitW = v1.width * fit; pdfV.fitH = v1.height * fit;
     pdfV.baseX = 0; pdfV.baseY = 0;
-    pdfV.s = 1; pdfV.tx = (W - pdfV.fitW) / 2; pdfV.ty = (H - pdfV.fitH) / 2;
+    pdfV.s = 1; pdfV.tx = (W - pdfV.fitW) / 2; pdfV.ty = 8;
     // рисуем с запасом резкости под приближение (до ~2x), но с потолком по размеру холста
     const ratio = Math.min(2 * Math.min(window.devicePixelRatio || 1, 2), 3800 / Math.max(pdfV.fitW, pdfV.fitH));
     const vp = page.getViewport({ scale: fit * ratio });
@@ -9219,18 +10012,20 @@ async function pdfVRenderPage(num){
     const task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
     pdfV.renderTask = task;
     await task.promise;
-    if(token === pdfV.token) pdfV.renderTask = null;
+    if(token === pdfV.token){ pdfV.renderTask = null; pdfVMarkPhones(page, page.getViewport({ scale: fit }), token); }
   }catch(e){
     if(e && e.name === 'RenderingCancelledException') return;
     if(token === pdfV.token) pdfVSetMsg('Не удалось показать страницу');
   }
 }
-async function openPdfViewer(entries, startId){
+async function openPdfViewer(entries, startId, srcNote){
   const list = (entries || []).filter(Boolean);
   const idx = Math.max(0, list.findIndex(f => f.id === startId));
   const entry = list[idx];
   if(!entry) return;
-  pdfV.entries = list; pdfV.idx = idx; pdfV.doc = null; pdfV.page = 1;
+  pdfV.entries = list; pdfV.idx = idx; pdfV.doc = null; pdfV.page = 1; pdfScanHl.clear();
+  pdfV.note = srcNote || null; pdfV.adrDirty = false; pdfAdrRender();
+  pdfV.cities = pdfNoteCities(srcNote);   // города погрузки и разгрузки из маршрута заявки (для адресов без города)
   pdfVEl.root.classList.add('show');
   pdfVEl.cv.width = 1; pdfVEl.cv.height = 1;
   pdfVUpdateCount();
@@ -9256,6 +10051,9 @@ function closePdfViewer(){
   if(pdfV.doc){ try{ pdfV.doc.destroy(); }catch(e){} pdfV.doc = null; }
   pdfSelSet(false);
   pdfVEl.root.classList.remove('show');
+  try{ const n0 = pdfAdrNote(); if(n0 && Array.isArray(n0.addrs) && n0.addrs.some(a => !String(a.t || '').trim())){ n0.addrs = adrClean(n0.addrs); if(typeof editingNote !== 'undefined' && editingNote === n0){ edAdrRender(); } else saveState(); } }catch(e){}
+  if(pdfV.adrDirty){ pdfV.adrDirty = false; try{ if(!editingNote) renderContent(); }catch(e){} }
+  pdfV.note = null; pdfAdrRender();
 }
 document.getElementById('pdfClose').addEventListener('click', closePdfViewer);
 pdfVEl.prev.addEventListener('click', () => { if(pdfV.doc && pdfV.page > 1) pdfVRenderPage(pdfV.page - 1); });
@@ -9264,7 +10062,7 @@ pdfVEl.next.addEventListener('click', () => { if(pdfV.doc && pdfV.page < pdfV.do
 // жесты: щипок — масштаб, палец при увеличении — перемещение, свайп при масштабе 1 — страницы, двойной тап — 2.5x
 (function pdfVGestures(){
   const st = pdfVEl.stage, ptrs = new Map();
-  let pinch = null, pan = null, swipe = null, lastTap = 0;
+  let pinch = null, pan = null, swipe = null, lastTap = 0, telTimer = null;
   function pos(e){ const r = st.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function zoomAt(p, s2){
     s2 = Math.min(5, Math.max(1, s2));
@@ -9315,8 +10113,17 @@ pdfVEl.next.addEventListener('click', () => { if(pdfV.doc && pdfV.page < pdfV.do
           else if(dx > 0 && pdfV.page > 1) pdfVRenderPage(pdfV.page - 1);
         } else if(!swipe.moved && Date.now() - swipe.t < 300){
           const now = Date.now();
-          if(now - lastTap < 350){ lastTap = 0; if(pdfV.s > 1.05){ pdfV.s = 1; pdfV.tx = (st.clientWidth - pdfV.fitW) / 2; pdfV.ty = (st.clientHeight - pdfV.fitH) / 2; pdfVClamp(); pdfVApplyTransform(); } else zoomAt(p, 2.5); }
-          else lastTap = now;
+          if(telTimer){ clearTimeout(telTimer); telTimer = null; }   // второй тап — это двойной тап (масштаб), а не звонок
+          if(now - lastTap < 350){ lastTap = 0; if(pdfV.s > 1.05){ pdfV.s = 1; pdfV.tx = (st.clientWidth - pdfV.fitW) / 2; pdfV.ty = 8; pdfVClamp(); pdfVApplyTransform(); } else zoomAt(p, 2.5); }
+          else {
+            lastTap = now;
+            const nav = pdfNavAt(e.clientX, e.clientY);
+            const tel = nav ? null : pdfTelAt(e.clientX, e.clientY);
+            const adr = (nav || tel) ? null : pdfAddrAt(e.clientX, e.clientY);
+            if(nav) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfNavOpen(nav.q); }, 340);   // ждём: вдруг это двойной тап
+            else if(tel) telTimer = setTimeout(() => { telTimer = null; lastTap = 0; if(pdfV.doc) pdfDial(tel); }, 340);
+            else if(adr && pdfV.doc){ pdfCopyAddr(adr.q); pdfAdrAdd(adr.q); }   // копируем сразу, в момент нажатия (не ждём двойного тапа — иначе телефон может не дать скопировать)
+          }
         }
       }
       pinch = null; pan = null; swipe = null;
@@ -9600,13 +10407,13 @@ async function pdfPrepareScan(page){
   return { dataUrl, angle: useAngle, found: sk.angle, gain: sk.gain, ms: Date.now() - t0, w, h };
 }
 
-document.getElementById('photoBtn').addEventListener('click', () => {
-  openAttachSourceSheet();
-});
 document.getElementById('photoInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if(!file) return;
+  handlePhotoFile(file);
+});
+async function handlePhotoFile(file){
   try{
     const dataUrl = await compressImage(file);
     if(!editingNote.photos) editingNote.photos = [];
@@ -9630,7 +10437,7 @@ document.getElementById('photoInput').addEventListener('change', async (e) => {
   } catch(err){
     showToast('Не удалось загрузить фото');
   }
-});
+}
 
 // Локальное распознавание текста на фото (OCR, работает в любом браузере, без ИИ и без интернета
 // после первой загрузки языкового пакета). Ищет характерные слова платёжного поручения.
@@ -11213,10 +12020,10 @@ function openReminderPicker(){
     const pad = (n) => String(n).padStart(2,'0');
     input.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   } else {
-    // по умолчанию предлагаем завтра в 9 утра — самый частый случай ("позвонить утром")
-    const d = new Date(Date.now() + 86400000);
+    // по умолчанию предлагаем сегодняшнюю дату и текущее время — остаётся выбрать нужное
+    const d = new Date();
     const pad = (n) => String(n).padStart(2,'0');
-    input.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T09:00';
+    input.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
   if(input.showPicker){ try{ input.showPicker(); return; }catch(e){} }
   input.click();
@@ -11310,76 +12117,62 @@ function formatDueDate(ts){
   const months = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
   return d.getDate() + ' ' + months[d.getMonth()];
 }
-function updateDueBadge(){
-  const badge = document.getElementById('edDueBadge');
-  const daysInput = document.getElementById('dueDaysInput');
-  if(!editingNote.dueAt){
-    // Явного срока нет — но для новой (уже сохранённой) заявки действует срок по
-    // умолчанию: 15 рабочих дней от даты создания. Показываем его так же, как
-    // обычный срок, только с пометкой "(по умолчанию)" — пока пользователь сам
-    // не впишет своё число, это не считается его выбором, но заявка всё равно
-    // не потеряется и подсветится просроченной, если время выйдет.
-    if(document.activeElement !== daysInput) daysInput.value = '';
-    const fallbackAt = getEffectiveDueAt(editingNote);
-    if(!fallbackAt){ badge.style.display = 'none'; return; }
-    const overdue = fallbackAt < Date.now() && getPaymentStatus(editingNote) !== 'full';
-    badge.className = 'ed-due-badge default' + (overdue ? ' overdue' : '');
-    badge.innerHTML = (overdue ? '⚠ Просрочено: ' : '📅 Оплата до: ') + formatDueDate(fallbackAt) + ' (по умолчанию, 15 раб.дней)';
-    badge.style.display = 'inline-flex';
-    return;
-  }
-  if(document.activeElement !== daysInput){
-    daysInput.value = editingNote.dueWorkDays != null ? editingNote.dueWorkDays : '';
-  }
-  const overdue = editingNote.dueAt < Date.now() && getPaymentStatus(editingNote) !== 'full';
-  badge.className = 'ed-due-badge' + (overdue ? ' overdue' : '');
-  badge.innerHTML = (overdue ? '⚠ Просрочено: ' : '📅 Оплата до: ') + formatDueDate(editingNote.dueAt) +
-    ' <span class="x" id="edDueClear">×</span>';
-  badge.style.display = 'inline-flex';
+function dueYmd(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-document.getElementById('edDueBadge').addEventListener('click', (e) => {
-  if(e.target.id === 'edDueClear'){
-    editingNote.dueAt = null;
-    editingNote.dueWorkDays = null;
-    document.getElementById('dueDaysInput').value = '';
-    updateDueBadge();
-    pushHistory();
-  }
-});
-// Поле "дней" всегда считает срок от сегодняшнего дня — ввели число, сразу
-// пересчитался и сохранился срок оплаты; очистили поле — срок снят.
-document.getElementById('dueDaysInput').addEventListener('input', (e) => {
-  const val = parseInt(e.target.value, 10);
-  if(!val || val <= 0){
-    editingNote.dueAt = null;
-    editingNote.dueWorkDays = null;
-    updateDueBadge();
-    pushHistory();
+// «Дата оплаты»: одна кнопка. Нажатие открывает календарь телефона (прозрачное поле type=date поверх кнопки).
+// Явной даты нет — ничего не показываем. Дата хранится как dueAt (18:00 выбранного дня).
+function updateDueBadge(){
+  const inp = document.getElementById('dueDateInput'), tx = document.getElementById('dueChipText');
+  const chip = document.getElementById('dueChip'), x = document.getElementById('edDueClear');
+  const wc = document.getElementById('warnChip'), wi = document.getElementById('warnDaysInput');
+  if(!inp || !tx || !chip || !x) return;
+  inp.min = dueYmd(Date.now());
+  const at = editingNote && editingNote.dueAt;
+  if(!at){
+    tx.textContent = '📅 Оплата до';
+    inp.value = '';
+    x.style.display = 'none';
+    chip.style.color = ''; chip.style.borderColor = '';
+    if(wc) wc.style.display = 'none';
     return;
   }
-  editingNote.dueWorkDays = val;
-  editingNote.dueAt = addRussianWorkingDays(val).getTime();
+  const overdue = at < Date.now() && getPaymentStatus(editingNote) !== 'full';
+  tx.textContent = (overdue ? '⚠ Просрочено: ' : '📅 Оплата до: ') + formatDueDate(at);
+  inp.value = dueYmd(at);
+  x.style.display = 'inline';
+  chip.style.color = overdue ? 'var(--danger)' : 'var(--ink)';
+  chip.style.borderColor = overdue ? 'var(--danger)' : 'var(--ink)';
+  if(wc){ wc.style.display = 'flex'; if(wi && document.activeElement !== wi) wi.value = editingNote.payWarnDays ? editingNote.payWarnDays : ''; }
+}
+document.getElementById('dueDateInput').addEventListener('change', (e) => {
+  if(!editingNote) return;
+  const v = e.target.value;
+  if(!v){ editingNote.dueAt = null; editingNote.payWarnDays = null; }
+  else{
+    const p = v.split('-').map(Number);
+    editingNote.dueAt = new Date(p[0], p[1] - 1, p[2], 18, 0, 0).getTime();
+  }
+  editingNote.dueWorkDays = null;
   updateDueBadge();
   pushHistory();
 });
-
-document.getElementById('paidBtn').addEventListener('click', async () => {
-  // Кнопка теперь просто быстрый способ добавить сумму в "Расчёт" — статус
-  // (не оплачено/частично/оплачено) программа всегда считает сама.
-  const choice = await askPaymentChoice();
-  if(!choice || editingNote == null) return;
-  editingNote.paymentAuto = false;
-  if(choice.reset){
-    editingNote.payments = [];
-    recomputePaymentStatus(editingNote);
-    showToast('Расчёт очищен');
-  } else {
-    addPayment(editingNote, choice.amount, null, choice.at);
-    showToast('Добавлено в расчёт: ' + formatAmount(choice.amount));
-  }
-  updatePaidBadge();
+document.getElementById('edDueClear').addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  if(!editingNote) return;
+  editingNote.dueAt = null;
+  editingNote.dueWorkDays = null;
+  editingNote.payWarnDays = null;
   updateDueBadge();
-  renderPaymentEntryList();
+  pushHistory();
+});
+// «Предупредить за N дн.»: 1–14, пусто = не предупреждать (только в сам день). Сервер шлёт в Max в 8:00 по Уфе.
+document.getElementById('warnDaysInput').addEventListener('input', (e) => {
+  if(!editingNote) return;
+  let v = parseInt(e.target.value, 10);
+  if(!v || v < 1){ editingNote.payWarnDays = null; if(e.target.value !== '' && !v) e.target.value = ''; }
+  else{ if(v > 14){ v = 14; e.target.value = '14'; } editingNote.payWarnDays = v; }
   pushHistory();
 });
 
@@ -11925,6 +12718,7 @@ function closeEditor(commit){
   if(changed){
     diagSafe(() => DIAG.user(isNewNote ? 'editor.create' : 'editor.save', { id: editingNote.id, num: editingNote.number }));
     if(editingNote.checklist) editingNote.checklist = editingNote.checklist.filter(i => i.text.trim());
+    if(Array.isArray(editingNote.addrs)) editingNote.addrs = adrClean(editingNote.addrs);   // пустые строки адресов не сохраняем
     if(isNewNote){
       editingNote.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
       editingNote.createdAt = Date.now();
@@ -12060,33 +12854,16 @@ document.getElementById('archiveBtn').addEventListener('click', () => {
 });
 function updateArchiveBtnIcon(){
   const btn = document.getElementById('archiveBtn');
-  const delBtn = document.getElementById('deleteBtn');
   if(editingNote.trashed){
     btn.style.display = '';
     btn.title = 'Восстановить';
     // В корзине навсегда удалить руками нельзя — только восстановить или ждать
     // автоматического удаления через месяц (так безопаснее, если приложением
     // пользуется не один человек).
-    delBtn.style.display = 'none';
   } else {
     btn.style.display = 'none';
-    delBtn.style.display = '';
   }
 }
-document.getElementById('deleteBtn').addEventListener('click', () => {
-  if(view === 'trash'){
-    // Кнопка скрыта для заметок из корзины (см. updateArchiveBtnIcon) — но на
-    // всякий случай не даём удалить насовсем и отсюда: только автоматически, через месяц.
-    return;
-  }
-  editingNote.trashed = true;
-  editingNote.trashedAt = Date.now();
-  editingNote.archived = false;
-  editingNote.favorite = false; editingNote.favoriteOrder = 0; // в корзине «избранного» нет
-  showToast('Заявка перемещена в корзину');
-  closeEditor(true);
-});
-
 function showToast(msg, duration, action){
   const toast = document.getElementById('toast');
   toast.textContent = msg;
@@ -12158,7 +12935,7 @@ function pstripUpdate(){
   const key = pstripOffset ? monthKeyShift(curKey, pstripOffset) : curKey;
   // Все заявки месяца (в пути и доставленные) — месяц по дате заявки (createdAt, как на карточке)
   const list = notes.filter(n => {
-    if(n.trashed || n.archived || !n.createdAt) return false;
+    if(n.trashed || n.archived || !n.createdAt || isMark(n)) return false;
     const d = new Date(n.createdAt);
     return (d.getFullYear() + '-' + (d.getMonth() + 1)) === key;
   });
@@ -12195,16 +12972,33 @@ function cargoTonsOf(text){
 // Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
 const STAGES = [{ k: 'created', t: 'Новая' }, { k: 'going', t: 'Загрузился' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
 function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
+const STAGE_ICONS = {
+  created: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 9h1M9 13h6M9 17h6"/>',
+  going: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17h-2v-11a1 1 0 0 1 1-1h9v12m-4 0h6m4 0h2v-6h-8m0-5h5l3 5"/>'
+};
+function stageIconSvg(k){ return STAGE_ICONS[k] ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + STAGE_ICONS[k] + '</svg>' : ''; }
+function isMark(n){ return !!(n && n.mark && !n.delivered); }   // «Метка»: запись для себя, не заявка (не считается в тоннах, сумме и номерах)
 function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
 function stageTons(st){
   let sum = 0;
-  for(const n of notes){ if(n && !n.archived && !n.trashed && !n.delivered && noteStageOf(n) === st) sum += cargoTonsOf(n.text); }
+  for(const n of notes){ if(n && !n.archived && !n.trashed && !n.delivered && !isMark(n) && noteStageOf(n) === st) sum += cargoTonsOf(n.text); }
   const r = Math.round(sum * 10) / 10;
   return r > 0 ? String(r).replace('.', ',') + ' т' : '';
 }
 function stageSet(id, st){
   const n = notes.find(x => String(x.id) === String(id));
-  if(!n || noteStageOf(n) === st) return;
+  if(!n) return;
+  if(st === 'mark'){
+    if(isMark(n)) return;
+    n.mark = true;
+    if(n.delivered){ n.delivered = false; n.deliveredAt = null; n.stage = 'created'; }
+    n.queuePos = null; n.editedAt = Date.now();
+    saveState(); renderContent(); showToast('В процессе — не считается в тоннах и сумме');
+    return;
+  }
+  const wasMark = isMark(n);
+  if(wasMark) n.mark = false;
+  if(!wasMark && noteStageOf(n) === st) return;
   if(st === 'delivered'){ n.delivered = true; n.deliveredAt = Date.now(); n.stage = 'going'; }
   else { n.stage = st; if(n.delivered){ n.delivered = false; n.deliveredAt = null; } }
   n.queuePos = null; // другая группа — в очереди встаёт сверху
@@ -12212,6 +13006,15 @@ function stageSet(id, st){
   saveState();
   renderContent();
   showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполненные»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+}
+const MARK_TAG_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
+function markHelpShow(){
+  const old = document.getElementById('markHelp'); if(old) old.remove();
+  const el = document.createElement('div');
+  el.id = 'markHelp'; el.className = 'mark-help';
+  el.innerHTML = '<div class="mark-help-box"><b>В процессе</b> — запись для себя, не заявка. В тоннах и сумме не считается. Чтобы вернуть заявку, выбери другой статус.</div>';
+  el.addEventListener('click', (ev) => { ev.stopPropagation(); el.remove(); });
+  (document.getElementById('toast').parentNode || document.body).appendChild(el);
 }
 let stageMenuEl = null;
 function stageMenuClose(){ if(stageMenuEl){ stageMenuEl.remove(); stageMenuEl = null; } }
@@ -12222,7 +13025,8 @@ function stageMenuOpen(id, anchor){
   const cur = noteStageOf(n);
   const el = document.createElement('div');
   el.id = 'stageMenu'; el.className = 'stage-menu';
-  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  el.innerHTML += '<div class="stage-row mark-row' + (isMark(n) ? ' cur' : '') + '" role="button" data-stageset="mark"><span class="mk-l">' + MARK_TAG_SVG + '<span>В процессе</span></span><button type="button" class="mark-q" data-markhelp="1" aria-label="Что значит «В процессе»">?</button></div>';
   (document.getElementById('toast').parentNode || document.body).appendChild(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
@@ -12230,6 +13034,7 @@ function stageMenuOpen(id, anchor){
   if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
   el.style.left = left + 'px'; el.style.top = top + 'px';
   el.addEventListener('click', (ev) => {
+    if(ev.target.closest('[data-markhelp]')){ ev.stopPropagation(); markHelpShow(); return; }
     const b = ev.target.closest('[data-stageset]');
     if(!b) return;
     ev.stopPropagation();
@@ -12251,7 +13056,7 @@ function newTonsSum(){
   const byId = {};
   for(const n of notes){ if(n) byId[String(n.id)] = n; }
   for(const n of notes){
-    if(!n || n.archived || n.trashed || n.delivered || noteStageOf(n) !== 'created') continue;
+    if(!n || n.archived || n.trashed || n.delivered || isMark(n) || noteStageOf(n) !== 'created') continue;
     cnt++;
     const t = cargoTonsOf(n.text), id = String(n.id);
     if(newTonsMap[id] !== t){ newTonsMap[id] = t; changed = true; }
@@ -12260,7 +13065,7 @@ function newTonsSum(){
   else {
     for(const id of Object.keys(newTonsMap)){
       const n = byId[id];
-      if(!n || n.archived || n.trashed){ delete newTonsMap[id]; changed = true; }   // заявку удалили — её вес вычитается
+      if(!n || n.archived || n.trashed || isMark(n)){ delete newTonsMap[id]; changed = true; }   // заявку удалили — её вес вычитается
     }
   }
   if(changed){ try{ localStorage.setItem(NEWTONS_KEY, JSON.stringify(newTonsMap)); }catch(e){} }
@@ -12358,7 +13163,12 @@ document.getElementById('topTabs').addEventListener('click', (e) => {
 // В «Грузы → Доставлено» кнопка скрыта — новый груз добавляется только в «Доставляется».
 document.getElementById('globalFab').addEventListener('click', () => {
   if(currentSection === 'fuel'){ openExpenseSheet(null); return; }
-  if(currentSection === 'service'){ if(carOpen) carStartNew(); else openSvcSheetCreate(); return; }
+  if(currentSection === 'service'){
+    // Если на экране список «Мой автомобиль», но внутренний флаг сбросился (повторный вход в аккаунт без перерисовки) — верим экрану.
+    if(!carOpen && document.querySelector('#svcBody [data-car-back]')) carOpen = true;
+    if(carOpen) carStartNew(); else openSvcSheetCreate();
+    return;
+  }
   document.getElementById('composeBar').click();
 });
 
@@ -12540,7 +13350,8 @@ function renderIncome(){
     (n.title || '').toLowerCase().includes(sq) ||
     (n.text || '').toLowerCase().includes(sq) ||
     String(n.number || '').toLowerCase().includes(sq) ||
-    (n.checklist || []).some(i => (i.text || '').toLowerCase().includes(sq))
+    (n.checklist || []).some(i => (i.text || '').toLowerCase().includes(sq)) ||
+    notePhoneMatches(n, searchPhoneDigits(sq))
   );
   const foundEl = document.getElementById('incFoundLine');
   if(incFilter !== 'all' || incPayType !== 'all' || sq){
@@ -12583,6 +13394,7 @@ function renderIncome(){
           <span class="inc-amount">${amountLine}</span>
           ${payKind ? `<span class="inc-pay">${payKind}</span>` : ''}
           <span class="inc-status ${status}">${statusLabel}</span>
+          ${incDueHtml(n, status)}
           ${firmChipHtml(n)}
         </div>
         ${rmT ? remarkRowHtml(n, 'inc-rm') : ''}
@@ -13487,6 +14299,7 @@ let carSyncErrorCode = '';
 let carLocalSaveFailed = false;   // отдельный локальный ключ не записался (quota и т.п.)
 let carLocalReadyUID = null;      // для какого UID отдельный ключ уже прочитан и слит — до этого в него не пишем
 let carSlowFlag = false, carSlowTimer = null; // отправка зависла (нет связи) — показываем «не синхронизировано»
+const SVC_PIN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 4v2h10v-2l-2-4V4M8 4h8M12 16v5"/></svg>';
 const SVC_HANDLE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVC_RM_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const NAV_BACK_HTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
@@ -13630,6 +14443,7 @@ function svcSanitizeFolder(raw){
       photos: svcSanitizePhotos(it.photos),
       links: svcSanitizeLinks(it.links)
     });
+    if(it.pinned && !it.done) clean[clean.length - 1].pinned = true;   // «закреплён» — только у невыполненных
   });
   const km = Number(raw.mileage);
   const out = {
@@ -13684,7 +14498,7 @@ function svcAddItem(f, text){
   svcTouch(f);
   return it;
 }
-// Галочка поставлена — пункт уходит в самый конец (к выполненным); снята —
+// Галочка поставлена — пункт уходит в начало блока выполненных; снята —
 // возвращается в конец невыполненных.
 function svcSetItemDone(f, itemId, done){
   const idx = f.items.findIndex(i => i.id === itemId);
@@ -13692,12 +14506,37 @@ function svcSetItemDone(f, itemId, done){
   const it = f.items.splice(idx, 1)[0];
   it.done = !!done;
   if(done){
-    f.items.push(it);
+    delete it.pinned; // выполненный пункт больше не закреплён
+    const fd = f.items.findIndex(i => i.done); // только что отмеченный — первым в блоке «Выполнено»
+    if(fd === -1) f.items.push(it); else f.items.splice(fd, 0, it);
   } else {
     const firstDone = f.items.findIndex(i => i.done);
     if(firstDone === -1) f.items.push(it); else f.items.splice(firstDone, 0, it);
   }
   svcTouch(f);
+}
+// Закрепление: невыполненный пункт встаёт в самый верх списка; повторное нажатие снимает закрепление (пункт уходит под жёлтые, первым из незакреплённых).
+function svcTogglePin(f, itemId){
+  const idx = f.items.findIndex(i => i.id === itemId);
+  if(idx === -1) return false;
+  const it = f.items[idx];
+  if(it.done) return false;
+  if(it.pinned){
+    delete it.pinned;
+    // сняли булавку — пункт уходит под жёлтые и становится первым из незакреплённых (если других закреплённых нет — остаётся на месте)
+    if(f.items.some(x => x.pinned && !x.done)){
+      f.items.splice(idx, 1);
+      let at = 0; f.items.forEach((x, k) => { if(x.pinned && !x.done) at = k + 1; });
+      f.items.splice(at, 0, it);
+    }
+  }
+  else {
+    it.pinned = true;
+    f.items.splice(idx, 1);
+    f.items.unshift(it);   // закрепили — пункт встаёт наверх, над жёлтыми
+  }
+  svcTouch(f);
+  return true;
 }
 function svcItemHasDetails(it){
   return !!(it && ((it.note && it.note.trim()) || (it.photos && it.photos.length) || (it.links && it.links.length)));
@@ -13741,6 +14580,13 @@ function svcMoveItems(srcId, dst, itemIds){
       if(used.has(String(it.id))) it.id = svcNewId(); // такой id уже есть в целевом ТО — молча дубль не создаём
       used.add(String(it.id));
       it.done = false;
+      delete it.pinned; // в новом списке закрепление не переносим
+      if(src.kind === 'pretrip'){ // у пунктов «Перед рейсом» нет полей ТО — добавляем пустые
+        if(typeof it.note !== 'string') it.note = '';
+        if(it.planKm === undefined) it.planKm = null;
+        if(!Array.isArray(it.photos)) it.photos = [];
+        if(!Array.isArray(it.links)) it.links = [];
+      }
     });
     const firstDone = dst.items.findIndex(i => i.done);
     if(firstDone === -1) dst.items = dst.items.concat(picked);
@@ -13869,14 +14715,16 @@ function svcGroupsHtml(f){
     mv.selected = new Set(Array.from(mv.selected).filter(x => valid.has(x)));
   }
   const isPt = svcIsPretrip(f);
+  const pinBtn = it => it.done ? '' : `<button class="svc-pin${it.pinned ? ' on' : ''}" data-svc-pin="${escapeHtml(it.id)}" type="button" aria-label="${it.pinned ? 'Открепить пункт' : 'Закрепить пункт наверху'}">${SVC_PIN_SVG}</button>`;
   const rowHtml = it => {
     const id = escapeHtml(it.id);
     const ind = [];
-    if(isPt){
+    if(isPt && !mv){
       // «Перед рейсом» — простой список: нажатие на текст правит название на месте, без экрана деталей
-      return `<div class="svc-row cl-row ${it.done ? 'done' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
+      return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
       <div class="svc-rowtext" data-svc-ptedit="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span></div>
+      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
       <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
@@ -13893,9 +14741,10 @@ function svcGroupsHtml(f){
       <div class="svc-rowtext"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
     </div>`;
     }
-    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
+    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
       <div class="svc-rowtext" data-svc-detail="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
+      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
       <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
@@ -13944,17 +14793,26 @@ function svcPretripBarHtml(f){
 }
 function svcFolderHtml(f){
   if(svcIsPretrip(f)){
+    const pmv = svcMoveCur();
+    const pgroups = svcGroupsHtml(f); // заодно снимает устаревшие отметки
+    const pn = pmv ? pmv.selected.size : 0;
     return `<div class="svc-head">
       <button class="svc-iconbtn nav-back" data-svc-back type="button" aria-label="Назад">${NAV_BACK_HTML}</button>
       <div class="svc-htitle">${escapeHtml(svcFolderTitle(f))}</div>
+      ${pmv ? '' : '<button class="svc-textbtn" data-svc-movestart type="button">Перенести</button>'}
     </div>
     <div id="svcPtBar">${svcPretripBarHtml(f)}</div>
-    <div class="svc-add">
+    ${pmv ? '' : `<div class="svc-add">
       <input id="svcNewItem" placeholder="Новый пункт" autocomplete="off" enterkeyhint="done">
       <button id="svcNewItemBtn" type="button" aria-label="Добавить пункт">+</button>
       <div class="svc-suggest" id="svcSuggest" role="listbox" hidden></div>
-    </div>
-    <div id="svcGroups">${svcGroupsHtml(f)}</div>`;
+    </div>`}
+    <div id="svcGroups">${pgroups}</div>
+    ${pmv ? `<div class="svc-movebar">
+      <span class="svc-movecount" data-svc-movecount>${pn ? 'Выбрано: ' + pn : 'Отметьте пункты'}</span>
+      <button class="svc-move-cancel" data-svc-movecancel type="button">Отмена</button>
+      <button class="svc-move-go" data-svc-movego type="button" ${pn ? '' : 'disabled'}>${pn ? 'Перенести ' + pn : 'Перенести'}</button>
+    </div>` : ''}`;
   }
   const km = svcFormatKm(f.mileage);
   const mv = svcMoveCur();
@@ -14351,6 +15209,14 @@ svcSectionEl.addEventListener('click', (e) => {
   }
   if(e.target.closest('[data-svc-delete]')){ svcConfirmDeleteFolder(); return; }
   if(e.target.closest('#svcNewItemBtn')){ svcDoAddItem(); return; }
+  const pinB = e.target.closest('[data-svc-pin]');
+  if(pinB){
+    const f = svcFolderById(svcOpenFolderId);
+    if(!f) return;
+    svcFlushLocalSave();
+    if(svcTogglePin(f, pinB.getAttribute('data-svc-pin'))){ svcSave(); svcRerenderGroups(); }
+    return;
+  }
   const rm = e.target.closest('[data-svc-rm]');
   if(rm){
     const f = svcFolderById(svcOpenFolderId);
@@ -17600,6 +18466,7 @@ const authSubmitBtn = document.getElementById('authSubmitBtn');
 const authToggleBtn = document.getElementById('authToggleBtn');
 const authSubtitle = document.getElementById('authSubtitle');
 const authHint = document.getElementById('authHint');
+const authOferta = document.getElementById('authOferta');
 let authMode = 'login';
 
 function setAuthMode(mode){
@@ -17610,11 +18477,13 @@ function setAuthMode(mode){
     authSubmitBtn.textContent = 'Войти';
     authToggleBtn.textContent = 'Нет аккаунта? Зарегистрироваться';
     authHint.style.display = 'none';
+    if(authOferta) authOferta.style.display = 'none';
   } else {
     authSubtitle.textContent = 'Создайте аккаунт';
     authSubmitBtn.textContent = 'Зарегистрироваться';
     authToggleBtn.textContent = 'Уже есть аккаунт? Войти';
     authHint.style.display = 'block';
+    if(authOferta) authOferta.style.display = 'block';
   }
 }
 authToggleBtn.addEventListener('click', () => setAuthMode(authMode === 'login' ? 'register' : 'login'));
@@ -18446,6 +19315,8 @@ const NAV_LAYERS = [
   { n:'ocr',         open:() => navShow('ocrResultOverlay'),   close:() => document.getElementById('ocrResultClose').click() },
   { n:'attachSrc',   open:() => navShow('attachSrcOverlay'),   close:() => closeAttachSourceSheet() },
   { n:'diag',        open:() => navFlex('diagOverlay'),        close:() => document.getElementById('diagBack').click() },
+  { n:'subscription', open:() => navFlex('subOverlay'),       close:() => { document.getElementById('subOverlay').style.display = 'none'; } },
+  { n:'maxNotify',   open:() => navFlex('maxOverlay'),         close:() => { if(window.maxNotifyClose) window.maxNotifyClose(); else document.getElementById('maxOverlay').style.display = 'none'; } },
   { n:'backups',     open:() => navFlex('backupsOverlay'),     close:() => document.getElementById('backupsCloseBtn').click() },
   { n:'changePass',  open:() => navFlex('changePassOverlay'),  close:() => document.getElementById('cpCancelBtn').click() },
   { n:'pdf',         open:() => navShow('pdfViewer'),          close:() => document.getElementById('pdfClose').click() },
@@ -18458,6 +19329,7 @@ const NAV_LAYERS = [
   { n:'editor',      open:() => navShow('editorOverlay'),      close:() => editorRequestExit() },
   { n:'svcDetail',   open:() => navShow('svcDetailOverlay'),   close:() => svcRequestCloseDetail() },
   { n:'carDetail',   open:() => navShow('svcCarDetailOverlay'),close:() => carRequestClose() },
+  { n:'reminders',   open:() => navFlex('remOverlay'),         close:() => { document.getElementById('remOverlay').style.display = 'none'; } },
   { n:'drawer',      open:() => navShow('drawer'),             close:() => { drawer.classList.remove('show'); overlay.classList.remove('show'); } },
   { n:'svcMoveMode', open:() => currentSection === 'service' && !!svcMoveCur(), close:() => { svcMove = null; renderService(); } },
   { n:'svcFolder',   open:() => currentSection === 'service' && !!svcOpenFolderId, close:() => svcRequestCloseFolder() },
@@ -18865,6 +19737,269 @@ document.getElementById('backupsBtn')?.addEventListener('click', (e) => {
 document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   backupsOverlay.style.display = 'none';
 });
+
+// ---- «Подписка» (меню): только показ. Первый месяц бесплатно, дальше 490 ₽/мес. Оплата пока не подключена, ничего не блокируется. ----
+// Дата начала — дата регистрации из Firebase Auth (ничего не записывается). Аккаунты, созданные до LEGACY_BEFORE, — «Бесплатно».
+(function setupSubscription(){
+  const btn = document.getElementById('subBtn'), ov = document.getElementById('subOverlay'), box = document.getElementById('subBox'), val = document.getElementById('subVal');
+  if(!btn || !ov || !box || !val) return;
+  const LEGACY_BEFORE = Date.UTC(2026, 11, 14, 16, 0), TRIAL_DAYS = 30, DAY = 86400000;
+  const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  const dateRu = (ts) => { const d = new Date(ts); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  function info(){
+    let created = NaN;
+    try{ created = Date.parse(auth.currentUser.metadata.creationTime); }catch(e){}
+    if(!isFinite(created)) return { kind: 'unknown' };
+    if(created < LEGACY_BEFORE) return { kind: 'legacy' };
+    const end = created + TRIAL_DAYS * DAY, left = Math.ceil((end - Date.now()) / DAY);
+    return left > 0 ? { kind: 'trial', left, end } : { kind: 'over', end };
+  }
+  const T = '<div style="font-size:17px;font-weight:700;color:var(--ink);margin-bottom:10px;">Подписка</div>';
+  const CLOSE = '<button type="button" id="subCloseBtn" style="display:block;width:100%;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;margin-top:16px;background:var(--concrete);color:var(--ink);cursor:pointer;">Закрыть</button><div style="text-align:center;margin-top:14px;font-size:13px;"><a href="https://vreyse.ru/oferta.html" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">Публичная оферта</a></div>';
+  const PRICE = '<div style="border-top:1px solid var(--concrete);padding-top:12px;font-size:14px;color:var(--ink);">Дальше — 490 ₽ в месяц</div><div style="font-size:12.5px;color:var(--muted);margin-top:6px;">Оплата пока не подключена. Ничего не блокируется.</div>';
+  const PAYBTN = (t) => '<button type="button" id="subPayBtn" style="display:block;width:100%;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:600;margin-top:14px;background:#2563eb;color:#fff;cursor:pointer;">' + t + '</button>';
+  function days(n){ const m = n % 10, h = n % 100; return (m === 1 && h !== 11) ? 'день' : ((m >= 2 && m <= 4 && (h < 12 || h > 14)) ? 'дня' : 'дней'); }
+  function update(){
+    const i = info();
+    val.textContent = i.kind === 'trial' ? (i.left + ' дн.') : (i.kind === 'legacy' ? 'Бесплатно' : (i.kind === 'over' ? 'Закончился' : ''));
+  }
+  function draw(){
+    const i = info();
+    if(i.kind === 'trial') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц</div><div style="margin:6px 0 2px;"><span style="font-size:40px;font-weight:800;color:var(--ink);">' + i.left + '</span> <span style="font-size:15px;color:var(--muted);font-weight:600;">' + days(i.left) + (days(i.left) === 'день' ? ' остался' : ' осталось') + '</span></div><div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">до ' + dateRu(i.end) + '</div><div style="border-top:1px solid var(--concrete);padding-top:12px;font-size:14px;color:var(--ink);">Далее 490 ₽ в месяц</div>' + PAYBTN('Привязать карту') + '<div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;line-height:1.4;">Списание начнётся после бесплатного месяца. Отменить можно в любой момент.</div>' + CLOSE;
+    else if(i.kind === 'over') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Бесплатный месяц закончился</div><div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.45;">Все ваши заявки доступны.</div><div style="border-top:1px solid var(--concrete);margin-top:14px;padding-top:12px;font-size:14px;color:var(--ink);">490 ₽ в месяц</div>' + PAYBTN('Оплатить 490 ₽') + CLOSE;
+    else if(i.kind === 'legacy') box.innerHTML = T + '<div style="font-size:15px;color:var(--ink);font-weight:600;">Для вашего аккаунта</div><div style="font-size:34px;font-weight:800;color:var(--ink);margin:6px 0 14px;">Бесплатно</div>' + PRICE + CLOSE;
+    else box.innerHTML = T + '<div style="font-size:14px;color:var(--muted);">Не удалось определить дату регистрации. Попробуйте позже.</div>' + CLOSE;
+  }
+  function close(){ ov.style.display = 'none'; }
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(err){}
+    draw(); ov.style.display = 'flex';
+  });
+  box.addEventListener('click', (e) => {
+    if(e.target.closest('#subCloseBtn')) close();
+    else if(e.target.closest('#subPayBtn')) showToast('Оплата скоро будет подключена', 3000);
+  });
+  ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
+  const mb = document.getElementById('menuBtn'); if(mb) mb.addEventListener('click', update, true);
+  setTimeout(update, 1500); setTimeout(update, 5000);
+})();
+
+// ---- «Уведомления в Max» (меню): код для привязки бота, статус, отключение ----
+// Данные заявок и синхронизация не затрагиваются: пишется только users/{uid}/maxLink/code (код, 10 минут)
+// и users/{uid}/maxLink/state (признак «подключено», его ставит сервер после того, как бот получил код).
+(function setupMaxNotify(){
+  const btn = document.getElementById('maxBtn'), ov = document.getElementById('maxOverlay'), box = document.getElementById('maxBox'), val = document.getElementById('maxVal');
+  if(!btn || !ov || !box || !val) return;
+  const BOT_URL = 'https://max.ru/id026503371894_bot';
+  const B = 'display:block;width:100%;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;margin-top:10px;cursor:pointer;';
+  const T = '<div style="font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px;">Уведомления в Max</div>';
+  const CLOSE = '<button type="button" id="maxCloseBtn" style="' + B + 'background:var(--concrete);color:var(--ink);">Закрыть</button>';
+  let linked = null, unsub = null, code = '';
+  // выключатели видов уведомлений (по умолчанию все включены; хранятся в users/{uid}/maxLink/state, сервер читает их перед отправкой)
+  const PK = [['nNew', '🆕 Новые заявки'], ['nRem', '🔔 Мои напоминания'], ['nPay', '💰 Срок оплаты']];
+  let pf = { nNew: true, nRem: true, nPay: true, payHour: 8 };
+  const setPf = (d) => { const h = d && Number(d.payHour); pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false), payHour: (Number.isInteger(h) && h >= 6 && h <= 20) ? h : 8 }; };
+  // Час (по Уфе), в который приходят сообщения об оплате: 6–20, по умолчанию 8.
+  const hourHtml = () => { let o = ''; for(let h = 6; h <= 20; h++) o += '<option value="' + h + '"' + (h === pf.payHour ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>'; return '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--concrete);padding:10px 0;font-size:15px;color:var(--ink);font-weight:600;"><span>🕘 Время сообщений</span><select id="maxHourSel" style="border:none;background:none;font-size:15px;font-weight:700;color:var(--ink);font-family:inherit;text-align:right;text-align-last:right;padding:6px 0 6px 6px;cursor:pointer;">' + o + '</select></div><div style="font-size:12px;color:var(--muted);margin:6px 0 2px;">Во сколько приходят сообщения о сроке оплаты. Напоминания 🔔 приходят точно в то время, что ты поставил.</div>'; };
+  const swHtml = (on) => '<span style="flex:none;width:46px;height:28px;border-radius:14px;position:relative;background:' + (on ? '#16a34a' : 'var(--concrete)') + ';"><span style="position:absolute;top:3px;' + (on ? 'right:3px;' : 'left:3px;') + 'width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span></span>';
+  const rowsHtml = () => PK.map(([k, t]) => '<button type="button" data-pk="' + k + '" style="display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid var(--concrete);padding:13px 0;font-size:15px;color:var(--ink);font-weight:600;cursor:pointer;text-align:left;"><span>' + t + '</span>' + swHtml(pf[k]) + '</button>').join('');
+  const ref = (n) => db.collection('users').doc(currentUID).collection('maxLink').doc(n);
+  const setVal = () => { val.textContent = linked === true ? 'Вкл' : (linked === false ? 'Выкл' : ''); };
+  const fmt = (c) => c.slice(0, 3) + ' ' + c.slice(3);
+  const genCode = () => { const a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return String(100000 + (a[0] % 900000)); };
+  function draw(){
+    if(linked){
+      box.innerHTML = T +
+        '<div style="font-size:15px;color:var(--ink);font-weight:600;margin:12px 0 6px;">✅ Max подключён</div>' +
+        '<div style="margin-bottom:2px;">' + rowsHtml() + hourHtml() + '</div>' +
+        '<button type="button" id="maxOffBtn" style="' + B + 'background:var(--concrete);color:var(--danger);margin-top:16px;">Отключить</button>' + CLOSE;
+    } else {
+      box.innerHTML = T +
+        '<div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Новые заявки, напоминания 🔔 и сроки оплаты придут в Max.</div>' +
+        '<div style="font-size:14px;color:var(--ink);font-weight:600;">1. Нажмите «Начать» у бота</div>' +
+        '<button type="button" id="maxBotBtn" style="' + B + 'background:#2563eb;color:#fff;">Открыть бота в Max</button>' +
+        '<div style="font-size:14px;color:var(--ink);font-weight:600;margin-top:16px;">2. Отправьте боту этот код</div>' +
+        '<div style="font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--ink);margin:10px 0 2px;font-family:monospace;">' + fmt(code) + '</div>' +
+        '<div style="font-size:12px;color:var(--muted);text-align:center;">Код действует 10 минут</div>' +
+        '<div style="margin-top:6px;">' + CLOSE.replace('margin-top:10px;', 'margin-top:16px;') + '</div>';
+    }
+  }
+  function close(){
+    ov.style.display = 'none';
+    if(unsub){ try{ unsub(); }catch(e){} unsub = null; }
+    if(linked !== true && currentUID){ try{ ref('code').delete().catch(() => {}); }catch(e){} }
+  }
+  window.maxNotifyClose = close;
+  window.__maxGauge = () => ({ linked, nNew: pf.nNew, nRem: pf.nRem, nPay: pf.nPay, payHour: pf.payHour });
+  async function openDlg(e){
+    if(e) e.stopPropagation();
+    drawer.classList.remove('show'); overlay.classList.remove('show');
+    if(!currentUID){ showToast('Сначала войдите в аккаунт', 2500); return; }
+    box.innerHTML = T + '<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">Загрузка...</div>';
+    ov.style.display = 'flex';
+    try{
+      const st = await ref('state').get();
+      linked = !!(st.exists && st.data().linked === true);
+      setPf(st.exists ? st.data() : null);
+      setVal();
+      if(!linked){ code = genCode(); await ref('code').set({ code, exp: Date.now() + 600000, createdAt: Date.now() }); }
+      draw();
+      unsub = ref('state').onSnapshot(s => {
+        const l = !!(s.exists && s.data().linked === true);
+        setPf(s.exists ? s.data() : null);
+        if(l !== linked && ov.style.display === 'flex'){ linked = l; setVal(); draw(); if(l) showToast('Max подключён', 2500); }
+      }, () => {});
+    }catch(err){
+      box.innerHTML = T + '<div style="font-size:13px;color:var(--danger);margin:10px 0;">Не удалось получить код. Проверьте интернет и попробуйте ещё раз.</div>' + CLOSE;
+    }
+  }
+  btn.addEventListener('click', openDlg);
+  box.addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if(!t) return;
+    if(t.dataset && t.dataset.pk){
+      const k = t.dataset.pk, nv = !pf[k];
+      pf[k] = nv; draw();
+      try{ ref('state').set({ [k]: nv }, { merge: true }).catch(() => { pf[k] = !nv; draw(); showToast('Не удалось сохранить. Проверьте интернет', 3000); }); }catch(err){}
+      return;
+    }
+    if(t.id === 'maxCloseBtn') close();
+    else if(t.id === 'maxBotBtn') mapsLink(BOT_URL);
+    else if(t.id === 'maxOffBtn'){
+      try{ await ref('state').set({ linked: false, at: Date.now() }); linked = false; setVal(); close(); showToast('Max отключён', 2500); }
+      catch(err){ showToast('Не удалось отключить. Проверьте интернет', 3000); }
+    }
+  });
+  box.addEventListener('change', (e) => {
+    const sel = e.target && e.target.id === 'maxHourSel' ? e.target : null; if(!sel) return;
+    const prev = pf.payHour, nv = parseInt(sel.value, 10);
+    if(!(nv >= 6 && nv <= 20)) return;
+    pf.payHour = nv;
+    try{ ref('state').set({ payHour: nv }, { merge: true }).catch(() => { pf.payHour = prev; draw(); showToast('Не удалось сохранить. Проверьте интернет', 3000); }); }catch(err){}
+  });
+  ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
+  // значок «Вкл/Выкл» в меню: одно чтение при открытии меню
+  const mb = document.getElementById('menuBtn');
+  if(mb) mb.addEventListener('click', () => {
+    if(!currentUID) return;
+    try{ ref('state').get().then(st => { linked = !!(st.exists && st.data().linked === true); setVal(); }).catch(() => {}); }catch(e){}
+  });
+})();
+
+// ---- «Напоминания» (меню): общий экран — календарь месяца ⇄ список. Только чтение: данные заявок не меняются ----
+// Показывает 🔔 напоминания и 💰 «Оплата до» из заявок. Нажатие на строку открывает заявку.
+(function setupRemindersScreen(){
+  const btn = document.getElementById('remBtn'), ov = document.getElementById('remOverlay'), body = document.getElementById('remBody');
+  const tgl = document.getElementById('remToggle'), val = document.getElementById('remVal');
+  if(!btn || !ov || !body || !tgl) return;
+  const MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const MONF = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const SVG_LIST = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const SVG_CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  let mode = 'cal', cy = 0, cm = 0, sel = '';
+  const dk = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const titleOfNote = (n) => String(n.title || String(n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия').trim();
+  function items(){
+    const start = dayStart(), out = [];
+    (typeof notes !== 'undefined' ? notes : []).forEach((n) => {
+      if(!n || n.trashed || n.archived || n.stage === 'superseded') return;
+      const nm = titleOfNote(n), num = n.number != null ? '№' + n.number + ' ' : '';
+      if(n.reminderAt && n.reminderAt >= start) out.push({ k: 'bell', at: n.reminderAt, id: n.id, t: String(n.reminderText || '').trim() || nm, sub: num + nm });
+      if(n.dueAt && getPaymentStatus(n) !== 'full'){
+        const late = n.dueAt < start;
+        out.push({ k: 'pay', at: n.dueAt, late, id: n.id, t: nm, sub: (n.number != null ? '№' + n.number + ' · ' : '') + (late ? 'оплата просрочена' : 'оплата до') + (n.payWarnDays ? ' (за ' + n.payWarnDays + ' дн.)' : '') });
+      }
+    });
+    out.sort((a, b) => a.at - b.at);
+    return out;
+  }
+  function whenText(it, withDate){
+    const d = new Date(it.at);
+    if(it.k === 'bell') return (withDate ? d.getDate() + ' ' + MON[d.getMonth()] + ', ' : '') + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return withDate ? d.getDate() + ' ' + MON[d.getMonth()] : '';
+  }
+  function rowHtml(it, withDate){
+    const red = it.k === 'pay' && it.late;
+    return '<div data-ropen="' + it.id + '" style="display:flex;gap:12px;align-items:flex-start;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;">' +
+      '<div style="font-size:19px;width:26px;text-align:center;">' + (it.k === 'bell' ? '🔔' : '💰') + '</div>' +
+      '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--ink);word-break:break-word;">' + escapeHtml(it.t) + '</div>' +
+      '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-word;">' + escapeHtml(it.sub) + '</div></div>' +
+      '<div style="font-size:13px;font-weight:700;white-space:nowrap;color:' + (red ? 'var(--danger)' : 'var(--ink)') + ';">' + whenText(it, withDate) + '</div></div>';
+  }
+  const head = (t) => '<div style="font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:18px 4px 2px;">' + t + '</div>';
+  function listHtml(all){
+    if(!all.length) return '<div style="text-align:center;color:var(--muted);font-size:14px;padding:40px 0;">Напоминаний нет</div>';
+    const start = dayStart(), tom = start + 86400000, after = tom + 86400000;
+    const g = [['Просрочено', all.filter(i => i.k === 'pay' && i.late)], ['Сегодня', all.filter(i => !(i.k === 'pay' && i.late) && i.at < tom)],
+      ['Завтра', all.filter(i => i.at >= tom && i.at < after)], ['Позже', all.filter(i => i.at >= after)]];
+    return g.filter(x => x[1].length).map(x => head(x[0]) + x[1].map(i => rowHtml(i, x[0] === 'Позже' || x[0] === 'Просрочено')).join('')).join('');
+  }
+  function calHtml(all){
+    const start = dayStart(), byDay = {};
+    all.forEach((i) => { (byDay[dk(i.at)] = byDay[dk(i.at)] || []).push(i); });
+    const first = (new Date(cy, cm, 1).getDay() + 6) % 7, dim = new Date(cy, cm + 1, 0).getDate(), today = dk(Date.now());
+    let cells = '';
+    for(let i = 0; i < first; i++) cells += '<div></div>';
+    for(let d = 1; d <= dim; d++){
+      const key = cy + '-' + pad(cm + 1) + '-' + pad(d), list = byDay[key] || [];
+      const kinds = [];
+      if(list.some(i => i.k === 'pay' && i.late)) kinds.push('var(--danger)');
+      if(list.some(i => i.k === 'bell')) kinds.push('#2563eb');
+      if(list.some(i => i.k === 'pay' && !i.late)) kinds.push('#16a34a');
+      const isT = key === today, isS = key === sel;
+      cells += '<div data-rday="' + key + '" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;">' +
+        '<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;font-weight:' + (isT || isS ? 700 : 500) + ';' +
+        (isT ? 'background:var(--ink);color:var(--surface);' : (isS ? 'box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);' : 'color:var(--ink);')) + '">' + d + '</div>' +
+        '<div style="height:6px;line-height:6px;">' + kinds.map(c => '<span style="width:6px;height:6px;border-radius:50%;background:' + c + ';display:inline-block;margin:0 1px;"></span>').join('') + '</div></div>';
+    }
+    const wd = ['пн','вт','ср','чт','пт','сб','вс'].map(x => '<div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;">' + x + '</div>').join('');
+    const dayList = byDay[sel] || [];
+    const sd = sel ? sel.split('-').map(Number) : null;
+    return '<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 4px 10px;">' +
+      '<button type="button" data-rnav="-1" style="width:42px;height:36px;border:none;background:none;font-size:24px;color:var(--muted);cursor:pointer;">‹</button>' +
+      '<span style="font-size:17px;font-weight:700;color:var(--ink);">' + MONF[cm] + ' ' + cy + '</span>' +
+      '<button type="button" data-rnav="1" style="width:42px;height:36px;border:none;background:none;font-size:24px;color:var(--muted);cursor:pointer;">›</button></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);">' + wd + cells + '</div>' +
+      (sd ? head(sd[2] + ' ' + ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][sd[1] - 1]) +
+        (dayList.length ? dayList.map(i => rowHtml(i, false)).join('') : '<div style="color:var(--muted);font-size:14px;padding:14px 4px;">В этот день ничего нет</div>') : '');
+  }
+  function render(){
+    if(!cy){ const n = new Date(); cy = n.getFullYear(); cm = n.getMonth(); }
+    if(!sel) sel = dk(Date.now());
+    const all = items();
+    tgl.innerHTML = mode === 'cal' ? SVG_LIST : SVG_CAL;
+    tgl.title = mode === 'cal' ? 'Показать списком' : 'Показать календарём';
+    body.innerHTML = mode === 'cal' ? calHtml(all) : listHtml(all);
+  }
+  function openScr(e){
+    if(e) e.stopPropagation();
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(_){}
+    const n = new Date(); cy = n.getFullYear(); cm = n.getMonth(); sel = dk(Date.now());
+    render();
+    ov.style.display = 'flex';
+    body.scrollTop = 0;
+  }
+  btn.addEventListener('click', openScr);
+  tgl.addEventListener('click', () => { mode = mode === 'cal' ? 'list' : 'cal'; render(); body.scrollTop = 0; });
+  body.addEventListener('click', (e) => {
+    const nv = e.target.closest('[data-rnav]');
+    if(nv){ cm += parseInt(nv.getAttribute('data-rnav'), 10); if(cm < 0){ cm = 11; cy--; } if(cm > 11){ cm = 0; cy++; } render(); return; }
+    const dy = e.target.closest('[data-rday]');
+    if(dy){ sel = dy.getAttribute('data-rday'); render(); return; }
+    const op = e.target.closest('[data-ropen]');
+    if(op){ const n = (typeof notes !== 'undefined' ? notes : []).find(x => String(x.id) === op.getAttribute('data-ropen')); if(n) openEditor(n, false); }
+  });
+  // после закрытия заявки список обновляется (мог измениться срок или напоминание)
+  const ed = document.getElementById('editorOverlay');
+  if(ed) new MutationObserver(() => { if(ov.style.display === 'flex' && !ed.classList.contains('show')) render(); }).observe(ed, { attributes: true, attributeFilter: ['class'] });
+  // число в меню: просрочено + на сегодня
+  const mb = document.getElementById('menuBtn');
+  if(mb) mb.addEventListener('click', () => {
+    try{ const tom = dayStart() + 86400000; const c = items().filter(i => i.at < tom).length; val.textContent = c ? String(c) : ''; }catch(_){}
+  });
+})();
 
 // ---- «Супердиагностика» в меню: одна строка и кнопка «Скачать» ----
 (function setupSuperDiag(){
@@ -19973,7 +21108,7 @@ function refreshFromCloudOnResume(){
   // (setupNativeBackButton), плюс экран входа — везде здесь жест тянуть
   // вниз не должен запускать обновление списка под ними.
   const BLOCKING_OVERLAY_IDS = ['confirmOverlay', 'lightbox', 'ocrResultOverlay', 'drawer',
-    'backupsOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
+    'backupsOverlay', 'maxOverlay', 'subOverlay', 'remOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
     'editorOverlay', 'expSheetOverlay', 'svcSheetOverlay', 'svcMoveOverlay', 'svcDetailOverlay', 'svcCarDetailOverlay', 'authOverlay'];
 
   function blockingOverlayOpen(){
