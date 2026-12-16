@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-15 23:46 (меню прокручивается)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-16 14:45 (вес Новых общий в облаке)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -13197,11 +13197,103 @@ function stageMenuOpen(id, anchor){
 }
 document.addEventListener('click', (e) => { if(stageMenuEl && !e.target.closest('#stageMenu') && !e.target.closest('[data-stagechip]')) stageMenuClose(); }, true);
 document.getElementById('main').addEventListener('scroll', stageMenuClose, { passive: true });
-// Вес «Новых» хранится на этом телефоне (не в облаке): набор заявок пачки {id: тонны}. Заявка ушла в «Загружено» — её тонны остаются в пачке;
-// пока в «Новых» есть хоть одна заявка, цифра не уменьшается; новая заявка прибавляется, удалённая/в архиве/в корзине — вычитается; при 0 заявок в «Новых» цифра сбрасывается.
+// Вес «Новых» — «пачка» {id заявки: тонны}. Хранится на телефоне И в облаке (users/{uid}.newTons, строка JSON {e, m}), чтобы цифра была одинаковой на всех устройствах.
+// Заявка ушла в «Загружено» — её тонны остаются в пачке; пока в «Новых» есть хоть одна заявка, цифра не уменьшается; новая заявка прибавляется,
+// удалённая/в архиве/в корзине — вычитается (в пачке ставится 0, чтобы это дошло и до других устройств); при 0 заявок в «Новых» пачка сбрасывается (e — номер сброса: пачка с большим e побеждает).
 const NEWTONS_KEY = 'vreyse_newtons_v1';
+const NEWTONS_EP_KEY = 'vreyse_newtons_ep_v1';
+const NEWTONS_OWNER_KEY = 'vreyse_newtons_uid_v1';
 let newTonsMap = (function(){ try{ const o = JSON.parse(localStorage.getItem(NEWTONS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } })();
+let newTonsEpoch = (function(){ try{ const v = parseInt(localStorage.getItem(NEWTONS_EP_KEY) || '0', 10); return v > 0 ? v : 0; }catch(e){ return 0; } })();
+let lastSyncedNewTonsJSON = null, newTonsFlushInFlight = null, newTonsFlushAgain = false, newTonsRetryTimer = null;
+function newTonsSaveLocal(){ try{ localStorage.setItem(NEWTONS_KEY, JSON.stringify(newTonsMap)); localStorage.setItem(NEWTONS_EP_KEY, String(newTonsEpoch)); }catch(e){} }
+// Пачка принадлежит аккаунту: при входе под другим аккаунтом чужие тонны не должны попасть в его облако.
+function newTonsReady(){ try{ return !!initialCloudBaselineReady; }catch(e){ return false; } }   // до объявления флага (раннее обращение) считаем «не готово»
+function newTonsEnsureOwner(){
+  let uid = null; try{ uid = currentUID; }catch(e){}
+  if(!uid) return;
+  let own = null; try{ own = localStorage.getItem(NEWTONS_OWNER_KEY); }catch(e){}
+  if(own === uid) return;
+  if(own){ newTonsMap = {}; newTonsEpoch = 0; lastSyncedNewTonsJSON = null; newTonsSaveLocal(); }   // пачка прежнего аккаунта
+  try{ localStorage.setItem(NEWTONS_OWNER_KEY, uid); }catch(e){}
+}
+function newTonsClean(o){
+  const out = { e: 0, m: {} };
+  if(!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  const e = Number(o.e); out.e = (isFinite(e) && e > 0) ? Math.floor(e) : 0;
+  const m = o.m;
+  if(m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(k => { const t = Number(m[k]); if(k && isFinite(t) && t >= 0 && t < 100000) out.m[k] = t; });
+  return out;
+}
+function newTonsJSON(o){ const c = newTonsClean(o); const m = {}; Object.keys(c.m).sort().forEach(k => { m[k] = c.m[k]; }); return JSON.stringify({ e: c.e, m }); }
+function newTonsCur(){ return { e: newTonsEpoch, m: newTonsMap }; }
+function newTonsParse(raw){ if(typeof raw === 'string'){ try{ return newTonsClean(JSON.parse(raw)); }catch(e){ return newTonsClean(null); } } return newTonsClean(raw); }
+function newTonsDirty(){
+  if(lastSyncedNewTonsJSON == null) return Object.keys(newTonsMap).length > 0 || newTonsEpoch > 0;
+  return newTonsJSON(newTonsCur()) !== lastSyncedNewTonsJSON;
+}
+function newTonsScheduleFlush(){ try{ scheduleCloudSave(); }catch(e){} }   // дальше flushCloudSave() сам вызовет flushNewTons()
+// ЕДИНСТВЕННОЕ место, где пачка из облака сливается с локальной (живая подписка, возврат в приложение, итог отправки).
+// Больший номер сброса побеждает целиком; при равном — по заявкам, значение из облака главнее. Возвращает true, если локальная пачка изменилась.
+function newTonsApplyCloud(raw){
+  newTonsEnsureOwner();
+  const cloud = newTonsParse(raw);
+  const before = newTonsJSON(newTonsCur());
+  if(cloud.e > newTonsEpoch){ newTonsEpoch = cloud.e; newTonsMap = Object.assign({}, cloud.m); }
+  else if(cloud.e === newTonsEpoch){ newTonsMap = Object.assign({}, newTonsMap, cloud.m); }
+  lastSyncedNewTonsJSON = newTonsJSON(cloud);
+  const nowJ = newTonsJSON(newTonsCur());
+  if(nowJ !== lastSyncedNewTonsJSON) newTonsScheduleFlush();
+  if(nowJ !== before){ newTonsSaveLocal(); try{ cargoTabsUpdate(); }catch(e){} return true; }
+  return false;
+}
+// Отправка — отдельная цепочка (как у остатков топлива): сбой или отказ правил не блокирует заявки и расходы.
+// Транзакция читает облачное значение, сливает (своё главнее по каждой заявке) и пишет только если что-то реально отличается.
+function flushNewTons(){
+  if(!currentUID || suppressCloudSave || !initialCloudBaselineReady || !cloudWritesAllowedThisSession) return Promise.resolve();
+  newTonsEnsureOwner();
+  if(!newTonsDirty()) return Promise.resolve();
+  if(navigator.onLine === false) return Promise.resolve();
+  if(newTonsFlushInFlight){ newTonsFlushAgain = true; return newTonsFlushInFlight; }
+  if(newTonsRetryTimer){ clearTimeout(newTonsRetryTimer); newTonsRetryTimer = null; }
+  const uid = currentUID, gen = authGeneration;
+  const userRef = db.collection('users').doc(uid);
+  const mine = newTonsClean({ e: newTonsEpoch, m: newTonsMap });   // снимок на момент отправки
+  let wrote = false;
+  const run = db.runTransaction(tx => tx.get(userRef).then(snap => {
+    wrote = false;
+    const raw = snap.exists ? (snap.data() || {}).newTons : null;
+    const cloud = newTonsParse(raw);
+    let merged;
+    if(cloud.e > mine.e) merged = cloud;
+    else if(cloud.e < mine.e) merged = mine;
+    else merged = { e: mine.e, m: Object.assign({}, cloud.m, mine.m) };
+    if(typeof raw !== 'string' || newTonsJSON(merged) !== newTonsJSON(cloud)){
+      tx.set(userRef, { newTons: newTonsJSON(merged) }, { merge: true });
+      wrote = true;
+    }
+    return merged;
+  })).then(merged => {
+    if(currentUID !== uid || authGeneration !== gen) return;
+    newTonsApplyCloud(merged);   // облако теперь = merged; свежие локальные правки за время отправки уйдут следующим кругом
+    if(wrote) diagSafe(() => DIAG.log('newtons.sync.ok', 'info', 'firebase:flushNewTons', { msg: 'Вес «Новых» отправлен в облако (заявок в пачке: ' + Object.keys(merged.m).length + ')' }));
+  }).catch(e => {
+    if(currentUID !== uid || authGeneration !== gen) return;
+    const code = e && e.code ? e.code : (e && e.message ? e.message : 'ошибка');
+    console.warn('Не удалось отправить вес «Новых»:', e);
+    const quiet = navigator.onLine === false || code === 'unavailable' || code === 'deadline-exceeded';
+    if(!quiet) diagSafe(() => DIAG.log('newtons.sync.fail', 'error', 'firebase:flushNewTons', { now: true, msg: 'Вес «Новых» не отправлен в облако: ' + code + (code === 'permission-denied' ? ' (правила Firestore не разрешают поле newTons)' : '') }));
+    if(code !== 'permission-denied') newTonsRetryTimer = setTimeout(() => { newTonsRetryTimer = null; flushNewTons(); }, quiet ? 15000 : 30000);
+  }).then(() => {
+    newTonsFlushInFlight = null;
+    if(newTonsFlushAgain){ newTonsFlushAgain = false; flushNewTons(); }
+  });
+  newTonsFlushInFlight = run;
+  return run;
+}
+window.addEventListener('online', () => { flushNewTons(); });
 function newTonsSum(){
+  newTonsEnsureOwner();
   let changed = false, cnt = 0;
   const byId = {};
   for(const n of notes){ if(n) byId[String(n.id)] = n; }
@@ -13211,14 +13303,17 @@ function newTonsSum(){
     const t = cargoTonsOf(n.text), id = String(n.id);
     if(newTonsMap[id] !== t){ newTonsMap[id] = t; changed = true; }
   }
-  if(cnt === 0){ if(Object.keys(newTonsMap).length){ newTonsMap = {}; changed = true; } }
-  else {
+  // Сброс и вычитание — только когда заявки уже подтверждены облаком: иначе на только что подключённом телефоне (заявок ещё нет) общая пачка обнулилась бы.
+  if(cnt === 0){
+    if(newTonsReady() && Object.keys(newTonsMap).length){ newTonsMap = {}; newTonsEpoch += 1; changed = true; }
+  }
+  else if(newTonsReady()){
     for(const id of Object.keys(newTonsMap)){
       const n = byId[id];
-      if(!n || n.archived || n.trashed || isMark(n)){ delete newTonsMap[id]; changed = true; }   // заявку удалили — её вес вычитается
+      if((!n || n.archived || n.trashed || isMark(n)) && newTonsMap[id] !== 0){ newTonsMap[id] = 0; changed = true; }   // заявку удалили — её вес вычитается (0 уйдёт и на другие устройства)
     }
   }
-  if(changed){ try{ localStorage.setItem(NEWTONS_KEY, JSON.stringify(newTonsMap)); }catch(e){} }
+  if(changed){ newTonsSaveLocal(); if(newTonsDirty()) newTonsScheduleFlush(); }
   if(cnt === 0) return '';
   let sum = 0; for(const id of Object.keys(newTonsMap)) sum += newTonsMap[id] || 0;
   const r = Math.round(sum * 10) / 10;
@@ -17902,6 +17997,7 @@ function flushCloudSave(){
   flushServiceFolders();
   flushCarNotes();
   flushFuelBalances();   // остатки топлива — отдельная цепочка (см. flushFuelBalances)
+  flushNewTons();   // вес «Новых» — отдельная цепочка (см. flushNewTons)
   if(cloudSaveTimer){ clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
   if(cloudSaveInFlight){
     // Предыдущая отправка ещё летит — не запускаем вторую поверх неё (см.
@@ -18897,6 +18993,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     if('monthlyGoal' in d) monthlyGoal = d.monthlyGoal;
     if('expenseCategories' in d) expenseCategories = d.expenseCategories || [];
     fuelApplyCloud(d.fuelBalances);   // поля в облаке может не быть вовсе — тогда локальные остатки будут отправлены
+    newTonsApplyCloud(d.newTons);   // пачка тонн «Новых»: поля может не быть — тогда локальная будет отправлена
     lastSyncedMetaJSON = JSON.stringify(metaSnapshotForSync());
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); } catch(e){}
     renderContent();
@@ -21145,6 +21242,7 @@ function refreshFromCloudOnResume(){
       if('monthlyGoal' in d) monthlyGoal = d.monthlyGoal;
       if('expenseCategories' in d) expenseCategories = d.expenseCategories || [];
       if(fuelApplyCloud(d.fuelBalances)) touched = true;
+      if(newTonsApplyCloud(d.newTons)) touched = true;
       lastSyncedMetaJSON = JSON.stringify(metaSnapshotForSync());
     }
     notesSnap.forEach(docSnap => {
