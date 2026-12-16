@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-16 21:14 (Реквизиты только в оферте)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-16 21:51 (Диагностика меню)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -6715,6 +6715,36 @@ drawer.addEventListener('click', (e) => {
   searchQuery = ''; document.getElementById('searchInput').value = '';
   renderContent();
 });
+
+// ---- ДИАГНОСТИКА меню (только наблюдение, ничего не меняет и не блокирует жесты) ----
+// Зачем: на телефоне меню не прокручивается и кнопка «Выйти» не видна. В журнал пишем размеры меню при открытии
+// и итог каждого касания пальцем по меню (сдвинулось ли, отменял ли кто-то жест). Не больше 14 записей за запуск.
+(function(){
+  let n = 0, g = null;
+  const put = (type, msg, d) => { if(n >= 14) return; n++; diagSafe(() => DIAG.log(type, 'info', 'drawer', { msg, d })); };
+  const sizes = () => {
+    const cs = getComputedStyle(drawer), lb = document.getElementById('logoutBtn'), lr = lb ? lb.getBoundingClientRect() : null, dr = drawer.getBoundingClientRect();
+    const vb = document.getElementById('emailVerifyBox');
+    return { sh: drawer.scrollHeight, ch: drawer.clientHeight, top: Math.round(dr.top), bottom: Math.round(dr.bottom), st: Math.round(drawer.scrollTop),
+      oy: cs.overflowY, ta: cs.touchAction, pos: cs.position, ih: window.innerHeight, vv: window.visualViewport ? Math.round(window.visualViewport.height) : null,
+      logoutTop: lr ? Math.round(lr.top) : null, logoutBottom: lr ? Math.round(lr.bottom) : null, plaque: !!(vb && vb.style.display !== 'none') };
+  };
+  document.getElementById('menuBtn').addEventListener('click', () => { setTimeout(() => diagSafe(() => put('drawer.open', 'Меню открыто: размеры', sizes())), 400); });
+  drawer.addEventListener('touchstart', (e) => {
+    diagSafe(() => { const t = e.touches[0]; g = { y0: t.clientY, st0: drawer.scrollTop, moves: 0, canc: 0, prev: 0, tgt: (e.target.id || e.target.tagName || '').toString().slice(0, 24), scrolls: 0 }; });
+  }, { passive: true });
+  drawer.addEventListener('touchmove', (e) => {
+    diagSafe(() => { if(!g) return; g.moves++; if(e.cancelable) g.canc++; if(e.defaultPrevented) g.prev++; g.y1 = e.touches[0].clientY; });
+  }, { passive: true });
+  drawer.addEventListener('scroll', () => { if(g) g.scrolls++; }, { passive: true });
+  const fin = (kind) => diagSafe(() => {
+    if(!g) return; const o = g; g = null;
+    put('drawer.touch', 'Касание меню (' + kind + '): ' + (o.moves ? 'палец двигался' : 'без движения'),
+      { kind, tgt: o.tgt, moves: o.moves, dy: o.y1 != null ? Math.round(o.y1 - o.y0) : 0, cancelable: o.canc, prevented: o.prev, scrollEvents: o.scrolls, st0: Math.round(o.st0), st1: Math.round(drawer.scrollTop), sh: drawer.scrollHeight, ch: drawer.clientHeight });
+  });
+  drawer.addEventListener('touchend', () => fin('end'), { passive: true });
+  drawer.addEventListener('touchcancel', () => fin('cancel'), { passive: true });
+})();
 
 // ---- editor ----
 const editorOverlay = document.getElementById('editorOverlay');
