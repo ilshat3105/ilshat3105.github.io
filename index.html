@@ -248,21 +248,21 @@
   .note .photo-thumb-sm{position:relative;}
   .pdfv{position:fixed;inset:0;background:#F4F7FB;z-index:62;display:none;flex-direction:column;}
   .pdfv.show{display:flex;}
-  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-top:58px;}   /* страница начинается сразу под верхним рядом кнопок */
+  .pdfv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-top:0;margin-bottom:calc(58px + env(safe-area-inset-bottom,0px));}   /* кнопки «назад / имя / закрыть» теперь внизу, страница начинается сверху */
   .pdfv-pg{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background:#fff;
     box-shadow:0 2px 14px rgba(0,0,0,.18);}
   .pdfv-pg canvas{display:block;}
   .pdfv-pg .pdf-hl{position:absolute;box-sizing:border-box;background:none;border:none;border-bottom:var(--hlw,2px) solid #e00000;pointer-events:none;}   /* красная полоска под номером телефона (только на экране), цифры не закрывает */
   .pdfv-pg .pdf-hl.pdf-ad{border-bottom-color:#f2b200;}
   .pdfv-pg .pdf-nv{position:absolute;pointer-events:none;background:var(--pdf-nav-svg) center/contain no-repeat;}   /* жёлтая стрелка Яндекс Навигатора рядом с адресом */   /* жёлтая полоска под адресом (улица, дом) */
-  .pdfv-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);border:none;color:#fff;width:36px;height:36px;
+  .pdfv-close{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:14px;background:rgba(0,0,0,.55);border:none;color:#fff;width:36px;height:36px;
     border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .pdfv-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);border:none;color:#fff;width:38px;
     height:38px;border-radius:50%;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .pdfv-prev{left:10px;}.pdfv-next{right:10px;}
-  .pdfv-count{position:absolute;top:14px;height:36px;line-height:28px;box-sizing:border-box;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;
+  .pdfv-count{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:36px;line-height:28px;box-sizing:border-box;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;
     background:rgba(0,0,0,.55);padding:4px 14px;border-radius:18px;z-index:5;max-width:calc(100% - 150px);white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;}
   .pdfv-ocr{position:absolute;bottom:14px;right:14px;background:rgba(37,99,235,.85);border:none;color:#fff;padding:8px 14px;
@@ -286,34 +286,32 @@
   .pdfv-adr .ar-r.pl-p{background:#cdd1d9;color:#2b3340;border-color:#a0a6b2;}
 
   /* нумерация адресов, примечание, стрелка навигатора */
-  .adr-no{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;box-sizing:border-box;font-size:15px;font-weight:700;font-family:inherit;padding:0;line-height:1;}
-  .adr-no.no-p{background:#282c36;color:#fff;border:2px solid #282c36;}
-  .adr-no.no-v{background:#fff;color:#323844;border:2px solid #6e7684;}
-  button.adr-no{width:36px;height:36px;font-size:16px;}
-  .adr-nvb{flex:none;position:relative;width:40px;height:40px;border-radius:50%;border:1px solid #bec6d2;background:#e9edf4;color:#3c485c;display:inline-flex;align-items:center;justify-content:center;padding:0;}
-  .adr-nvb svg{width:20px;height:20px;display:block;pointer-events:none;}
+  .adr-no{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;box-sizing:border-box;font-size:11px;font-weight:700;font-family:inherit;padding:0;line-height:1;}
+  .adr-no.no-p{background:#282c36;color:#fff;border:1.5px solid #282c36;}
+  .adr-no.no-v{background:#fff;color:#323844;border:1.5px solid #6e7684;}
+  .adr-no::after{content:"";position:absolute;left:-5px;right:-5px;top:-13px;bottom:-13px;}   /* невидимая зона нажатия больше самого кружка */
+  .adr-nvb{flex:none;position:relative;width:18px;height:18px;border:0;background:none;color:#7d8491;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+  .adr-nvb svg{width:16px;height:16px;display:block;pointer-events:none;}
+  .adr-nvb::after{content:"";position:absolute;left:-12px;right:-12px;top:-13px;bottom:-13px;}   /* невидимая зона нажатия */
   .ad-row{align-items:flex-start;}
-  .ad-row .adr-no{margin-top:4px;}
-  .ad-row .adr-nvb{margin-top:2px;}
-  .ad-row .ad-x,.ad-row .ad-h{height:44px;}
+  .ad-row .adr-no,.ad-row .adr-nvb{margin-top:13px;}
+  .ad-row .ad-x{width:30px;height:44px;}
   .ad-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
-  .ad-note{width:100%;box-sizing:border-box;height:38px;border:1px solid #d6dbe4;border-radius:12px;padding:0 12px;font-size:15.5px;font-family:inherit;color:#3e4452;background:#f0f2f7;-webkit-user-select:text;user-select:text;}
+  .ad-note{width:100%;box-sizing:border-box;height:36px;border:1px solid #d6dbe4;border-radius:12px;padding:0 12px;font-size:15.5px;font-family:inherit;color:#3e4452;background:#f0f2f7;-webkit-user-select:text;user-select:text;}
   .ad-note::placeholder{color:#9aa0ab;}
-  .note.lay2 .lz-adrs{display:flex;flex-direction:column;gap:6px;}
-  .note.lay2 .lz-ar{display:flex;align-items:flex-start;gap:10px;}
-  .note.lay2 .lz-ar .adr-no{margin-top:1px;}
-  .note.lay2 .lz-at{flex:1 1 auto;min-width:0;}
-  .note.lay2 .lz-a1{font-size:17px;line-height:30px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .note.lay2 .lz-an{margin-top:2px;padding:5px 10px;border-radius:10px;background:#f0f2f7;border:1px solid #d6dbe4;font-size:15px;line-height:1.3;color:#3e4452;}
-  .note.lay2 .lz-an span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
-  .note.lay2 .lz-ar .adr-nv{width:40px;height:40px;margin:0;vertical-align:baseline;opacity:1;}
+  .note.lay2 .lz-adrs{flex:none;min-width:0;}
+  .note.lay2 .lz-ah{display:flex;align-items:center;gap:4px;height:34px;font-size:16px;font-weight:700;color:#9aa0ab;cursor:pointer;-webkit-user-select:none;user-select:none;}
+  .note.lay2 .lz-ah.on{color:#3c64aa;}
+  .note.lay2 .lz-ah .lz-chev{width:18px;height:18px;margin-left:auto;margin-right:2px;transition:transform .15s ease;}
+  .note.lay2 .lz-ah.open .lz-chev{transform:rotate(180deg);}
+  .note.lay2 .lz-edit{padding:4px 0 2px;}
   .pdfv-adr .adr-no.no-p{background:#fafafa;color:#1e1e1e;border-color:#fafafa;}
   .pdfv-adr .adr-no.no-v{background:transparent;color:#e6e6e6;border-color:#e6e6e6;}
-  .pdfv-adr .adr-nvb{background:#464c58;border-color:#78808c;color:#8ab4f8;}
+  .pdfv-adr .adr-nvb{color:#8ab4f8;}
   .pdfv-adr .ar{display:block;height:auto;padding:4px 0 2px;color:#fff;font-size:17px;font-weight:700;touch-action:pan-y;}
-  .pdfv-adr .ar-top{display:flex;align-items:center;gap:8px;min-height:44px;}
-  .pdfv-adr .ar-top .ar-t,.pdfv-adr .ar-top .ar-in{margin-left:2px;}
-  .pdfv-adr .ar-n{display:block;width:100%;box-sizing:border-box;height:38px;margin:2px 0 4px;padding:0 12px;border:1px solid #5a6070;border-radius:12px;background:#343a46;color:#dce0e8;font-size:16px;font-family:inherit;text-overflow:ellipsis;}
+  .pdfv-adr .ar-top{display:flex;align-items:center;gap:10px;min-height:40px;}
+  .pdfv-adr .ar-x{width:36px;height:40px;}
+  .pdfv-adr .ar-n{display:block;width:100%;box-sizing:border-box;height:32px;margin:2px 0 4px;padding:0 12px;border:1px solid #5a6070;border-radius:12px;background:#343a46;color:#dce0e8;font-size:15px;font-family:inherit;text-overflow:ellipsis;}
   .pdfv-adr .ar-n::placeholder{color:#8a91a0;}
   .pdfv-adr .ar-more{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:0;border-radius:22px;background:#343a46;color:#8ab4f8;font-size:16px;font-weight:700;font-family:inherit;}
   .ad-add{display:flex;align-items:center;justify-content:center;width:100%;height:42px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--steel);font-size:15px;font-weight:600;font-family:inherit;}
@@ -324,7 +322,7 @@
   #adrSheet .ad-ttl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 2px 10px;}
   #adrSheet .ad-ttl button{border:0;background:none;color:var(--steel);font-size:16px;font-weight:700;font-family:inherit;padding:6px 4px;}
   .note.lay2 .lz-adrs{cursor:pointer;}
-  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:340px;overflow-y:auto;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+  .pdfv-adr{position:absolute;left:12px;right:12px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:9;background:rgba(32,36,44,.96);border-radius:18px;padding:2px 6px;max-height:340px;overflow-y:auto;overflow-x:hidden;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4);}
   .pdfv-adr.show{display:block;}
   .pdfv-adr .ar-in{flex:1 1 auto;min-width:0;height:40px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:700;font-family:inherit;outline:none;padding:0;}
   .pdfv-adr .ar-add{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:1px dashed rgba(255,255,255,.3);border-radius:14px;background:none;color:#8ab4f8;font-size:15px;font-weight:600;font-family:inherit;}
@@ -1035,6 +1033,7 @@
   #content > .nav-bar{padding:0 0 6px;margin:-4px 0 0;}
   .nav-bar .nav-title{font-size:16px;font-weight:700;color:var(--ink);margin-left:2px;}
   .nav-back.float{position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;min-height:40px;padding:0 14px 0 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .pdfv .nav-back.float{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));}
   .nav-back.float:active{background:rgba(0,0,0,.75);}
   #diagOverlay .dg-top button.nav-back{font:600 15px/1 'Inter',sans-serif;padding:0 12px 0 6px;}
   .svc-htitle{flex:1;min-width:0;font-size:18px;font-weight:700;color:var(--ink);padding:0 4px;}
@@ -1698,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 22:18 (Нумерация и примечания)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 22:54 (Адреса в ленте и PDF)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4874,11 +4873,14 @@ function formatAmountShort(n){
 const ADR_NV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
 function adrCp(a){ const o = { r: a.r === 'p' ? 'p' : 'v', t: a.t }; if(a.n) o.n = a.n; return o; }
 function adrNoHtml(a, i, attr){ return '<button type="button" class="adr-no ' + (a.r === 'p' ? 'no-p' : 'no-v') + '" ' + attr + '="' + i + '" aria-label="Погрузка или выгрузка">' + (i + 1) + '</button>'; }
+const lzOpen = new Set();   // заявки, у которых в ленте раскрыт список адресов
 function cardAddrHtml(n){
-  const a = Array.isArray(n.addrs) ? n.addrs.filter(x => x && x.t) : [];
-  if(!a.length) return '';
-  // по строке на адрес: номер (тёмный — погрузка, светлый — выгрузка), адрес в одну строку, серое примечание (2 строки), справа стрелка в карты
-  return '<div class="lz-adrs">' + a.map((x, i) => '<div class="lz-ar"><span class="adr-no ' + (x.r === 'p' ? 'no-p' : 'no-v') + '">' + (i + 1) + '</span><div class="lz-at"><div class="lz-a1">' + escapeHtml(pdfAdrShort(x.t)) + '</div>' + (x.n ? '<div class="lz-an"><span>' + escapeHtml(x.n) + '</span></div>' : '') + '</div><span class="adr-nv adr-nvb" data-nav="' + escapeHtml(String(x.t)) + '" role="button" aria-label="Открыть в картах">' + ADR_NV_SVG + '</span></div>').join('') + '</div>';
+  const list = Array.isArray(n.addrs) ? n.addrs : [];
+  const cnt = list.filter(x => x && String(x.t || '').trim()).length;
+  const open = lzOpen.has(String(n.id));
+  const chev = '<svg class="lz-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  // в ленте — только слово «Адреса» (серое, пока адресов нет; синее с числом, когда есть); нажатие раскрывает список прямо в карточке
+  return '<div class="lz-adrs"><div class="lz-ah' + (cnt ? ' on' : '') + (open ? ' open' : '') + '" role="button">Адреса' + (cnt ? '<span class="lz-ahn">&nbsp;· ' + cnt + '</span>' : '') + chev + '</div>' + (open ? '<div class="lz-edit">' + adrRowsHtml(list) + '</div>' : '') + '</div>';
 }
 
 function ensureCurrentMonth(){
@@ -5790,7 +5792,11 @@ function escapeHtml(s){
   return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+let lzPendingRender = false;
 function renderContent(){
+  // пока в карточке ленты набирают адрес или примечание, список не перерисовываем (иначе пропадёт курсор и закроется клавиатура); перерисуем, когда курсор уйдёт
+  try{ const ae = document.activeElement; if(ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('.lz-edit')){ lzPendingRender = true; return; } }catch(e){}
+  lzPendingRender = false;
   diagSafe(() => DIAG.diff('renderContent'));
   setTimeout(remarkMoreScan, 30);
   setTimeout(() => diagSafe(() => DIAG.viewTick()), 0);
@@ -6013,10 +6019,11 @@ document.getElementById('content').addEventListener('click', (e) => {
     if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
-  const adrNav = e.target.closest('.adr-nv[data-nav]');
-  if(adrNav){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } mapOpen(adrNav.getAttribute('data-nav')); return; }
-  const adrLine = e.target.closest('.lz-adrs');
-  if(adrLine){ const c = adrLine.closest('[data-open]'); if(c){ e.stopPropagation(); adrSheetOpen(c.getAttribute('data-open')); return; } }
+  const lzh = e.target.closest('.lz-ah');
+  if(lzh){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } lzToggle(lzh.closest('.note')); return; }
+  const lze = e.target.closest('.lz-edit');
+  if(lze){ e.stopPropagation(); lzEditClick(e, lze); return; }
+  if(e.target.closest('.lz-adrs')){ e.stopPropagation(); return; }
   const open = e.target.closest('[data-open]');
   if(open){ openEditor(notes.find(n => n.id == open.getAttribute('data-open'))); }
 });
@@ -6139,7 +6146,7 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]')) return;
+  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]') || e.target.closest('.lz-adrs')) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
@@ -10040,8 +10047,9 @@ function adrDragBind(box, cfg){
   let d = null;
   box.addEventListener('pointerdown', e => {
     const h = e.target.closest(cfg.handle); if(!h) return;
+    if(cfg.scope && !h.closest(cfg.scope)) return;
     const row = h.closest(cfg.row); if(!row) return;
-    const rows = Array.from(box.querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
+    const rows = Array.from((cfg.scope ? h.closest(cfg.scope) : box).querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
     if(i0 < 0) return;
     const step = rows.length > 1 ? Math.abs(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top) : row.getBoundingClientRect().height + 8;
     d = { row, rows, i0, step: step || 52, y0: e.clientY, id: e.pointerId, target: i0 };
@@ -10072,7 +10080,7 @@ function adrDragBind(box, cfg){
       const order = dd.rows.map((_, k) => k); order.splice(dd.i0, 1); order.splice(dd.target, 0, dd.i0);
       dd.rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; });
       dd.row.classList.remove('adr-drag');
-      cfg.commit(order);
+      cfg.commit(order, dd.row);
     }, 130);
   };
   box.addEventListener('pointerup', end);
@@ -10106,6 +10114,68 @@ function adrBind(box, api){
   });
   return draw;
 }
+
+// ---- Адреса в ленте: раскрываются и правятся прямо в карточке ----
+let lzTimer = null;
+function lzNote(el){ const c = el && el.closest ? el.closest('.note') : null; const id = c && c.getAttribute('data-open'); return id != null ? notes.find(x => x.id == id) || null : null; }
+function lzPersist(n){ n.editedAt = Date.now(); try{ saveState(); }catch(e){} }
+function lzHead(card, n){
+  const h = card && card.querySelector('.lz-ah'); if(!h) return;
+  const cnt = (n.addrs || []).filter(a => a && String(a.t || '').trim()).length;
+  h.classList.toggle('on', cnt > 0);
+  let sp = h.querySelector('.lz-ahn');
+  if(cnt){ if(!sp){ sp = document.createElement('span'); sp.className = 'lz-ahn'; h.insertBefore(sp, h.querySelector('.lz-chev')); } sp.innerHTML = '&nbsp;· ' + cnt; }
+  else if(sp) sp.remove();
+}
+function lzToggle(card){
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  const n = lzNote(card); if(!n) return;
+  const id = String(n.id);
+  clearTimeout(lzTimer); lzTimer = null;
+  if(lzOpen.has(id)){
+    lzOpen.delete(id);
+    const clean = adrClean(n.addrs);
+    if(JSON.stringify(clean) !== JSON.stringify(n.addrs || [])){ n.addrs = clean; lzPersist(n); }
+    renderContent();
+  } else {
+    lzOpen.add(id);
+    if(!Array.isArray(n.addrs) || !n.addrs.length) n.addrs = [{ r: 'p', t: '' }];   // пустой список — сразу строка для первого адреса (в заявку попадёт, когда что-то впишешь)
+    renderContent();
+    setTimeout(() => { try{ const c = document.querySelector('.note.lay2[data-open="' + id + '"]'); const ins = c && c.querySelectorAll('.lz-edit .ad-in'); const l = ins && ins[ins.length - 1]; if(l && !l.value) l.focus(); }catch(e){} }, 60);
+  }
+}
+function lzEditClick(e, box){
+  const t = e.target.closest('[data-adp],[data-adx],[data-ada],[data-adnav]'); if(!t) return;
+  const card = box.closest('.note'); const n = lzNote(box); if(!n) return;
+  const list = (n.addrs || []).map(adrCp);
+  if(t.hasAttribute('data-adnav')){ const a = list[+t.getAttribute('data-adnav')]; if(a && String(a.t || '').trim()) mapOpen(String(a.t).trim()); return; }
+  let focus = false;
+  if(t.hasAttribute('data-adp')){ const a = list[+t.getAttribute('data-adp')]; if(a) a.r = a.r === 'p' ? 'v' : 'p'; }
+  else if(t.hasAttribute('data-adx')){ list.splice(+t.getAttribute('data-adx'), 1); }
+  else { if(list.some(a => !String(a.t || '').trim())){ const f0 = box.querySelector('.ad-in'); const all = box.querySelectorAll('.ad-in'); for(const x of all){ if(!x.value){ x.focus(); break; } } return; } list.push({ r: list.length ? 'v' : 'p', t: '' }); focus = true; }
+  n.addrs = list; lzPersist(n);
+  box.innerHTML = adrRowsHtml(n.addrs); lzHead(card, n);
+  if(focus){ const ins = box.querySelectorAll('.ad-in'); const l = ins[ins.length - 1]; if(l) l.focus(); }
+}
+document.addEventListener('focusout', e => {
+  if(!lzPendingRender || !(e.target && e.target.closest && e.target.closest('.lz-edit'))) return;
+  setTimeout(() => { const ae = document.activeElement; if(ae && ae.closest && ae.closest('.lz-edit')) return; renderContent(); }, 200);
+});
+document.getElementById('content').addEventListener('input', e => {
+  const t = e.target.closest ? e.target.closest('.lz-edit [data-adt], .lz-edit [data-adn]') : null; if(!t) return;
+  const n = lzNote(t); if(!n || !Array.isArray(n.addrs)) return;
+  const isT = t.hasAttribute('data-adt');
+  const a = n.addrs[+t.getAttribute(isT ? 'data-adt' : 'data-adn')]; if(!a) return;
+  if(isT) a.t = t.value.slice(0, 200); else { const v = t.value.slice(0, 500); if(v) a.n = v; else delete a.n; }
+  lzHead(t.closest('.note'), n);
+  clearTimeout(lzTimer); lzTimer = setTimeout(() => lzPersist(n), 600);
+});
+adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h', scope: '.lz-edit', idx: r => +r.getAttribute('data-adrow'), commit: (order, row) => {
+  const box = row.closest('.lz-edit'); const n = lzNote(box); if(!n) return;
+  const old = n.addrs || [];
+  if(order.some((v, k) => v !== k)){ n.addrs = order.map(i => old[i]).filter(Boolean).map(adrCp); lzPersist(n); }
+  box.innerHTML = adrRowsHtml(n.addrs || []);
+} });
 function adrClean(list){ return (list || []).filter(a => a && String(a.t || '').trim()).map(a => { const o = { r: a.r === 'p' ? 'p' : 'v', t: String(a.t).trim().slice(0, 200) }; const nn = String(a.n || '').trim().slice(0, 500); if(nn) o.n = nn; return o; }); }
 // блок в редакторе заявки
 let edAdrDraw = null;
