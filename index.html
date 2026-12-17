@@ -1697,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 00:49 (Экспорт PDF)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 01:02 (Поиск адресов в PDF)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9778,10 +9778,22 @@ function pdfVUpdateCount(){
 // Находит «ул. Название, дом» в обеих записях: «ул. Кирзаводская 4» и «Чебоксарская ул., 21/1»; город и область не отмечаются.
 const PDF_ADDR_ADJ = '(?:[А-ЯЁ][а-яё-]{2,}|[а-яё-]{2,}(?:ский|ская|ское|цкий|цкая|цкое|ной|ная|ный|ой|ая|ый|ий|ое))';
 const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание)?\\s*\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
-const PDF_ADDR_PREFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|ш|шоссе|б-р|бульвар|наб|набережная)';
-const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар)';
+const PDF_ADDR_PREFIX = '(?:[Уу]л|[Уу]лица|[Пп]р-т|[Пп]р-кт|[Пп]роспект|[Пп]ер|[Пп]ереулок|[Шш]|[Шш]оссе|[Бб]-р|[Бб]ульвар|[Нн]аб|[Нн]абережная|[Пп]роезд|[Пп]л|[Пп]лощадь|[Мм]кр|[Тт]ер|[Аа]ллея|[Тт]упик)';
+const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар|проезд|площадь|аллея|тупик)';
 const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})' + PDF_ADDR_NUM, 'g');
 const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
+// Юридические и почтовые адреса сторон (реквизиты) — это не погрузка и не выгрузка, их не отмечаем.
+const PDF_ADDR_SKIP_RE = /(?:юр(?:\.|идическ\w*)?\s*(?:\/\s*почт\w*\.?\s*)?адрес|почтов\w*\s*адрес|адрес\s+регистрации|адрес\s+места\s+нахождения)/gi;
+const PDF_ADDR_GO_RE = /(?:Адрес|Место)\s+(?:по|за|раз|вы)?(?:грузки|доставки)/gi;
+function pdfAddrIsLegal(str, a){
+  const pre = str.slice(Math.max(0, a - 140), a);
+  let last = -1, m; PDF_ADDR_SKIP_RE.lastIndex = 0;
+  while((m = PDF_ADDR_SKIP_RE.exec(pre))) last = m.index + m[0].length;
+  if(last < 0) return false;
+  PDF_ADDR_GO_RE.lastIndex = 0; let go = -1;
+  while((m = PDF_ADDR_GO_RE.exec(pre))) go = m.index;
+  return go < last;   // после слов «Юр. адрес» ещё не было «Адрес погрузки/разгрузки»
+}
 function findAddrMatches(str){
   const out = [];
   [PDF_ADDR_RE_A, PDF_ADDR_RE_B].forEach(re => {
@@ -9790,6 +9802,7 @@ function findAddrMatches(str){
       let a = m.index, b = m.index + m[0].length;
       while(b > a && /[\s,.]/.test(str[b - 1])) b--;   // хвостовые запятая/точка/пробел в полоску не входят
       if(b - a < 5){ if(m[0].length === 0) re.lastIndex++; continue; }
+      if(pdfAddrIsLegal(str, a)) continue;
       if(!out.some(r => a < r[1] && b > r[0])) out.push([a, b]);
     }
   });
@@ -9808,12 +9821,13 @@ function pdfNoteCities(n){
   }catch(e){ return null; }
 }
 // Адрес без «ул.»: всё, что написано после подписи «Адрес погрузки:» / «Адрес разгрузки:» в той же строке.
-const PDF_LABEL_RE = /(?:Адрес|Место)\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*:?\s*/gi;   // «Адрес погрузки:» и «Место погрузки:» (в бланках бывает и так)
+const PDF_LABEL_RE = /(?:Адрес|Место)\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*(?:\(адрес\))?\s*[:,]?\s*(?:и\s+его\s+адрес\s*|контакт\s*)?/gi;   // «Адрес погрузки:» и «Место погрузки:» (в бланках бывает и так)
 function findLabelAddrs(str){
   const out = []; PDF_LABEL_RE.lastIndex = 0; let m;
   while((m = PDF_LABEL_RE.exec(str))){
     const a = m.index + m[0].length;
     let rest = str.slice(a);
+    if(/^(?:Адрес|Место|Дата|Способ|Контакт|Тип|по\s+согласованию|в\s+пределах|:)/i.test(rest)) continue;   // следом другая подпись или текст условий — адреса тут нет
     const cut = rest.search(/\s[А-ЯЁ][а-яё]+(?:\s[а-яё]+)?\s*:|\s\+?[78][\s\d()\-]{9,}|\s\/\s/);
     if(cut >= 0) rest = rest.slice(0, cut);
     const trimmed = rest.replace(/[\s,.;]+$/, '');
