@@ -1697,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 22:54 (Адреса в ленте и PDF)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 23:09 (Первый адрес тёмный)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10017,7 +10017,7 @@ function pdfAdrAdd(q){
     if(nv){ const a = list[+nv.getAttribute('data-anav')]; if(a && a.t) mapOpen(a.t); return; }
     if(ad){
       if(list.some(a => !a.t)){ const f0 = box.querySelector('.ar-in'); if(f0) f0.focus(); return; }
-      list.push({ r: 'v', t: '' }); pdfV.adrOpen = true; pdfAdrSave(list);   // новая пустая строка должна быть видна — окно разворачивается
+      list.push({ r: list.length ? 'v' : 'p', t: '' }); pdfV.adrOpen = true; pdfAdrSave(list);   // новая пустая строка должна быть видна — окно разворачивается
       const ins = box.querySelectorAll('.ar-in'); const l = ins[ins.length - 1]; if(l) l.focus();
       return;
     }
@@ -10098,7 +10098,7 @@ function adrBind(box, api){
     if(t.hasAttribute('data-adnav')){ const a = list[+t.getAttribute('data-adnav')]; if(a && String(a.t || '').trim()) mapOpen(String(a.t).trim()); return; }
     if(t.hasAttribute('data-adp')){ const a = list[+t.getAttribute('data-adp')]; if(a) a.r = a.r === 'p' ? 'v' : 'p'; api.set(list); draw(); }
     else if(t.hasAttribute('data-adx')){ list.splice(+t.getAttribute('data-adx'), 1); api.set(list); draw(); }
-    else { list.push({ r: 'v', t: '' }); api.set(list); draw(true); }
+    else { list.push({ r: list.length ? 'v' : 'p', t: '' }); api.set(list); draw(true); }   // первый адрес по умолчанию — погрузка (тёмный кружок)
   });
   adrDragBind(box, { row: '.ad-row', handle: '.ad-h', idx: r => +r.getAttribute('data-adrow'), commit: order => {
     const old = api.get(); const list = order.map(i => old[i]).filter(Boolean).map(adrCp);
