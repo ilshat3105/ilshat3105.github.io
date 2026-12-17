@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 18:59 (Отметки на сканах)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 19:29 (Полоски запоминаются)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9726,8 +9726,9 @@ function findLabelAddrs(str){
   }
   return out;
 }
-function pdfLabelQuery(item){
-  const c = pdfV.cities ? pdfV.cities[item.kind] : '';
+function pdfLabelQuery(item, cities){
+  const cs = cities !== undefined ? cities : pdfV.cities;
+  const c = cs ? cs[item.kind] : '';
   if(!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(item.text) || item.text.toLowerCase().indexOf(c.toLowerCase()) >= 0) return item.text.replace(/\s+/g, ' ');
   return c + ', ' + item.text.replace(/\s+/g, ' ');
 }
@@ -10149,9 +10150,44 @@ function pdfVDrawBoxes(boxes){
   });
   hl.appendChild(frag);
 }
+// Разбор результата распознавания в рамки (полоски): телефоны и адреса. k — во сколько раз растянуть координаты;
+// lq — как получить запрос для адреса по подписи («Адрес/Место погрузки:»). Общий для просмотра и для чтения при загрузке.
+function pdfScanBoxes(r, k, lq, boxes){
+  ((r && r.data && r.data.lines) || []).forEach(line => {
+    let str = '', map = [];
+    (line.words || []).forEach(w => {
+      const syms = (w.symbols && w.symbols.length) ? w.symbols : null;
+      if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
+      else { for(let i = 0; i < (w.text || '').length; i++){ map.push(w.bbox); } str += (w.text || ''); }
+      str += ' '; map.push(null);
+    });
+    findPhoneMatches(str).forEach(m => {
+      let a = m.start, b = m.end;
+      while(a < b - 1 && !map[a]) a++;
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+      if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
+    });
+    const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
+    const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
+    const pushBox = (a, b, q) => {
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+      if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: q });
+    };
+    addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
+    findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, lq(it)); });
+  });
+}
 async function pdfVMarkPhonesScan(page, vp, token){
   const entry = pdfV.entries[pdfV.idx] || {};
   const key = String(entry.id) + ':' + pdfV.page;
+  // Полоски этой страницы уже найдены раньше (при загрузке файла или при прошлом просмотре) и лежат в файле заявки — рисуем сразу, без распознавания
+  const saved = entry.idx && entry.idx.b && entry.idx.b[String(pdfV.page)];
+  if(Array.isArray(saved)){   // пустой список тоже запоминается: страница просмотрена, телефонов и адресов на ней нет
+    const bx = saved.map(o => ({ x0: o.x0 * vp.width, y0: o.y0 * vp.width, x1: o.x1 * vp.width, y1: o.y1 * vp.width, tel: o.t || undefined, addr: o.q || undefined }));
+    pdfScanHl.set(key, bx); pdfVDrawBoxes(bx); return;
+  }
   if(pdfScanHl.has(key)){ pdfVDrawBoxes(pdfScanHl.get(key)); return; }
   if(!window.Tesseract) return;
   const setBusy = (on) => { if(token !== pdfV.token) return; if(on) pdfVEl.count.textContent = pdfVEl.count.textContent.replace(/ · ищу номера…$/, '') + ' · ищу номера…'; else pdfVUpdateCount(); };
@@ -10174,43 +10210,23 @@ async function pdfVMarkPhonesScan(page, vp, token){
     const r = await worker.recognize(url);
     if(token !== pdfV.token) return;
     const boxes = [];
-    const eat = (r, boxes) => { ((r && r.data && r.data.lines) || []).forEach(line => {
-      let str = '', map = [];
-      (line.words || []).forEach(w => {
-        const syms = (w.symbols && w.symbols.length) ? w.symbols : null;
-        if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
-        else { for(let i = 0; i < (w.text || '').length; i++){ map.push(w.bbox); } str += (w.text || ''); }
-        str += ' '; map.push(null);
-      });
-      findPhoneMatches(str).forEach(m => {
-        let a = m.start, b = m.end;
-        while(a < b - 1 && !map[a]) a++;
-        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
-        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
-      });
-      const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
-      const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
-      const pushBox = (a, b, q) => {
-        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
-        if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: q });
-      };
-      addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
-      findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, pdfLabelQuery(it)); });
-    }); };
+    const pageNo = pdfV.page, fileId = entry.id, w = vp.width;      // запоминаем сразу: просмотр могут закрыть или перелистнуть
+    const eat = (r, boxes) => pdfScanBoxes(r, k, pdfLabelQuery, boxes);
     eat(r, boxes);
     pdfScanHl.set(key, boxes);
     if(token === pdfV.token) pdfVDrawBoxes(boxes);
     // второй прогон по чёрно-белой копии: добавляет только то, чего первый не нашёл
+    let full = true;
     if(url2){
       try{
         const r2 = await worker.recognize(url2);
         const b2 = []; eat(r2, b2);
         const add = b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b)));
         if(add.length){ add.forEach(b => boxes.push(b)); pdfScanHl.set(key, boxes); if(token === pdfV.token) pdfVDrawBoxes(boxes); }
-      }catch(e){}
+      }catch(e){ full = false; }
     }
+    // оба прогона прошли — сохраняем полоски в файл заявки: в следующий раз они появятся сразу
+    if(full && fileId != null && (boxes.length || (r && r.data && (r.data.lines || []).length))) pdfIdxSaveBoxes(fileId, pageNo, boxes, w, 'view');   // пустой результат запоминаем, только если текст на странице вообще распознался
   }catch(e){ /* нет распознавания — просто без отметок */ }
   finally { setBusy(false); }
 }
@@ -10236,25 +10252,60 @@ function pdfIdxNoteOf(id){
   if(editingNote && (editingNote.pdfFiles || []).some(f => f && f.id === id)) return editingNote;
   return notes.find(n => n && (n.pdfFiles || []).some(f => f && f.id === id)) || null;
 }
-function pdfIdxApply(id, idx){
+// Меняет скрытое поле idx у файла заявки (и в списке заявок, и в открытом редакторе). mut получает копию idx и возвращает новый.
+function pdfIdxPatch(id, mut){
   let changed = false;
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const upd = (f) => {
+    const before = JSON.stringify(f.idx || null);
+    const nx = mut(f.idx ? JSON.parse(before) : null);
+    if(nx && JSON.stringify(nx) !== before){ f.idx = nx; return true; }
+    return false;
+  };
   notes.forEach(n => (n && n.pdfFiles || []).forEach(f => {
-    if(f && f.id === id && !same(f.idx, idx)){
-      f.idx = idx; changed = true;
+    if(f && f.id === id && upd(f)){
+      changed = true;
       // заявка открыта в редакторе — editedAt не трогаем (иначе при закрытии был бы ложный «изменена на другом телефоне»)
       if(!(editingNote && String(editingNote.id) === String(n.id))) n.editedAt = Date.now();
     }
   }));
-  if(editingNote) (editingNote.pdfFiles || []).forEach(f => { if(f && f.id === id && !same(f.idx, idx)) f.idx = idx; });
+  if(editingNote) (editingNote.pdfFiles || []).forEach(f => { if(f && f.id === id) upd(f); });
   if(changed){ saveState(); scheduleCloudSave(); }
+  return changed;
 }
-async function pdfIdxScanPage(page, cities, out){
+function pdfIdxApply(id, idx){ return pdfIdxPatch(id, () => idx); }
+// Полоски страницы скана в долях ширины страницы (одинаково для экрана и для чтения при загрузке); вместе с ними — телефоны и адреса для поиска.
+function pdfIdxBoxesNorm(boxes, w){
+  const r4 = (v) => Math.round(v / w * 10000) / 10000;
+  return boxes.slice(0, 40).map(b => {
+    const o = { x0: r4(b.x0), y0: r4(b.y0), x1: r4(b.x1), y1: r4(b.y1) };
+    if(b.tel) o.t = String(b.tel).slice(0, 16);
+    if(b.addr) o.q = String(b.addr).replace(/\s+/g, ' ').trim().slice(0, 120);
+    return o;
+  });
+}
+function pdfIdxSaveBoxes(id, pageNo, boxes, w, src){
+  try{
+    if(!boxes || !(w > 0)) return;
+    const nb = pdfIdxBoxesNorm(boxes, w);
+    const ok = pdfIdxPatch(id, (idx) => {
+      idx = idx || { v: 2, s: 'ocr', t: [], a: [] };
+      idx.v = 2; idx.b = idx.b || {}; idx.b[String(pageNo)] = nb;
+      nb.forEach(o => {
+        if(o.t && idx.t.indexOf(o.t) < 0 && idx.t.length < 12) idx.t.push(o.t);
+        if(o.q && o.q.length >= 5 && idx.a.indexOf(o.q) < 0 && idx.a.length < 12) idx.a.push(o.q);
+      });
+      return idx;
+    });
+    diagSafe(() => DIAG.log('pdf.boxes', 'info', 'pdf', { msg: 'Полоски страницы сохранены в файле заявки (' + src + ')', d: { id: String(id).slice(0, 14), page: pageNo, n: nb.length, saved: ok } }));
+  }catch(e){}
+}
+async function pdfIdxScanPage(page, cities, out, pageNo){
   const v1 = page.getViewport({ scale: 1 });
   const sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
   const big = page.getViewport({ scale: sc });
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(big.width); cv.height = Math.ceil(big.height);
+  const cw = cv.width;
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   await page.render({ canvasContext: ctx, viewport: big }).promise;
   const url = cv.toDataURL('image/png');
@@ -10262,18 +10313,23 @@ async function pdfIdxScanPage(page, cities, out){
   cv.width = cv.height = 0;
   const worker = await getOcrWorker();
   if(!worker) return false;
-  const eat = (r) => ((r && r.data && r.data.lines) || []).forEach(line => {
-    let str = '';
-    (line.words || []).forEach(w => { str += (w.text || '') + ' '; });
-    pdfIdxCollect(str, findPhoneMatches(str).map(m => [m.start, m.end, m.tel]), cities, out);
+  const lq = (it) => pdfLabelQuery(it, cities || null);
+  const boxes = [];
+  const r1 = await worker.recognize(url);
+  const hadLines = !!(r1 && r1.data && (r1.data.lines || []).length);
+  pdfScanBoxes(r1, 1, lq, boxes);
+  if(url2){ try{ const b2 = []; pdfScanBoxes(await worker.recognize(url2), 1, lq, b2); b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b))).forEach(b => boxes.push(b)); }catch(e){ } }
+  const nb = pdfIdxBoxesNorm(boxes, cw);
+  if(nb.length || hadLines){ out.b = out.b || {}; out.b[String(pageNo)] = nb; }
+  nb.forEach(o => {
+    if(o.t && out.t.indexOf(o.t) < 0 && out.t.length < 12) out.t.push(o.t);
+    if(o.q && o.q.length >= 5 && out.a.indexOf(o.q) < 0 && out.a.length < 12) out.a.push(o.q);
   });
-  eat(await worker.recognize(url));
-  if(url2){ try{ eat(await worker.recognize(url2)); }catch(e){} }
   return true;
 }
 function pdfIndexFile(id, buf){
   pdfIdxChain = pdfIdxChain.then(async () => {
-    const t0 = Date.now(), out = { v: 1, s: 'text', t: [], a: [] };
+    const t0 = Date.now(), out = { v: 2, s: 'text', t: [], a: [] };
     let pagesDone = 0, scanPages = 0, err = '';
     try{
       const lib = await loadPdfJs();
@@ -10286,11 +10342,11 @@ function pdfIndexFile(id, buf){
         if(text.replace(/\s/g, '').length >= 25){
           text.split('\n').forEach(line => pdfIdxCollect(line, pdfPhoneRanges(line).map(([a, b]) => [a, b, pdfTelOf(line.slice(a, b))]), cities, out));
           pagesDone++;
-        } else if(p <= 3){ scans.push(page); }
+        } else if(p <= 3){ scans.push([p, page]); }
       }
       if(scans.length && window.Tesseract){
         out.s = pagesDone ? 'mixed' : 'ocr';
-        for(const page of scans){ try{ if(await pdfIdxScanPage(page, cities, out)){ pagesDone++; scanPages++; } }catch(e){ err = String((e && e.message) || e).slice(0, 80); } }
+        for(const [pn, page] of scans){ try{ if(await pdfIdxScanPage(page, cities, out, pn)){ pagesDone++; scanPages++; } }catch(e){ err = String((e && e.message) || e).slice(0, 80); } }
       }
       try{ doc.destroy(); }catch(e){}
     }catch(e){ err = String((e && e.message) || e).slice(0, 80); }
