@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 17:34 (Поиск по адресу и телефону из PDF)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 18:59 (Отметки на сканах)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9712,7 +9712,7 @@ function pdfNoteCities(n){
   }catch(e){ return null; }
 }
 // Адрес без «ул.»: всё, что написано после подписи «Адрес погрузки:» / «Адрес разгрузки:» в той же строке.
-const PDF_LABEL_RE = /Адрес\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*:?\s*/gi;
+const PDF_LABEL_RE = /(?:Адрес|Место)\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*:?\s*/gi;   // «Адрес погрузки:» и «Место погрузки:» (в бланках бывает и так)
 function findLabelAddrs(str){
   const out = []; PDF_LABEL_RE.lastIndex = 0; let m;
   while((m = PDF_LABEL_RE.exec(str))){
@@ -10116,6 +10116,26 @@ function pdfNavAt(cx, cy){
   return best;
 }
 function pdfDial(tel){ const a = document.createElement('a'); a.href = 'tel:' + tel; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+// Скан с серой таблицей: распознавание путается в сером фоне и линиях и пропускает адреса и телефоны. Второй прогон идёт по
+// чёрно-белой копии страницы (светлее порога — белое, темнее — чёрное); результаты двух прогонов складываются без повторов.
+function pdfBinUrl(cv){
+  try{
+    const ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+    const im = ctx.getImageData(0, 0, w, h), d = im.data;
+    for(let i = 0; i < d.length; i += 4){
+      const v = ((d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000) > 150 ? 255 : 0;
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    ctx.putImageData(im, 0, 0);
+    return cv.toDataURL('image/png');
+  }catch(e){ return null; }
+}
+function pdfBoxOverlap(a, b){
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if(w <= 0 || h <= 0) return false;
+  const sa = (a.x1 - a.x0) * (a.y1 - a.y0), sb = (b.x1 - b.x0) * (b.y1 - b.y0);
+  return (w * h) / Math.max(1, Math.min(sa, sb)) > 0.3 && !!a.tel === !!b.tel;
+}
 function pdfVDrawBoxes(boxes){
   const hl = document.getElementById('pdfHl'); if(!hl) return;
   hl.innerHTML = '';
@@ -10146,6 +10166,7 @@ async function pdfVMarkPhonesScan(page, vp, token){
     await page.render({ canvasContext: ctx, viewport: big }).promise;
     if(token !== pdfV.token){ cv.width = cv.height = 0; return; }
     const url = cv.toDataURL('image/png');
+    const url2 = pdfBinUrl(cv);                                      // чёрно-белая копия для второго прогона (после обычной картинки)
     const k = vp.width / cv.width;                                   // пиксели распознавания → пиксели страницы на экране
     cv.width = cv.height = 0;
     const worker = await getOcrWorker();
@@ -10153,7 +10174,7 @@ async function pdfVMarkPhonesScan(page, vp, token){
     const r = await worker.recognize(url);
     if(token !== pdfV.token) return;
     const boxes = [];
-    ((r && r.data && r.data.lines) || []).forEach(line => {
+    const eat = (r, boxes) => { ((r && r.data && r.data.lines) || []).forEach(line => {
       let str = '', map = [];
       (line.words || []).forEach(w => {
         const syms = (w.symbols && w.symbols.length) ? w.symbols : null;
@@ -10177,9 +10198,19 @@ async function pdfVMarkPhonesScan(page, vp, token){
       };
       addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
       findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, pdfLabelQuery(it)); });
-    });
+    }); };
+    eat(r, boxes);
     pdfScanHl.set(key, boxes);
     if(token === pdfV.token) pdfVDrawBoxes(boxes);
+    // второй прогон по чёрно-белой копии: добавляет только то, чего первый не нашёл
+    if(url2){
+      try{
+        const r2 = await worker.recognize(url2);
+        const b2 = []; eat(r2, b2);
+        const add = b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b)));
+        if(add.length){ add.forEach(b => boxes.push(b)); pdfScanHl.set(key, boxes); if(token === pdfV.token) pdfVDrawBoxes(boxes); }
+      }catch(e){}
+    }
   }catch(e){ /* нет распознавания — просто без отметок */ }
   finally { setBusy(false); }
 }
@@ -10227,15 +10258,17 @@ async function pdfIdxScanPage(page, cities, out){
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   await page.render({ canvasContext: ctx, viewport: big }).promise;
   const url = cv.toDataURL('image/png');
+  const url2 = pdfBinUrl(cv);   // чёрно-белая копия: второй прогон ловит то, что пропущено в сером тексте таблиц
   cv.width = cv.height = 0;
   const worker = await getOcrWorker();
   if(!worker) return false;
-  const r = await worker.recognize(url);
-  ((r && r.data && r.data.lines) || []).forEach(line => {
+  const eat = (r) => ((r && r.data && r.data.lines) || []).forEach(line => {
     let str = '';
     (line.words || []).forEach(w => { str += (w.text || '') + ' '; });
     pdfIdxCollect(str, findPhoneMatches(str).map(m => [m.start, m.end, m.tel]), cities, out);
   });
+  eat(await worker.recognize(url));
+  if(url2){ try{ eat(await worker.recognize(url2)); }catch(e){} }
   return true;
 }
 function pdfIndexFile(id, buf){
