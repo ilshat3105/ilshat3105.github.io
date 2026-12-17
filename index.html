@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 19:50 (Без обрезки фото)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 19:59 (Полоски на фото)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9005,6 +9005,100 @@ function lbHlSchedule(){
   lbImgEl.onload = run;
   setTimeout(() => { if(lbImgEl.complete && lbImgEl.naturalWidth) run(); }, 150);
 }
+// ---- Фото заявки: поиск номеров и адресов (общий для просмотра и для фоновой обработки при загрузке) ----
+// Два прохода: обычная картинка и чёрно-белая копия (серая заливка таблиц сбивает распознавание). Результат помнится на этом телефоне (localStorage),
+// поэтому при следующем открытии полоски появляются сразу. В облако ничего не отправляется.
+const LBHL_LS = 'vr_lbhl1';
+function lbHlStoreAll(){ try{ const o = JSON.parse(localStorage.getItem(LBHL_LS) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
+function lbHlStoreGet(key){
+  try{
+    const e = lbHlStoreAll()[key];
+    if(!e || !Array.isArray(e.b) || !(e.cw > 0)) return null;
+    return { cw: e.cw, boxes: e.b.map(r => { const o = { x0: r[0], y0: r[1], x1: r[2], y1: r[3] }; if(r[4]) o.tel = r[4]; if(r[5]) o.addr = r[5]; return o; }) };
+  }catch(e){ return null; }
+}
+function lbHlStorePut(key, entry){
+  try{
+    const all = lbHlStoreAll();
+    delete all[key];
+    all[key] = { cw: entry.cw, b: entry.boxes.slice(0, 40).map(o => [Math.round(o.x0), Math.round(o.y0), Math.round(o.x1), Math.round(o.y1), o.tel || 0, o.addr || 0]) };
+    const ks = Object.keys(all);
+    while(ks.length > 150) delete all[ks.shift()];
+    localStorage.setItem(LBHL_LS, JSON.stringify(all));
+  }catch(e){ }
+}
+function lbHlBoxesOf(r){
+  const boxes = [];
+  ((r && r.data && r.data.lines) || []).forEach(line => {
+    let str = '', map = [];
+    (line.words || []).forEach(wd => {
+      const syms = (wd.symbols && wd.symbols.length) ? wd.symbols : null;
+      if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
+      else { for(let i = 0; i < (wd.text || '').length; i++){ map.push(wd.bbox); } str += (wd.text || ''); }
+      str += ' '; map.push(null);
+    });
+    const boxOf = (a, b) => {
+      while(a < b - 1 && !map[a]) a++;
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
+      return x1 > x0 ? { x0, y0, x1, y1 } : null;
+    };
+    const phones = findPhoneMatches(str);
+    phones.forEach(m => { const b = boxOf(m.start, m.end); if(b){ b.tel = m.tel; boxes.push(b); } });
+    const phoneSp = phones.map(m => [m.start, m.end]);
+    const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r2 => a < r2[1] && b > r2[0]));
+    addrSp.forEach(([a, b]) => { const bx = boxOf(a, b); if(bx){ bx.addr = pdfAddrQuery(str, a, b); boxes.push(bx); } });
+    findLabelAddrs(str).forEach(it => {
+      if(!addrSp.some(r2 => it.a < r2[1] && it.b > r2[0]) && !phoneSp.some(r2 => it.a < r2[1] && it.b > r2[0])){
+        const bx = boxOf(it.a, it.b); if(bx){ bx.addr = pdfLabelQuery(it); boxes.push(bx); }
+      }
+    });
+  });
+  return boxes;
+}
+// img — уже загруженная картинка; alive() — «ещё нужно?» (закрыли фото — прекращаем). Возвращает { boxes, cw } или null.
+async function lbHlRecognize(img, alive){
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const sc = Math.max(0.5, Math.min(2.5, 2800 / Math.max(w, h)));
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(w * sc); cv.height = Math.ceil(h * sc);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const url = cv.toDataURL('image/png');
+  const url2 = pdfBinUrl(cv);
+  const cw = cv.width; cv.width = cv.height = 0;
+  const worker = await getOcrWorker();
+  if(!worker || !alive()) return null;
+  const r = await worker.recognize(url);
+  if(!alive()) return null;
+  const boxes = lbHlBoxesOf(r);
+  let ok2 = true;
+  if(url2){
+    try{
+      const b2 = lbHlBoxesOf(await worker.recognize(url2));
+      b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b))).forEach(b => boxes.push(b));
+    }catch(e){ ok2 = false; }
+    if(!alive()) return null;
+  }
+  const entry = { boxes, cw, ok: ok2 && !!(r && r.data && (r.data.lines || []).length) };
+  return entry;
+}
+let lbHlPreChain = Promise.resolve();
+// Фоновая обработка сразу после загрузки фото: к первому открытию полоски уже найдены.
+function lbHlPrecompute(photoId, dataUrl){
+  if(!photoId || !dataUrl || !window.Tesseract) return;
+  lbHlPreChain = lbHlPreChain.then(async () => {
+    try{
+      if(lbHlStoreGet(photoId)) return;
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });
+      const t0 = Date.now();
+      const entry = await lbHlRecognize(img, () => true);
+      if(entry && entry.ok){ lbHlStorePut(photoId, entry); try{ lbHlCache.set(photoId, entry); }catch(e){} }
+      try{ DIAG.log('photo.hl', 'info', 'photo', { msg: 'Фото: полоски найдены при загрузке', d: { id: String(photoId).slice(0, 14), n: entry ? entry.boxes.length : -1, ok: !!(entry && entry.ok), ms: Date.now() - t0 } }); }catch(e){}
+    }catch(e){ }
+  });
+}
 async function lbHlMark(id){
   const ocrBtn = document.getElementById('lbOcrBtn');
   if(!ocrBtn || ocrBtn.style.display === 'none') return;   // фото автосервиса и т.п. — не документы заявок, отметок нет
@@ -9016,6 +9110,7 @@ async function lbHlMark(id){
   const countEl = document.getElementById('lbCount');
   const setBusy = (on) => { if(lbHlRunId !== id) return; const base = (countEl.textContent || '').replace(/ · ищу номера…$/, ''); countEl.textContent = on ? base + ' · ищу номера…' : base; };
   if(lbHlCache.has(key)){ lbHlDraw(lbHlCache.get(key)); return; }
+  { const saved = lbHlStoreGet(key); if(saved){ lbHlCache.set(key, saved); lbHlDraw(saved); return; } }
   if(!window.Tesseract){
     if(Date.now() - lbHlToastAt > 60000){ lbHlToastAt = Date.now(); showToast('Отметки номеров недоступны: нет интернета для распознавания', 3500); }
     return;
@@ -9026,46 +9121,10 @@ async function lbHlMark(id){
     if(src.indexOf('data:') !== 0) img.crossOrigin = 'anonymous';
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
     if(lbHlRunId !== id) return;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const sc = Math.max(0.5, Math.min(2.5, 2800 / Math.max(w, h)));
-    const cv = document.createElement('canvas');
-    cv.width = Math.ceil(w * sc); cv.height = Math.ceil(h * sc);
-    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    const url = cv.toDataURL('image/png');
-    const cw = cv.width; cv.width = cv.height = 0;
-    const worker = await getOcrWorker();
-    if(!worker || lbHlRunId !== id) return;
-    const r = await worker.recognize(url);
-    if(lbHlRunId !== id) return;
-    const boxes = [];
-    ((r && r.data && r.data.lines) || []).forEach(line => {
-      let str = '', map = [];
-      (line.words || []).forEach(wd => {
-        const syms = (wd.symbols && wd.symbols.length) ? wd.symbols : null;
-        if(syms) syms.forEach(sy => { for(let i = 0; i < sy.text.length; i++){ map.push(sy.bbox); } str += sy.text; });
-        else { for(let i = 0; i < (wd.text || '').length; i++){ map.push(wd.bbox); } str += (wd.text || ''); }
-        str += ' '; map.push(null);
-      });
-      const boxOf = (a, b) => {
-        while(a < b - 1 && !map[a]) a++;
-        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-        for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
-        return x1 > x0 ? { x0, y0, x1, y1 } : null;
-      };
-      const phones = findPhoneMatches(str);
-      phones.forEach(m => { const b = boxOf(m.start, m.end); if(b){ b.tel = m.tel; boxes.push(b); } });
-      const phoneSp = phones.map(m => [m.start, m.end]);
-      const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r2 => a < r2[1] && b > r2[0]));
-      addrSp.forEach(([a, b]) => { const bx = boxOf(a, b); if(bx){ bx.addr = pdfAddrQuery(str, a, b); boxes.push(bx); } });
-      findLabelAddrs(str).forEach(it => {
-        if(!addrSp.some(r2 => it.a < r2[1] && it.b > r2[0]) && !phoneSp.some(r2 => it.a < r2[1] && it.b > r2[0])){
-          const bx = boxOf(it.a, it.b); if(bx){ bx.addr = pdfLabelQuery(it); boxes.push(bx); }
-        }
-      });
-    });
-    const entry = { boxes, cw };
+    const entry = await lbHlRecognize(img, () => lbHlRunId === id);
+    if(!entry) return;
     lbHlCache.set(key, entry);
+    if(entry.ok) lbHlStorePut(key, entry);
     if(lbHlRunId === id) lbHlDraw(entry);
   }catch(e){ /* нет распознавания — просто без отметок */ }
   finally { setBusy(false); }
@@ -10800,6 +10859,7 @@ async function handlePhotoFile(file){
     renderEditorPhotos();
     pushHistory();
     uploadPhotoAndReplace(editingNote, photoId, dataUrl);
+    if(!asReceipt){ setTimeout(() => { try{ lbHlPrecompute(photoId, dataUrl); }catch(e){} }, 1500); }
     if(getPaymentStatus(editingNote) !== 'full'){
       checkIfPaymentOrderOCR(dataUrl, photoId);
     }
