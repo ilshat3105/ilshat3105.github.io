@@ -1671,7 +1671,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-16 21:51 (Диагностика меню)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-17 17:34 (Поиск по адресу и телефону из PDF)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4908,6 +4908,27 @@ function notePhoneMatches(n, d){
   const parts = [n.title, n.text, n.remark].filter(Boolean).join('\n').split(/\r?\n/);
   return parts.some(line => line.replace(/\D/g, '').includes(d));
 }
+// Общий поиск по заявке: слова в любом порядке, знаки препинания и «ул./д.» не мешают. Ищем в названии, тексте (там и фирма),
+// примечании, номере, пунктах списка, адресах заявки и в адресах/телефонах, прочитанных из PDF при загрузке (поле idx у файла).
+// Всё, что находилось прежним поиском (точная фраза и телефон по цифрам), по-прежнему находится.
+const SEARCH_STOP = new Set(['ул', 'улица', 'д', 'дом', 'г', 'город', 'пр', 'проспект', 'пер', 'переулок', 'к', 'корп', 'стр']);
+function searchNorm(x){ return String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function noteSearchHit(n, q, qd){
+  try{
+    const lc = String(q || '').toLowerCase();
+    const idxs = (n.pdfFiles || []).map(f => f && f.idx).filter(Boolean);
+    if((n.title||'').toLowerCase().includes(lc) || (n.text||'').toLowerCase().includes(lc)
+      || (n.checklist||[]).some(i => String((i && i.text) || '').toLowerCase().includes(lc))) return true;
+    if(qd && (notePhoneMatches(n, qd) || idxs.some(x => (x.t || []).some(t => String(t).replace(/\D/g, '').includes(qd))))) return true;
+    const words = searchNorm(q).split(' ').filter(w => w && !SEARCH_STOP.has(w) && (w.length > 1 || /\d/.test(w)));
+    if(!words.length) return false;
+    const hay = searchNorm([n.title, n.text, n.remark, n.number,
+      (n.checklist || []).map(i => i && i.text).join(' '),
+      (n.addrs || []).map(a => a && a.t).join(' '),
+      idxs.map(x => (x.a || []).join(' ')).join(' ')].filter(v => v != null && v !== '').join(' '));
+    return words.every(w => hay.includes(w));
+  }catch(e){ return false; }
+}
 function filtered(){
   let list = notes.filter(n => {
     if(view === 'trash') return n.trashed;
@@ -4919,12 +4940,7 @@ function filtered(){
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
     const qd = searchPhoneDigits(q);
-    list = list.filter(n =>
-      (n.title||'').toLowerCase().includes(q) ||
-      (n.text||'').toLowerCase().includes(q) ||
-      (n.checklist||[]).some(i => i.text.toLowerCase().includes(q)) ||
-      notePhoneMatches(n, qd)
-    );
+    list = list.filter(n => noteSearchHit(n, q, qd));
   }
   return list;
 }
@@ -9430,6 +9446,7 @@ async function addPdfFromFile(file, kind){
   if(noPreview) showToast('PDF добавлен, превью недоступно (нужен интернет для загрузки pdf.js)', 4000);
   uploadPdf(id);
   if(kind === 'receipt') pdfReceiptRecognize(id, buf);
+  else setTimeout(() => { try{ pdfIndexFile(id, buf); }catch(e){} }, 1200);   // адреса и телефоны для поиска — сразу после загрузки
 }
 
 // ---- PDF-платёжка: те же правила распознавания, что и для фото платёжки ----
@@ -10165,6 +10182,89 @@ async function pdfVMarkPhonesScan(page, vp, token){
     if(token === pdfV.token) pdfVDrawBoxes(boxes);
   }catch(e){ /* нет распознавания — просто без отметок */ }
   finally { setBusy(false); }
+}
+// ---- Чтение адресов и телефонов из PDF сразу при загрузке (для поиска заявки) ----
+// Те же правила, что рисуют жёлтые и красные полоски в просмотре, но без просмотра: PDF с текстом читается сразу,
+// скан распознаётся в фоне (по одному файлу за раз). Результат лежит скрыто в файле заявки: pdfFiles[i].idx = { v, s, t:[телефоны], a:[адреса] }.
+// На карточке и в списке «Адреса» ничего не меняется; поле нужно только поиску. Ошибка чтения не мешает загрузке файла.
+let pdfIdxChain = Promise.resolve();
+function pdfIdxCollect(str, phoneSp, cities, out){
+  const addTel = (t) => { if(t && out.t.indexOf(t) < 0 && out.t.length < 12) out.t.push(t); };
+  const addAdr = (q) => { q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 120); if(q.length >= 5 && out.a.indexOf(q) < 0 && out.a.length < 12) out.a.push(q); };
+  phoneSp.forEach(r => addTel(r[2]));
+  const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
+  addrSp.forEach(([a, b]) => addAdr(pdfAddrQuery(str, a, b)));
+  findLabelAddrs(str).forEach(it => {
+    if(addrSp.some(r => it.a < r[1] && it.b > r[0]) || phoneSp.some(r => it.a < r[1] && it.b > r[0])) return;
+    const c = cities ? cities[it.kind] : '';
+    const t = it.text.replace(/\s+/g, ' ');
+    addAdr((!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(it.text) || t.toLowerCase().indexOf(c.toLowerCase()) >= 0) ? t : c + ', ' + t);
+  });
+}
+function pdfIdxNoteOf(id){
+  if(editingNote && (editingNote.pdfFiles || []).some(f => f && f.id === id)) return editingNote;
+  return notes.find(n => n && (n.pdfFiles || []).some(f => f && f.id === id)) || null;
+}
+function pdfIdxApply(id, idx){
+  let changed = false;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  notes.forEach(n => (n && n.pdfFiles || []).forEach(f => {
+    if(f && f.id === id && !same(f.idx, idx)){
+      f.idx = idx; changed = true;
+      // заявка открыта в редакторе — editedAt не трогаем (иначе при закрытии был бы ложный «изменена на другом телефоне»)
+      if(!(editingNote && String(editingNote.id) === String(n.id))) n.editedAt = Date.now();
+    }
+  }));
+  if(editingNote) (editingNote.pdfFiles || []).forEach(f => { if(f && f.id === id && !same(f.idx, idx)) f.idx = idx; });
+  if(changed){ saveState(); scheduleCloudSave(); }
+}
+async function pdfIdxScanPage(page, cities, out){
+  const v1 = page.getViewport({ scale: 1 });
+  const sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
+  const big = page.getViewport({ scale: sc });
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(big.width); cv.height = Math.ceil(big.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({ canvasContext: ctx, viewport: big }).promise;
+  const url = cv.toDataURL('image/png');
+  cv.width = cv.height = 0;
+  const worker = await getOcrWorker();
+  if(!worker) return false;
+  const r = await worker.recognize(url);
+  ((r && r.data && r.data.lines) || []).forEach(line => {
+    let str = '';
+    (line.words || []).forEach(w => { str += (w.text || '') + ' '; });
+    pdfIdxCollect(str, findPhoneMatches(str).map(m => [m.start, m.end, m.tel]), cities, out);
+  });
+  return true;
+}
+function pdfIndexFile(id, buf){
+  pdfIdxChain = pdfIdxChain.then(async () => {
+    const t0 = Date.now(), out = { v: 1, s: 'text', t: [], a: [] };
+    let pagesDone = 0, scanPages = 0, err = '';
+    try{
+      const lib = await loadPdfJs();
+      const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+      const cities = pdfNoteCities(pdfIdxNoteOf(id));
+      const scans = [];
+      for(let p = 1; p <= Math.min(doc.numPages, 10); p++){
+        const page = await doc.getPage(p);
+        const text = await pdfPageText(page);
+        if(text.replace(/\s/g, '').length >= 25){
+          text.split('\n').forEach(line => pdfIdxCollect(line, pdfPhoneRanges(line).map(([a, b]) => [a, b, pdfTelOf(line.slice(a, b))]), cities, out));
+          pagesDone++;
+        } else if(p <= 3){ scans.push(page); }
+      }
+      if(scans.length && window.Tesseract){
+        out.s = pagesDone ? 'mixed' : 'ocr';
+        for(const page of scans){ try{ if(await pdfIdxScanPage(page, cities, out)){ pagesDone++; scanPages++; } }catch(e){ err = String((e && e.message) || e).slice(0, 80); } }
+      }
+      try{ doc.destroy(); }catch(e){}
+    }catch(e){ err = String((e && e.message) || e).slice(0, 80); }
+    if(pagesDone > 0) pdfIdxApply(id, out);
+    diagSafe(() => DIAG.log('pdf.index', err && !pagesDone ? 'warn' : 'info', 'pdf', { msg: 'Чтение адресов и телефонов из PDF: ' + (pagesDone ? 'готово' : 'не удалось'), d: { id: String(id).slice(0, 14), src: out.s, pages: pagesDone, scanPages, tels: out.t.length, addrs: out.a.length, ms: Date.now() - t0, err } }));
+  }).catch(() => {});
+  return pdfIdxChain;
 }
 async function pdfVRenderPage(num){
   const doc = pdfV.doc; if(!doc) return;
@@ -13622,11 +13722,7 @@ function renderIncome(){
   // Поиск (поле в шапке): по названию, тексту, пунктам списка и номеру заявки — работает вместе с обоими фильтрами.
   const sq = (searchQuery || '').trim().toLowerCase();
   const filtered = !sq ? byType : byType.filter(n =>
-    (n.title || '').toLowerCase().includes(sq) ||
-    (n.text || '').toLowerCase().includes(sq) ||
-    String(n.number || '').toLowerCase().includes(sq) ||
-    (n.checklist || []).some(i => (i.text || '').toLowerCase().includes(sq)) ||
-    notePhoneMatches(n, searchPhoneDigits(sq))
+    String(n.number || '').toLowerCase().includes(sq) || noteSearchHit(n, sq, searchPhoneDigits(sq))
   );
   const foundEl = document.getElementById('incFoundLine');
   if(incFilter !== 'all' || incPayType !== 'all' || sq){
