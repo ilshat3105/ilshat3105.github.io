@@ -1697,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 01:23 (Реквизиты и №)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 02:27 (Дом на след. строке)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9777,7 +9777,7 @@ function pdfVUpdateCount(){
 // ---- жёлтая отметка адресов (улица + дом) на странице PDF ----
 // Находит «ул. Название, дом» в обеих записях: «ул. Кирзаводская 4» и «Чебоксарская ул., 21/1»; город и область не отмечаются.
 const PDF_ADDR_ADJ = '(?:[А-ЯЁ][а-яё-]{2,}|[а-яё-]{2,}(?:ский|ская|ское|цкий|цкая|цкое|ной|ная|ный|ой|ая|ый|ий|ое))';
-const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание)?\\s*(?:№\\s*)?\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
+const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание|зд\\.?|строение|стр\\.?)?\\s*(?:№\\s*)?\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
 const PDF_ADDR_PREFIX = '(?:[Уу]л|[Уу]лица|[Пп]р-т|[Пп]р-кт|[Пп]роспект|[Пп]ер|[Пп]ереулок|[Шш]|[Шш]оссе|[Бб]-р|[Бб]ульвар|[Нн]аб|[Нн]абережная|[Пп]роезд|[Пп]л|[Пп]лощадь|[Мм]кр|[Тт]ер|[Аа]ллея|[Тт]упик)';
 const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар|проезд|площадь|аллея|тупик)';
 const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})' + PDF_ADDR_NUM, 'g');
@@ -9849,6 +9849,27 @@ function pdfLabelQuery(item, cities){
   return c + ', ' + item.text.replace(/\s+/g, ' ');
 }
 // Что отправить в Навигатор: «город, улица, дом». Город берётся только если он явно написан перед улицей («г. Уфа,», «Уфа г.,», «• Уфа,»).
+// Номер дома перенесён на следующую строку («…улица Анатолия Локотченко,» и ниже «4»): достаём его из той же ячейки таблицы.
+// Только для запроса в навигатор / «+ адрес»; отметка на странице остаётся как была.
+function pdfWrapNum(lines, li, ln, str, map, a, b){
+  try{
+    const nx = lines[li + 1]; if(!nx || !ln.parts.length) return '';
+    if(!/^[\s,.]*(?:д(?:ом)?\.?|№|зд\.?)?[\s,.]*$/i.test(str.slice(b))) return '';   // после улицы в строке ничего больше нет
+    if(/\d/.test(str.slice(a, b))) return '';                                         // дом уже есть
+    const c = map[a]; if(!c || !c.it) return '';
+    // начало «ячейки» — часть строки после ближайшего большого разрыва слева от адреса
+    let cell = ln.parts[0];
+    for(let i = 1; i < ln.parts.length; i++){
+      const p = ln.parts[i], pr = ln.parts[i - 1];
+      if(p.x - (pr.x + pr.w) > p.h * 2) cell = p;
+      if(p === c.it) break;
+    }
+    const first = nx.parts.slice().sort((x, y) => x.x - y.x).find(p => Math.abs(p.x - cell.x) <= Math.max(6, cell.h * 1.5));
+    if(!first || Math.abs(nx.y - ln.y) > cell.h * 3.2) return '';
+    const m = first.str.match(/^\s*(?:д\.?\s*|дом\s*|№\s*)?(\d{1,4}(?:\s?[А-Яа-я](?![а-яё]))?(?:\s?[\/-]\s?\d{1,3})?)(?=[\s,;]|\.(?!\d)|$)(?!\s*(?:кг|т\b|тонн|шт|руб|%|м[23³]|мин|час))/);
+    return m ? m[1].replace(/\s+/g, '') : '';
+  }catch(e){ return ''; }
+}
 function pdfAddrQuery(str, a, b){
   const txt = str.slice(a, b).replace(/\s+/g, ' ').trim();
   const pre = str.slice(0, a);
@@ -9901,7 +9922,7 @@ async function pdfVMarkPhones(page, vp, token){
     }catch(e){}
     return it.w * k / len;
   };
-  lines.forEach(ln => {
+  lines.forEach((ln, li) => {
     ln.parts.sort((a, b) => a.x - b.x);
     let str = '', map = [];
     ln.parts.forEach((it, i) => {
@@ -9930,7 +9951,7 @@ async function pdfVMarkPhones(page, vp, token){
     const phoneR = pdfPhoneRanges(str);
     phoneR.forEach(([a, b]) => markRange(a, b, pdfTelOf(str.slice(a, b)), ''));
     const addrR = findAddrMatches(str).filter(([a, b]) => !phoneR.some(r => a < r[1] && b > r[0]));
-    addrR.forEach(([a, b]) => markRange(a, b, '', 'pdf-ad', pdfAddrQuery(str, a, b)));
+    addrR.forEach(([a, b]) => { const q = pdfAddrQuery(str, a, b), wn = pdfWrapNum(lines, li, ln, str, map, a, b); markRange(a, b, '', 'pdf-ad', wn ? q + ', ' + wn : q); });
     findLabelAddrs(str).forEach(it => { if(!addrR.some(r => it.a < r[1] && it.b > r[0]) && !phoneR.some(r => it.a < r[1] && it.b > r[0])) markRange(it.a, it.b, '', 'pdf-ad', pdfLabelQuery(it)); });
   });
   if(token === pdfV.token) hl.appendChild(frag);
