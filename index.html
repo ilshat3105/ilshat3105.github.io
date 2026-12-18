@@ -1697,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 10:57 (тракт шоссе пр.)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 11:04 (Одна стрелка на адрес)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10349,11 +10349,24 @@ function pdfBoxOverlap(a, b){
   const sa = (a.x1 - a.x0) * (a.y1 - a.y0), sb = (b.x1 - b.x0) * (b.y1 - b.y0);
   return (w * h) / Math.max(1, Math.min(sa, sb)) > 0.3 && !!a.tel === !!b.tel;
 }
+// На одной строке два адресных полоска, которые заходят друг на друга (распознавание дало их при разных прогонах), — оставляем более широкий:
+// иначе рисуются две стрелки, и одна из них садится прямо на буквы.
+function pdfDedupAddrBoxes(boxes){
+  const ad = boxes.filter(b => b.addr);
+  const drop = new Set();
+  ad.forEach((a, i) => ad.forEach((b, j) => {
+    if(i >= j || drop.has(a) || drop.has(b)) return;
+    const vy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0), hh = Math.min(a.y1 - a.y0, b.y1 - b.y0);
+    const hx = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+    if(hh > 0 && vy / hh > 0.5 && hx > 0) drop.add((a.x1 - a.x0) >= (b.x1 - b.x0) ? b : a);
+  }));
+  return drop.size ? boxes.filter(b => !drop.has(b)) : boxes;
+}
 function pdfVDrawBoxes(boxes){
   const hl = document.getElementById('pdfHl'); if(!hl) return;
   hl.innerHTML = '';
   const frag = document.createDocumentFragment();
-  boxes.forEach(b => {
+  pdfDedupAddrBoxes(boxes).forEach(b => {
     const d = document.createElement('div'); d.className = 'pdf-hl' + (b.addr ? ' pdf-ad' : ''); if(b.tel) d.dataset.tel = b.tel; if(b.addr) d.dataset.addr = b.addr;
     d.style.left = (b.x0 - 3) + 'px'; d.style.top = (b.y0 - 2) + 'px';
     d.style.width = (b.x1 - b.x0 + 6) + 'px'; d.style.height = (b.y1 - b.y0 + 4) + 'px';
