@@ -1518,7 +1518,6 @@
 .phone[data-theme="dark"] .ed-cg textarea{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 .phone[data-theme="dark"] .ed-cg input{background:#23262b;border-color:#3a3f47;color:#e8eaed;}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -21585,6 +21584,26 @@ if(window.visualViewport){
 }
 
 renderContent();
+
+// Распознавание сканов (Tesseract) подгружается в фоне ПОСЛЕ того, как приложение показалось, а не перед ним:
+// при слабой связи внешний файл раньше мог держать заставку больше минуты. Все места, где оно нужно, по-прежнему
+// проверяют window.Tesseract как раньше; если файл не пришёл, пробуем снова, когда появится связь.
+(function(){
+  let tries = 0, loading = false;
+  function loadTess(){
+    if(window.Tesseract || loading || tries >= 4) return;
+    loading = true; tries++;
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.async = true;
+    sc.onload = () => { loading = false; };
+    sc.onerror = () => { loading = false; sc.remove(); setTimeout(loadTess, 20000); };
+    document.head.appendChild(sc);
+  }
+  const start = () => setTimeout(loadTess, 800);
+  if(document.readyState === 'complete') start(); else window.addEventListener('load', start);
+  window.addEventListener('online', () => setTimeout(loadTess, 500));
+})();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
