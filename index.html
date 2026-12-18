@@ -1697,7 +1697,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 02:27 (Дом на след. строке)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 10:57 (тракт шоссе пр.)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9777,10 +9777,10 @@ function pdfVUpdateCount(){
 // ---- жёлтая отметка адресов (улица + дом) на странице PDF ----
 // Находит «ул. Название, дом» в обеих записях: «ул. Кирзаводская 4» и «Чебоксарская ул., 21/1»; город и область не отмечаются.
 const PDF_ADDR_ADJ = '(?:[А-ЯЁ][а-яё-]{2,}|[а-яё-]{2,}(?:ский|ская|ское|цкий|цкая|цкое|ной|ная|ный|ой|ая|ый|ий|ое))';
-const PDF_ADDR_NUM = '(?:,?\\s*(?:д\\.?|дом|здание|зд\\.?|строение|стр\\.?)?\\s*(?:№\\s*)?\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/-]\\s?\\d{1,3})?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
-const PDF_ADDR_PREFIX = '(?:[Уу]л|[Уу]лица|[Пп]р-т|[Пп]р-кт|[Пп]роспект|[Пп]ер|[Пп]ереулок|[Шш]|[Шш]оссе|[Бб]-р|[Бб]ульвар|[Нн]аб|[Нн]абережная|[Пп]роезд|[Пп]л|[Пп]лощадь|[Мм]кр|[Тт]ер|[Аа]ллея|[Тт]упик)';
+const PDF_ADDR_NUM = '(?:\\s*[,‚]?\\s*(?:д\\.?|дом|здание|зд\\.?|строение|стр\\.?)?\\s*(?:№\\s*)?\\d{1,4}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?(?:\\s?[\\/\\\\-]\\s?\\d{1,3}(?:\\s?[А-Яа-я](?![а-яё.\\d]))?)?(?:,?\\s*(?:корп|к|стр)\\.?\\s*\\d{1,3})?(?!\\d))?';
+const PDF_ADDR_PREFIX = '(?:[Уу]л|[Уу]лица|[Пп]р-т|[Пп]р-кт|[Пп]р(?=\\.?\\s*[А-ЯЁ])|[Пп]роспект|[Пп]ер|[Пп]ереулок|[Шш]|[Шш]оссе|[Бб]-р|[Бб]ульвар|[Нн]аб|[Нн]абережная|[Пп]роезд|[Пп]л|[Пп]лощадь|[Мм]кр|[Тт]ер|[Аа]ллея|[Тт]упик)';
 const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар|проезд|площадь|аллея|тупик)';
-const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})' + PDF_ADDR_NUM, 'g');
+const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\s*\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})(?:\\s(?:тракт|шоссе|дорога|проезд|набережная|площадь|аллея|тупик))?' + PDF_ADDR_NUM, 'g');
 const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
 // Юридические и почтовые адреса сторон (реквизиты) — это не погрузка и не выгрузка, их не отмечаем.
 const PDF_ADDR_SKIP_RE = /(?:юр(?:\.|идическ\w*)?\s*(?:\/\s*почт\w*\.?\s*)?адрес|почтов\w*\s*адрес|адрес\s+регистрации|адрес\s+места\s+нахождения)/gi;
@@ -9871,7 +9871,7 @@ function pdfWrapNum(lines, li, ln, str, map, a, b){
   }catch(e){ return ''; }
 }
 function pdfAddrQuery(str, a, b){
-  const txt = str.slice(a, b).replace(/\s+/g, ' ').trim();
+  const txt = str.slice(a, b).replace(/\s+/g, ' ').trim().replace(/(^|\s)(ул|пр-т|пр-кт|пер|ш|наб|б-р|пл|мкр|тер)\s+\./i, '$1$2.');   // «ул . Комарова» → «ул. Комарова»
   const pre = str.slice(0, a);
   const W = '[А-ЯЁ][а-яё]+(?:-[А-ЯЁа-яё][а-яё]+)?(?:\\s[А-ЯЁ][а-яё]+)?';
   let m = pre.match(new RegExp('(?:^|[\\s,;(])(?:г\\.?|город|гор\\.)\\s*(' + W + ')\\s*[,.]?\\s*$'))
