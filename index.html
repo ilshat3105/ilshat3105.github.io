@@ -332,6 +332,8 @@
   .note.lay2 .lz-edit .ad-row .ad-x{height:32px;}
   .note.lay2 .lz-edit textarea.ad-note{padding:0 6px 2px 20px;background-position:2px 4px;min-height:22px;}
   .note.lay2 .lz-edit .ad-add{border:none;background:none;height:38px;margin-top:2px;}
+  /* поля адреса и примечания в карточке не ловят нажатие, пока не открыты коротким касанием: зажатие пальцем тянет адрес, а не ставит курсор */
+  .note.lay2 .lz-edit .ad-in:not(.fx),.note.lay2 .lz-edit .ad-note:not(.fx){pointer-events:none;}
   .note.lay2 .lz-edit{padding-bottom:4px;}
   .pdfv-adr .adr-no.no-p{background:#fafafa;color:#1e1e1e;border-color:#fafafa;}
   .pdfv-adr .adr-no.no-v{background:transparent;color:#e6e6e6;border-color:#e6e6e6;}
@@ -1724,7 +1726,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 23:12 (кружок погрузки за первым местом)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 00:08 (зажатие адреса не ставит курсор)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10253,6 +10255,7 @@ function adrRowsHtml(list, multi){
 }
 // Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
 // cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
+let adrDragEndAt = 0;   // когда закончили тянуть адрес (чтобы отпускание пальца не открыло поле для набора)
 function adrDragBind(box, cfg){
   let d = null, hold = null;
   // начало перетаскивания (общее для «за ручку» и «зажать строку»)
@@ -10319,7 +10322,7 @@ function adrDragBind(box, cfg){
   const end = e => {
     if(hold && e.pointerId === hold.id){ clearTimeout(hold.t); hold = null; }
     if(!d || e.pointerId !== d.id) return;
-    const dd = d; d = null;
+    const dd = d; d = null; adrDragEndAt = Date.now();
     dd.row.style.transition = 'transform .12s ease';
     dd.row.style.transform = 'translateY(' + shifts(dd, dd.target)[dd.i0] + 'px)';   // докатывается до места, где остановили
     setTimeout(() => {
@@ -10458,6 +10461,21 @@ adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h
   box.innerHTML = adrRowsHtml(n.addrs || [], true);
   if(lzPendingRender) setTimeout(renderContent, 50);   // что пришло, пока тянули, — дорисовываем
 } });
+// короткое касание по строке адреса открывает поле под пальцем (сами поля до этого не реагируют на нажатие — см. .fx в стилях)
+(function(){
+  const c = document.getElementById('content'); if(!c) return;
+  c.addEventListener('click', e => {
+    const row = e.target.closest && e.target.closest('.lz-edit .ad-row'); if(!row) return;
+    if(e.target.closest('button,[data-adp],[data-adx],[data-adnav],input,textarea')) return;
+    if(Date.now() - adrDragEndAt < 700) return;
+    const pick = Array.from(row.querySelectorAll('.ad-in,.ad-note')).find(f => { const r = f.getBoundingClientRect(); return e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4; });
+    if(!pick) return;
+    pick.classList.add('fx'); pick.focus();
+    try{ const L = pick.value.length; pick.setSelectionRange(L, L); }catch(_){}
+  });
+  c.addEventListener('focusin', e => { const t = e.target; if(t && t.classList && (t.classList.contains('ad-in') || t.classList.contains('ad-note')) && t.closest('.lz-edit')) t.classList.add('fx'); });
+  c.addEventListener('focusout', e => { const t = e.target; if(t && t.classList && t.classList.contains('fx')) t.classList.remove('fx'); });
+})();
 function adrClean(list){ return (list || []).filter(a => a && String(a.t || '').trim()).map(a => { const o = { r: a.r === 'p' ? 'p' : 'v', t: String(a.t).trim().slice(0, 200) }; const nn = String(a.n || '').trim().slice(0, 500); if(nn) o.n = nn; return o; }); }
 // блок в редакторе заявки
 let edAdrDraw = null;
