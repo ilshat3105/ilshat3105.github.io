@@ -1703,7 +1703,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 13:04 (фото как PDF)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 13:19 (фото с окошком адресов)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1973,6 +1973,7 @@
     <div class="lb-lens-hint" id="lbLensHint">Долгое нажатие на фото → «Найти через Google Объектив» — так текст распознаётся точнее всего</div>
     <div class="lb-select-hint" id="lbSelectHint">Проведите пальцем прямоугольник по нужному участку фото</div>
     <div class="lb-caption" id="lbCaption"></div>
+    <div class="pdfv-adr" id="lbAdr"></div>
     <div class="lb-count" id="lbCount"></div>
   </div>
 
@@ -8769,6 +8770,7 @@ function openLightbox(i, photosArr, photoIdsArr, captionsArr){
   lightboxPhotoIds = photoIdsArr || null;
   renderLightbox();
   document.getElementById('lightbox').classList.add('show');
+  lbAdrOpen = false; try{ lbAdrRender(); }catch(e){}
   const hint = document.getElementById('lbLensHint');
   hint.classList.add('show');
   clearTimeout(openLightbox._hintTimer);
@@ -9232,16 +9234,78 @@ function lbCopyAddr(q){
   }catch(e){ if(!ok) lbNote('Не удалось скопировать: ' + q); }
 }
 // Адрес из фото — в список «Адреса» заявки (первый — погрузка, остальные — выгрузки), как в PDF; повторное нажатие только копирует
+function lbAdrNote(){
+  const r = lightboxNote || (typeof editingNote !== 'undefined' ? editingNote : null); if(!r) return null;
+  if(typeof editingNote !== 'undefined' && editingNote && (editingNote === r || (r.id != null && editingNote.id == r.id))) return editingNote;
+  return (r.id != null && notes.find(x => x.id == r.id)) || null;
+}
+function lbAdrList(){ const n = lbAdrNote(); return (n && Array.isArray(n.addrs)) ? n.addrs : []; }
+let lbAdrOpen = false;
+function lbAdrSave(list){
+  const n = lbAdrNote(); if(!n) return;
+  n.addrs = list.map(a => { const o = { r: a.r === 'p' ? 'p' : 'v', t: String(a.t || '').slice(0, 200) }; if(a.n) o.n = String(a.n).slice(0, 500); return o; });
+  n.editedAt = Date.now();
+  if(typeof editingNote !== 'undefined' && editingNote && editingNote === n){ try{ pushHistory(); edAdrRender(); }catch(e){} }
+  else { try{ saveState(); }catch(e){} }
+  lbAdrRender();
+}
+function lbAdrRender(){
+  const box = document.getElementById('lbAdr'); if(!box) return;
+  const list = lbAdrList();
+  box.classList.toggle('show', list.length > 0);
+  const HANDLE = '<span class="ar-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>';
+  const folded = list.length > 2 && !lbAdrOpen;
+  const shown = folded ? list.slice(0, 2) : list;
+  let html = shown.map((a, i) => '<div class="ar" data-ai="' + i + '"><div class="ar-top">' + adrNoHtml(a, i, 'data-ar') + (a.t ? '<span class="ar-t">' + escapeHtml(pdfAdrShort(a.t)) + '</span>' : '<input class="ar-in" data-ain="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off">') + (a.t ? '<button type="button" class="adr-nvb" data-anav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button>' : '') + '<button type="button" class="ar-x" data-ax="' + i + '">×</button>' + HANDLE + '</div><input class="ar-n" data-an="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '"></div>').join('');
+  if(folded) html += '<button type="button" class="ar-more" data-amore="1">⌄  Ещё ' + (list.length - 2) + ' — развернуть</button>';
+  else if(list.length > 2) html += '<button type="button" class="ar-more" data-amore="0">⌃  Свернуть</button>';
+  if(list.length && !folded) html += '<button type="button" class="ar-add" data-aadd="1">+ адрес</button>';
+  box.innerHTML = html;
+  const m = document.getElementById('lbMsg'); if(m) m.style.bottom = (list.length ? box.offsetHeight + 80 : 34) + 'px';
+}
+// Адрес из фото — в список «Адреса» заявки (первый — погрузка, остальные — выгрузки), как в PDF; повторное нажатие только копирует
 function lbAdrAdd(q){
-  const n = lightboxNote || (typeof editingNote !== 'undefined' ? editingNote : null); if(!n) return;
-  const live = (n.id != null && notes.find(x => x.id == n.id)) || n;
-  const list = Array.isArray(live.addrs) ? live.addrs.map(adrCp) : [];
+  if(!lbAdrNote()) return;
+  const list = lbAdrList().slice();
   if(list.some(a => a.t === q)) return;
   list.push({ r: list.length === 0 ? 'p' : 'v', t: q });
-  live.addrs = list; live.editedAt = Date.now();
-  if(typeof editingNote !== 'undefined' && editingNote && (editingNote === live || editingNote.id == live.id)){ try{ editingNote.addrs = list; pushHistory(); edAdrRender(); }catch(e){} }
-  else { try{ saveState(); }catch(e){} try{ renderContent(); }catch(e){} }
+  lbAdrSave(list);
+  try{ if(!(typeof editingNote !== 'undefined' && editingNote)) renderContent(); }catch(e){}
 }
+function lbAdrClose(){
+  try{ const n0 = lbAdrNote(); if(n0 && Array.isArray(n0.addrs) && n0.addrs.some(a => !String(a.t || '').trim())){ n0.addrs = adrClean(n0.addrs); if(typeof editingNote !== 'undefined' && editingNote === n0){ try{ pushHistory(); edAdrRender(); }catch(e){} } else { try{ saveState(); }catch(e){} try{ renderContent(); }catch(e){} } } }catch(e){}
+  lbAdrOpen = false; const box = document.getElementById('lbAdr'); if(box){ box.classList.remove('show'); box.innerHTML = ''; }
+}
+(function(){
+  const box = document.getElementById('lbAdr'); if(!box) return;
+  box.addEventListener('click', e => {
+    const x = e.target.closest('[data-ax]'), r = e.target.closest('[data-ar]'), ad = e.target.closest('[data-aadd]'), mo = e.target.closest('[data-amore]'), nv = e.target.closest('[data-anav]');
+    const list = lbAdrList().slice();
+    if(mo){ lbAdrOpen = mo.getAttribute('data-amore') === '1'; lbAdrRender(); return; }
+    if(nv){ const a = list[+nv.getAttribute('data-anav')]; if(a && a.t) mapOpen(a.t); return; }
+    if(ad){
+      if(list.some(a => !a.t)){ const f0 = box.querySelector('.ar-in'); if(f0) f0.focus(); return; }
+      list.push({ r: list.length ? 'v' : 'p', t: '' }); lbAdrOpen = true; lbAdrSave(list);
+      const ins = box.querySelectorAll('.ar-in'); const l = ins[ins.length - 1]; if(l) l.focus();
+      return;
+    }
+    if(x){ list.splice(+x.dataset.ax, 1); lbAdrSave(list); }
+    else if(r){ const a = list[+r.dataset.ar]; if(a){ a.r = a.r === 'p' ? 'v' : 'p'; lbAdrSave(list); } }
+  });
+  box.addEventListener('input', e => {
+    const t = e.target.closest('[data-ain]'), tn = e.target.closest('[data-an]'); if(!t && !tn) return;
+    const n = lbAdrNote(); if(!n || !Array.isArray(n.addrs)) return;
+    const a = n.addrs[+(t || tn).getAttribute(t ? 'data-ain' : 'data-an')]; if(!a) return;
+    if(t) a.t = t.value.slice(0, 200); else { const v = tn.value.slice(0, 500); if(v) a.n = v; else delete a.n; }
+    n.editedAt = Date.now();
+    clearTimeout(box._sv); box._sv = setTimeout(() => { try{ if(!(typeof editingNote !== 'undefined' && editingNote === n)) saveState(); else { scheduleTextHistoryPush(); edAdrRender(); } }catch(_){} }, 600);
+  });
+  adrDragBind(box, { row: '.ar', handle: '.ar-h', idx: r => +r.getAttribute('data-ai'), commit: order => {
+    const old = lbAdrList();
+    if(order.some((v, k) => v !== k)) lbAdrSave(order.map(i => old[i]).filter(Boolean).concat(old.slice(order.length))); else lbAdrRender();
+  } });
+  document.getElementById('lbClose').addEventListener('click', lbAdrClose);
+})();
 // Тап по красной отметке — набор номера, по жёлтой стрелке — адрес в выбранных картах, по жёлтой полоске адреса — копирование (как в PDF). Двойной тап остаётся увеличением.
 let lbTapS = null;
 lbImgEl.addEventListener('touchstart', (e) => {
