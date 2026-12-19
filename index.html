@@ -324,6 +324,15 @@
   .note.lay2 .lz-edit .ad-add{background:#fff;border-color:#c3c8d2;}
   .note.lay2 .lz-edit textarea.ad-note{display:block;height:auto;min-height:26px;resize:none;overflow:hidden;line-height:1.3;padding:2px 6px 4px 20px;background-position:2px 5px;field-sizing:content;white-space:pre-wrap;overflow-wrap:anywhere;}
   .note.lay2 .lz-edit .ad-note:focus{background-color:#fff;}
+  /* адреса в самом низу карточки: жирнее, примечание вплотную, «+ адрес» без рамки */
+  .note.lay2 .lz-edit .ad-row{gap:0 6px;margin-bottom:6px;}
+  .note.lay2 .lz-edit .ad-in{height:32px;font-weight:600;color:#1b1f27;}
+  .note.lay2 .lz-edit .ad-row .adr-no{margin-top:7px;}
+  .note.lay2 .lz-edit .ad-row .adr-nvb{margin-top:0;height:32px;}
+  .note.lay2 .lz-edit .ad-row .ad-x{height:32px;}
+  .note.lay2 .lz-edit textarea.ad-note{padding:0 6px 2px 20px;background-position:2px 4px;min-height:22px;}
+  .note.lay2 .lz-edit .ad-add{border:none;background:none;height:38px;margin-top:2px;}
+  .note.lay2 .lz-edit{padding-bottom:4px;}
   .pdfv-adr .adr-no.no-p{background:#fafafa;color:#1e1e1e;border-color:#fafafa;}
   .pdfv-adr .adr-no.no-v{background:transparent;color:#e6e6e6;border-color:#e6e6e6;}
   .pdfv-adr .adr-nvb{color:#8ab4f8;}
@@ -1715,7 +1724,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 20:59 (подложка адресов и длинное примечание)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 22:57 (значок нет интернета с задержкой)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5250,10 +5259,10 @@ function noteCardHtml(n, favInfo, qn){
     <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}</div>
     <div class="lz-r2"><span class="lz-meas">${escapeHtml(String(cg.measure || '').replace(/\s*\/\s*[-–—]\s*$/, '').replace(/^[-–—]\s*\/\s*/, ''))}</span>${flagTxt ? `<span class="lz-flag">${flagTxt}</span>` : ''}</div>
     <div class="lz-r3"><span class="lz-desc">${escapeHtml(cg.desc || '')}</span></div>
-    ${cardAddrHtml(n)}
     <div class="lz-r4${rmEmptyPen ? ' empty' : ''}">${rmEmptyPen ? '' : remarkRowHtml(n)}</div>
     <div class="lz-r5">${firmChipHtml(n)}${rmEmptyPen ? remarkRowHtml(n, 'rm-pen') : ''}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
+    ${cardAddrHtml(n)}
   </div>`;
   }
   return `<div class="note ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
@@ -5818,7 +5827,7 @@ function escapeHtml(s){
 let lzPendingRender = false;
 function renderContent(){
   // пока в карточке ленты набирают адрес или примечание, список не перерисовываем (иначе пропадёт курсор и закроется клавиатура); перерисуем, когда курсор уйдёт
-  try{ const ae = document.activeElement; if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('.lz-edit')){ lzPendingRender = true; return; } }catch(e){}
+  try{ const ae = document.activeElement; if((ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('.lz-edit')) || document.querySelector('.lz-edit .ad-row.adr-drag')){ lzPendingRender = true; return; } }catch(e){}   // и пока адрес тянут пальцем
   lzPendingRender = false;
   diagSafe(() => DIAG.diff('renderContent'));
   setTimeout(remarkMoreScan, 30);
@@ -10240,43 +10249,79 @@ function pdfAdrAdd(q){
 })();
 // ---- Правка адресов: окно из ленты и блок «Адреса» в заявке (один и тот же список addrs) ----
 function adrRowsHtml(list, multi){
-  return list.map((a, i) => '<div class="ad-row" data-adrow="' + i + '">' + adrNoHtml(a, i, 'data-adp') + '<div class="ad-mid"><input class="ad-in" data-adt="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="' + escapeHtml(a.t || '') + '">' + (multi ? '<textarea class="ad-note" rows="1" data-adn="' + i + '" maxlength="500" placeholder="Примечание…" autocomplete="off">' + escapeHtml(a.n || '') + '</textarea>' : '<input class="ad-note" data-adn="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '">') + '</div><button type="button" class="adr-nvb" data-adnav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button><button type="button" class="ad-x" data-adx="' + i + '">×</button><span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span></div>').join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
+  return list.map((a, i) => '<div class="ad-row" data-adrow="' + i + '">' + adrNoHtml(a, i, 'data-adp') + '<div class="ad-mid"><input class="ad-in" data-adt="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="' + escapeHtml(a.t || '') + '">' + (multi ? '<textarea class="ad-note" rows="1" data-adn="' + i + '" maxlength="500" placeholder="Примечание…" autocomplete="off">' + escapeHtml(a.n || '') + '</textarea>' : '<input class="ad-note" data-adn="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '">') + '</div><button type="button" class="adr-nvb" data-adnav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button><button type="button" class="ad-x" data-adx="' + i + '">×</button>' + (multi ? '' : '<span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>') + '</div>').join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
 }
 // Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
 // cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
 function adrDragBind(box, cfg){
-  let d = null;
-  box.addEventListener('pointerdown', e => {
-    const h = e.target.closest(cfg.handle); if(!h) return;
-    if(cfg.scope && !h.closest(cfg.scope)) return;
-    const row = h.closest(cfg.row); if(!row) return;
-    const rows = Array.from((cfg.scope ? h.closest(cfg.scope) : box).querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
-    if(i0 < 0) return;
-    const step = rows.length > 1 ? Math.abs(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top) : row.getBoundingClientRect().height + 8;
-    d = { row, rows, i0, step: step || 52, y0: e.clientY, id: e.pointerId, target: i0 };
+  let d = null, hold = null;
+  // начало перетаскивания (общее для «за ручку» и «зажать строку»)
+  const begin = (row, e, el) => {
+    const rows = Array.from((cfg.scope ? row.closest(cfg.scope) : box).querySelectorAll(cfg.row)); const i0 = rows.indexOf(row);
+    if(i0 < 0) return false;
+    const tops = rows.map(r => r.getBoundingClientRect().top), n = rows.length;
+    const gap = n > 1 ? Math.max(0, tops[1] - tops[0] - rows[0].getBoundingClientRect().height) : 8;
+    const pitch = rows.map((r, k) => k < n - 1 ? tops[k + 1] - tops[k] : r.getBoundingClientRect().height + gap);
+    d = { row, rows, i0, tops, pitch, y0: e.clientY, id: e.pointerId, target: i0 };
     row.classList.add('adr-drag'); row.style.transition = 'none';
     rows.forEach(r => { if(r !== row) r.style.transition = 'transform .14s ease'; });
-    try{ h.setPointerCapture(e.pointerId); }catch(_){}
-    e.preventDefault();
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+    return true;
+  };
+  // куда сдвинется каждая строка, если перетащенную поставить на место t
+  const shifts = (dd, t) => {
+    const order = dd.rows.map((_, k) => k); order.splice(dd.i0, 1); order.splice(t, 0, dd.i0);
+    const out = []; let y = dd.tops[0];
+    order.forEach(k => { out[k] = y - dd.tops[k]; y += dd.pitch[k]; });
+    return out;
+  };
+  box.addEventListener('pointerdown', e => {
+    let h = e.target.closest(cfg.handle);
+    if(h){
+      if(cfg.scope && !h.closest(cfg.scope)) return;
+      const row = h.closest(cfg.row); if(!row) return;
+      if(begin(row, e, h)) e.preventDefault();
+      return;
+    }
+    if(!cfg.hold || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const row = e.target.closest(cfg.row); if(!row) return;
+    if(cfg.scope && !row.closest(cfg.scope)) return;
+    if(e.target.closest('button,[data-adp],[data-adx],[data-adnav]')) return;   // кнопки в строке — обычные нажатия
+    clearTimeout(hold && hold.t);
+    hold = { row, id: e.pointerId, x: e.clientX, y: e.clientY, ly: e.clientY, el: e.target };
+    hold.t = setTimeout(() => {
+      const hh = hold; hold = null; if(!hh || d) return;
+      const go = () => {
+        if(d) return;
+        let row = hh.row;
+        if(!row.isConnected){ const el = document.elementFromPoint(hh.x, hh.y); row = el && el.closest ? el.closest(cfg.row) : null; }   // список успели перерисовать — берём строку под пальцем
+        if(row && (!cfg.scope || row.closest(cfg.scope)) && begin(row, { clientY: hh.ly, pointerId: hh.id }, row)){ d.hold = true; if(navigator.vibrate) navigator.vibrate(12); }
+      };
+      try{ const sel = window.getSelection && window.getSelection(); if(sel && sel.removeAllRanges) sel.removeAllRanges(); }catch(_){}
+      const ae = document.activeElement;
+      if(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)){ ae.blur(); setTimeout(go, 90); }   // убрали клавиатуру; список может перерисоваться — даём ему закончить
+      else go();
+    }, 380);
   });
   box.addEventListener('pointermove', e => {
+    if(hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8){ clearTimeout(hold.t); hold = null; }   // палец поехал — это прокрутка
     if(!d || e.pointerId !== d.id) return;
     const n = d.rows.length;
     let dy = e.clientY - d.y0;
-    dy = Math.max(-d.i0 * d.step, Math.min((n - 1 - d.i0) * d.step, dy));
+    dy = Math.max(d.tops[0] - d.tops[d.i0], Math.min(d.tops[n - 1] - d.tops[d.i0], dy));
     d.row.style.transform = 'translateY(' + dy + 'px)';
-    const t = Math.max(0, Math.min(n - 1, Math.round(d.i0 + dy / d.step)));
-    d.target = t;
-    d.rows.forEach((r, j) => {
-      if(r === d.row) return;
-      r.style.transform = (j > d.i0 && j <= t) ? 'translateY(' + (-d.step) + 'px)' : (j < d.i0 && j >= t) ? 'translateY(' + d.step + 'px)' : '';
-    });
+    const c = d.tops[d.i0] + dy + d.row.getBoundingClientRect().height / 2;
+    let t = 0; for(let k = 0; k < n; k++){ if(c >= d.tops[k]) t = k; }
+    d.target = t; d.dy = dy;
+    const sh = shifts(d, t);
+    d.rows.forEach((r, j) => { if(r !== d.row) r.style.transform = sh[j] ? 'translateY(' + sh[j] + 'px)' : ''; });
   });
   const end = e => {
+    if(hold && e.pointerId === hold.id){ clearTimeout(hold.t); hold = null; }
     if(!d || e.pointerId !== d.id) return;
     const dd = d; d = null;
     dd.row.style.transition = 'transform .12s ease';
-    dd.row.style.transform = 'translateY(' + ((dd.target - dd.i0) * dd.step) + 'px)';   // докатывается до места, где остановили
+    dd.row.style.transform = 'translateY(' + shifts(dd, dd.target)[dd.i0] + 'px)';   // докатывается до места, где остановили
     setTimeout(() => {
       const order = dd.rows.map((_, k) => k); order.splice(dd.i0, 1); order.splice(dd.target, 0, dd.i0);
       dd.rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; });
@@ -10286,6 +10331,11 @@ function adrDragBind(box, cfg){
   };
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
+  if(cfg.hold){
+    // пока строку тянут, страница не должна прокручиваться; после зажатия — без меню копирования
+    box.addEventListener('touchmove', e => { if(d && d.hold && e.cancelable) e.preventDefault(); }, { passive: false });
+    box.addEventListener('contextmenu', e => { if((d || hold) && e.target.closest(cfg.row)) e.preventDefault(); });
+  }
 }
 // api: get() → массив, set(массив, typing) — сохраняет; typing=true при наборе текста (без перерисовки)
 function adrBind(box, api){
@@ -10401,11 +10451,12 @@ document.getElementById('content').addEventListener('input', e => {
   lzHead(t.closest('.note'), n);
   clearTimeout(lzTimer); lzTimer = setTimeout(() => lzPersist(n), 600);
 });
-adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h', scope: '.lz-edit', idx: r => +r.getAttribute('data-adrow'), commit: (order, row) => {
+adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h', hold: true, scope: '.lz-edit', idx: r => +r.getAttribute('data-adrow'), commit: (order, row) => {
   const box = row.closest('.lz-edit'); const n = lzNote(box); if(!n) return;
   const old = n.addrs || [];
   if(order.some((v, k) => v !== k)){ n.addrs = order.map(i => old[i]).filter(Boolean).map(adrCp); lzPersist(n); }
   box.innerHTML = adrRowsHtml(n.addrs || [], true);
+  if(lzPendingRender) setTimeout(renderContent, 50);   // что пришло, пока тянули, — дорисовываем
 } });
 function adrClean(list){ return (list || []).filter(a => a && String(a.t || '').trim()).map(a => { const o = { r: a.r === 'p' ? 'p' : 'v', t: String(a.t).trim().slice(0, 200) }; const nn = String(a.n || '').trim().slice(0, 500); if(nn) o.n = nn; return o; }); }
 // блок в редакторе заявки
@@ -18557,10 +18608,15 @@ syncBadgeEl.addEventListener('click', () => {
 // синхронизации не читает и не меняет. Когда сеть вернулась, значок скрывается, но это ещё не значит, что сервер уже
 // подтвердил сохранение — подробности по-прежнему в разделе «Диагностика».
 const offlineIconEl = document.getElementById('offlineIcon');
+let offlineIconTimer = null;
+const OFFLINE_ICON_DELAY_MS = 15000;   // значок появляется, только если «нет сети» держится дольше 15 с (после сна экрана телефон на несколько секунд ошибочно говорит «офлайн»)
 function updateOfflineIcon(){
   try{
     const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
-    offlineIconEl.style.display = off ? 'flex' : 'none';
+    if(!off){ clearTimeout(offlineIconTimer); offlineIconTimer = null; offlineIconEl.style.display = 'none'; }
+    else if(offlineIconEl.style.display !== 'flex' && !offlineIconTimer){
+      offlineIconTimer = setTimeout(() => { offlineIconTimer = null; if(typeof navigator !== 'undefined' && navigator.onLine === false) offlineIconEl.style.display = 'flex'; }, OFFLINE_ICON_DELAY_MS);
+    }
     document.documentElement.classList.toggle('net-off', off); // только скрывает обычный значок ожидания отправки (см. правило html.net-off #syncIcon); сам он и логика синхронизации не меняются
   }catch(_){}
 }
