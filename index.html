@@ -1724,7 +1724,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 22:39 (адреса внизу, перетаскивание зажатием)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 22:57 (значок нет интернета с задержкой)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -18608,10 +18608,15 @@ syncBadgeEl.addEventListener('click', () => {
 // синхронизации не читает и не меняет. Когда сеть вернулась, значок скрывается, но это ещё не значит, что сервер уже
 // подтвердил сохранение — подробности по-прежнему в разделе «Диагностика».
 const offlineIconEl = document.getElementById('offlineIcon');
+let offlineIconTimer = null;
+const OFFLINE_ICON_DELAY_MS = 15000;   // значок появляется, только если «нет сети» держится дольше 15 с (после сна экрана телефон на несколько секунд ошибочно говорит «офлайн»)
 function updateOfflineIcon(){
   try{
     const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
-    offlineIconEl.style.display = off ? 'flex' : 'none';
+    if(!off){ clearTimeout(offlineIconTimer); offlineIconTimer = null; offlineIconEl.style.display = 'none'; }
+    else if(offlineIconEl.style.display !== 'flex' && !offlineIconTimer){
+      offlineIconTimer = setTimeout(() => { offlineIconTimer = null; if(typeof navigator !== 'undefined' && navigator.onLine === false) offlineIconEl.style.display = 'flex'; }, OFFLINE_ICON_DELAY_MS);
+    }
     document.documentElement.classList.toggle('net-off', off); // только скрывает обычный значок ожидания отправки (см. правило html.net-off #syncIcon); сам он и логика синхронизации не меняются
   }catch(_){}
 }
