@@ -1696,7 +1696,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-18 11:17 (лит в адресе)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-19 09:25 (юр. адрес и паспорт)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9782,7 +9782,7 @@ const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|�
 const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\s*\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})(?:\\s(?:тракт|шоссе|дорога|проезд|набережная|площадь|аллея|тупик))?' + PDF_ADDR_NUM, 'g');
 const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
 // Юридические и почтовые адреса сторон (реквизиты) — это не погрузка и не выгрузка, их не отмечаем.
-const PDF_ADDR_SKIP_RE = /(?:юр(?:\.|идическ\w*)?\s*(?:\/\s*почт\w*\.?\s*)?адрес|почтов\w*\s*адрес|адрес\s+регистрации|адрес\s+места\s+нахождения)/gi;
+const PDF_ADDR_SKIP_RE = /(?:юр(?:\.|идическ\w*)?\s*(?:\/\s*почт\w*\.?\s*)?адрес|почтов\w*\s*адрес|адрес\s+регистрации|адрес\s+места\s+нахождения|(?:зарегистрирован|прописан)\w*\s+по\s+адресу|адрес\s+проживания)/gi;
 const PDF_ADDR_GO_RE = /(?:Адрес|Место)\s+(?:по|за|раз|вы)?(?:грузки|доставки)/gi;
 function pdfAddrIsLegal(str, a){
   const pre = str.slice(Math.max(0, a - 140), a);
@@ -9799,15 +9799,18 @@ function pdfAddrIsLegal(str, a){
   if(last < 0) return false;
   return go < last;   // после слов «Юр. адрес» ещё не было «Адрес погрузки/разгрузки»
 }
-function findAddrMatches(str){
+function findAddrMatches(str, ctx){
   const out = [];
+  // ctx: соседние строки скана (до и после) — юридический адрес часто разбит на несколько строк; на отметку они не влияют, только на проверку «юр. адрес»
+  const cPre = ctx && ctx.pre ? ctx.pre + ' ' : '', cPost = ctx && ctx.post ? ' ' + ctx.post : '';
+  const full = (cPre || cPost) ? cPre + str + cPost : str;
   [PDF_ADDR_RE_A, PDF_ADDR_RE_B].forEach(re => {
     re.lastIndex = 0; let m;
     while((m = re.exec(str))){
       let a = m.index, b = m.index + m[0].length;
       while(b > a && /[\s,.]/.test(str[b - 1])) b--;   // хвостовые запятая/точка/пробел в полоску не входят
       if(b - a < 5){ if(m[0].length === 0) re.lastIndex++; continue; }
-      if(pdfAddrIsLegal(str, a)) continue;
+      if(pdfAddrIsLegal(full, a + cPre.length)) continue;
       if(!out.some(r => a < r[1] && b > r[0])) out.push([a, b]);
     }
   });
@@ -9832,7 +9835,8 @@ function findLabelAddrs(str){
   while((m = PDF_LABEL_RE.exec(str))){
     const a = m.index + m[0].length;
     let rest = str.slice(a);
-    if(/^(?:Адрес|Место|Дата|Способ|Контакт|Тип|по\s+согласованию|в\s+пределах|:)/i.test(rest)) continue;   // следом другая подпись или текст условий — адреса тут нет
+    if(/^(?:Адрес|Место|Дата|Способ|Контакт|Тип|по\s+согласованию|в\s+пределах|:)/i.test(rest)) continue;
+    if(/^\/|^(?:не\s+)?совпада/i.test(rest)) continue;   // «место погрузки/разгрузки совпадает с путём…» — это текст условий, а не адрес   // следом другая подпись или текст условий — адреса тут нет
     const cut = rest.search(/\s[А-ЯЁ][а-яё]+(?:\s[а-яё]+)?\s*:|\s\+?[78][\s\d()\-]{9,}|\s\/\s/);
     if(cut >= 0) rest = rest.slice(0, cut);
     const trimmed = rest.replace(/[\s,.;]+$/, '');
@@ -10377,7 +10381,10 @@ function pdfVDrawBoxes(boxes){
 // Разбор результата распознавания в рамки (полоски): телефоны и адреса. k — во сколько раз растянуть координаты;
 // lq — как получить запрос для адреса по подписи («Адрес/Место погрузки:»). Общий для просмотра и для чтения при загрузке.
 function pdfScanBoxes(r, k, lq, boxes){
-  ((r && r.data && r.data.lines) || []).forEach(line => {
+  const allLines = (r && r.data && r.data.lines) || [];
+  const lineTxt = allLines.map(ln => (ln.words || []).map(w => String(w.text || '')).join(' '));   // текст строк — только для проверки «юридический адрес» по соседним строкам
+  allLines.forEach((line, li) => {
+    const ctx = { pre: lineTxt.slice(Math.max(0, li - 2), li).join(' '), post: lineTxt.slice(li + 1, li + 3).join(' ') };
     let str = '', map = [];
     (line.words || []).forEach(w => {
       const syms = (w.symbols && w.symbols.length) ? w.symbols : null;
@@ -10393,7 +10400,7 @@ function pdfScanBoxes(r, k, lq, boxes){
       if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, tel: m.tel });
     });
     const phoneSp = findPhoneMatches(str).map(m => [m.start, m.end]);
-    const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
+    const addrSp = findAddrMatches(str, ctx).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
     const pushBox = (a, b, q) => {
       let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
       for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
@@ -12089,6 +12096,7 @@ function findPhoneMatches(text){
     // независимо от первой цифры — это и покрывает городские номера.
     const last10 = digits.length === 10 ? digits : digits.slice(-10);
     const nearbyContext = orig.slice(Math.max(0, m.index - 15), m.index).toLowerCase();
+    if(/(?:пасп[а-я]*|серия)\.?\s*(?:№|n)?\s*$/i.test(orig.slice(Math.max(0, m.index - 14), m.index))) continue;   // серия и номер паспорта — не телефон
     const hasPhoneLabel = /тел/.test(nearbyContext);
     const hasStrongPunctuation = trimmed.startsWith('+') || dashOrParenCount >= 1;
     if(!hasStrongPunctuation && last10[0] !== '9' && !hasPhoneLabel) continue;
