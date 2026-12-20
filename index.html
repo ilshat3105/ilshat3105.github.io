@@ -424,6 +424,9 @@
     margin-bottom:10px;font-family:'Inter',sans-serif;background:transparent;flex-shrink:0;}
   .editor-body{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;}
   .ed-num{font-size:12px;color:var(--faint);font-weight:600;margin-bottom:4px;flex-shrink:0;}
+  .ed-numrow{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .ed-copy{width:44px;height:44px;margin:-12px -10px -12px 0;border:none;background:none;color:#5f6368;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;flex-shrink:0;}
+  .ed-copy:active{color:#1b1f27;}
   .ed-paid-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);
     font-weight:600;margin-bottom:8px;flex-shrink:0;background:var(--surface);
     border:1px solid var(--card-line);border-radius:20px;padding:4px 10px 4px 8px;width:fit-content;}
@@ -1731,7 +1734,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 00:58 (без голубой вспышки карточки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 16:41 (копирование заявки из редактора)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1883,7 +1886,7 @@
   <div class="editor-overlay" id="editorOverlay">
     <div class="nav-bar"><button type="button" class="nav-back" data-nav-back aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button></div>
     <div class="editor-fields">
-      <div class="ed-num" id="edNum" style="display:none;"></div>
+      <div class="ed-numrow"><div class="ed-num" id="edNum" style="display:none;"></div><button type="button" class="ed-copy" id="edCopyBtn" aria-label="Копировать заявку"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></button></div>
       <div class="ed-reminder-badge" id="edReminderBadge" style="display:none;"></div>
       <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Загружено»</button>
     </div>
@@ -10466,6 +10469,30 @@ adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h
   box.innerHTML = adrRowsHtml(n.addrs || [], true);
   if(lzPendingRender) setTimeout(renderContent, 50);   // что пришло, пока тянули, — дорисовываем
 } });
+// копирование заявки из открытого редактора: весь текст как в поле (сверху строка «Груз: откуда → куда»)
+(function(){
+  const btn = document.getElementById('edCopyBtn'); if(!btn) return;
+  btn.addEventListener('click', () => {
+    const el = document.getElementById('bodyInput');
+    const q = String((el && el.value) || '').replace(/\s+$/, '');
+    if(!q){ showToast('Нечего копировать', 1600); return; }
+    let ok = false;
+    try{
+      const ta = document.createElement('textarea'); ta.value = q; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;width:1px;height:1px;';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, q.length);
+      ok = !!document.execCommand('copy'); ta.remove();
+    }catch(e){}
+    if(ok){ showToast('Заявка скопирована', 1600); return; }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(q).then(() => showToast('Заявка скопирована', 1600), () => showToast('Не удалось скопировать', 2000));
+        return;
+      }
+    }catch(e){}
+    showToast('Не удалось скопировать', 2000);
+  });
+})();
 // короткое касание по строке адреса открывает поле под пальцем (сами поля до этого не реагируют на нажатие — см. .fx в стилях)
 (function(){
   const c = document.getElementById('content'); if(!c) return;
