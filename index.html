@@ -1612,9 +1612,9 @@
     <div style="text-align:center;margin-bottom:28px;margin-top:auto;">
       <div style="font-size:26px;font-weight:800;color:var(--ink);">В рейсе</div>
       <div style="font-size:14.5px;color:var(--ink);margin-top:16px;line-height:1.45;">Удобное приложение для учёта грузоперевозок.</div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.55;">Первый месяц бесплатно<br>Далее 490 ₽ в месяц<br>Отмена подписки в любой момент</div>
     </div>
     <div style="font-size:14px;font-weight:600;color:var(--ink);text-align:center;margin:0 0 12px;" id="authSubtitle">Войдите, чтобы продолжить</div>
+    <input id="authName" type="text" autocomplete="given-name" maxlength="40" placeholder="Как вас зовут" style="display:none;width:100%;box-sizing:border-box;padding:14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;margin-bottom:10px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
     <input id="authEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;margin-bottom:10px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
     <div style="position:relative;width:100%;margin-bottom:6px;">
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль для входа в приложение" style="width:100%;box-sizing:border-box;padding:14px 44px 14px 16px;border:1px solid var(--card-line, #e0e0e0);border-radius:10px;font-size:15px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);">
@@ -1734,7 +1734,7 @@
     <div class="brand">В рейсе</div>
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 16:41 (копирование заявки из редактора)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 21:27 (помощь и имя при регистрации)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1767,6 +1767,10 @@
     <button id="maxBtn" type="button" style="margin-top:6px;justify-content:space-between;display:flex;align-items:center;">
       <span style="display:flex;align-items:center;gap:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Уведомления в Max</span>
       <span id="maxVal" style="color:var(--muted);font-size:14px;font-weight:500;"></span>
+    </button>
+    <button id="helpBtn" type="button" style="margin-top:6px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Помощь
     </button>
     <button id="changePassBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1823,6 +1827,8 @@
   <div id="subOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
     <div id="subBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
   </div>
+
+  <div id="helpOverlay" style="display:none;position:absolute;inset:0;background:#f4f5f7;z-index:112;flex-direction:column;"></div>
 
   <div id="maxOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
     <div id="maxBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
@@ -19461,12 +19467,14 @@ function setAuthMode(mode){
     authSubmitBtn.textContent = 'Войти';
     authToggleBtn.textContent = 'Нет аккаунта? Зарегистрироваться';
     authHint.style.display = 'none';
+    document.getElementById('authName').style.display = 'none';
     if(authOferta) authOferta.style.display = 'none';
   } else {
     authSubtitle.textContent = 'Создайте аккаунт';
     authSubmitBtn.textContent = 'Зарегистрироваться';
     authToggleBtn.textContent = 'Уже есть аккаунт? Войти';
     authHint.style.display = 'block';
+    document.getElementById('authName').style.display = 'block';
     if(authOferta) authOferta.style.display = 'block';
   }
 }
@@ -19502,12 +19510,14 @@ authSubmitBtn.addEventListener('click', () => {
   const email = (authEmail.value || '').trim();
   const password = authPassword.value || '';
   if(!email || !password){ authError.textContent = 'Заполните оба поля'; return; }
+  const regName = (document.getElementById('authName').value || '').trim().slice(0, 40);
+  if(authMode !== 'login' && !regName){ authError.textContent = 'Введите, как вас зовут'; return; }
   authError.textContent = '';
   authSubmitBtn.disabled = true;
   const action = authMode === 'login'
     ? auth.signInWithEmailAndPassword(email, password)
     : auth.createUserWithEmailAndPassword(email, password);
-  action.then(cred => { if(authMode !== 'login' && cred && cred.user){ try{ emailVerifySend(cred.user, true); }catch(e){} } })
+  action.then(cred => { if(authMode !== 'login' && cred && cred.user){ try{ cred.user.updateProfile({ displayName: regName }).catch(()=>{}); }catch(e){} try{ emailVerifySend(cred.user, true); }catch(e){} } })
     .catch(err => { authError.textContent = authErrorText(err); })
     .finally(() => { authSubmitBtn.disabled = false; });
 });
@@ -20803,6 +20813,83 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   const mb = document.getElementById('menuBtn'); if(mb) mb.addEventListener('click', update, true);
   setTimeout(update, 1500); setTimeout(update, 5000);
 })();
+
+// ---- «Помощь» (меню): переписка водителя с разработчиком. Пишется только users/{uid}/helpChat/{id}: {from:'user'|'admin', text, ts, name} ----
+(function setupHelpChat(){
+  const btn = document.getElementById('helpBtn'), ov = document.getElementById('helpOverlay');
+  if(!btn || !ov) return;
+  let unsub = null, msgs = [], sending = false;
+  const col = () => db.collection('users').doc(currentUID).collection('helpChat');
+  const myName = () => { try{ return ((auth.currentUser && auth.currentUser.displayName) || '').trim(); }catch(e){ return ''; } };
+  function mk(tag, css, txt){ const e = document.createElement(tag); if(css) e.style.cssText = css; if(txt != null) e.textContent = txt; return e; }
+  function build(){
+    ov.innerHTML = '';
+    const head = mk('div', 'display:flex;align-items:center;gap:6px;padding:8px 6px 8px 4px;background:var(--surface);border-bottom:1px solid var(--card-line,#e4e6ea);flex-shrink:0;');
+    const back = mk('button', 'width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--ink);padding:0;cursor:pointer;');
+    back.type = 'button'; back.id = 'helpBackBtn'; back.setAttribute('aria-label', 'Назад');
+    back.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    head.appendChild(back); head.appendChild(mk('div', 'font-size:18px;font-weight:700;color:var(--ink);', 'Помощь'));
+    const list = mk('div', 'flex:1;overflow-y:auto;padding:12px 14px;'); list.id = 'helpList';
+    const foot = mk('div', 'padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;flex-shrink:0;'); foot.id = 'helpFoot';
+    ov.appendChild(head); ov.appendChild(list); ov.appendChild(foot);
+    back.addEventListener('click', close);
+    drawFoot(); drawList();
+  }
+  function drawFoot(){
+    const foot = document.getElementById('helpFoot'); if(!foot) return;
+    foot.innerHTML = '';
+    const need = !myName();
+    const inp = mk('input', 'flex:1;min-width:0;height:46px;border-radius:23px;background:var(--surface);border:1px solid var(--card-line,#d9dce2);padding:0 16px;font-size:16px;color:var(--ink);box-sizing:border-box;font-family:inherit;');
+    inp.type = 'text'; inp.id = 'helpInput'; inp.maxLength = need ? 40 : 1000;
+    inp.placeholder = need ? 'Как к вам обращаться?' : 'Ваш вопрос…';
+    const go = mk('button', 'flex:none;width:46px;height:46px;border-radius:50%;background:var(--ink);border:none;display:flex;align-items:center;justify-content:center;color:var(--surface);padding:0;cursor:pointer;');
+    go.type = 'button'; go.id = 'helpSendBtn'; go.setAttribute('aria-label', 'Отправить');
+    go.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    foot.appendChild(inp); foot.appendChild(go);
+    const act = () => need ? saveName(inp) : send(inp);
+    go.addEventListener('click', act);
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); act(); } });
+  }
+  function drawList(){
+    const list = document.getElementById('helpList'); if(!list) return;
+    list.innerHTML = '';
+    const nm = myName();
+    const bub = (txt, me) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); row.appendChild(mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt)); list.appendChild(row); };
+    bub(nm ? ('Здравствуйте, ' + nm + '! Напишите вопрос, я отвечу сам.') : 'Здравствуйте! Как к вам обращаться? Напишите имя внизу.', false);
+    msgs.forEach(m => bub(m.text, m.from === 'user'));
+    list.scrollTop = list.scrollHeight;
+  }
+  function saveName(inp){
+    const v = (inp.value || '').trim().slice(0, 40);
+    if(!v){ showToast('Напишите имя', 1600); return; }
+    try{
+      auth.currentUser.updateProfile({ displayName: v }).then(() => { drawFoot(); drawList(); }).catch(() => showToast('Не удалось сохранить имя', 2200));
+    }catch(e){ showToast('Не удалось сохранить имя', 2200); }
+  }
+  function send(inp){
+    const t = (inp.value || '').trim().slice(0, 1000);
+    if(!t || sending) return;
+    sending = true; inp.value = '';
+    col().add({ from: 'user', text: t, ts: firebase.firestore.FieldValue.serverTimestamp(), name: myName() })
+      .catch(() => { inp.value = t; showToast('Не удалось отправить', 2200); })
+      .then(() => { sending = false; });
+  }
+  function open(){
+    if(!currentUID) return;
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(e){}
+    msgs = [];
+    build();
+    ov.style.display = 'flex';
+    if(unsub){ try{ unsub(); }catch(e){} unsub = null; }
+    unsub = col().orderBy('ts', 'asc').limit(200).onSnapshot(snap => {
+      msgs = snap.docs.map(d => d.data()).filter(m => m && m.text);
+      drawList();
+    }, () => { showToast('Чат пока недоступен', 2200); });
+  }
+  function close(){ ov.style.display = 'none'; if(unsub){ try{ unsub(); }catch(e){} unsub = null; } }
+  btn.addEventListener('click', open);
+})();
+
 
 // ---- «Уведомления в Max» (меню): код для привязки бота, статус, отключение ----
 // Данные заявок и синхронизация не затрагиваются: пишется только users/{uid}/maxLink/code (код, 10 минут)
