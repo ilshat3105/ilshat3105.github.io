@@ -21,7 +21,7 @@
   .phone{color-scheme:light;}
   .phone[data-theme="dark"]{
     color-scheme:dark;
-    --ink:#e8eaed; --muted:#9aa0a6; --faint:#6b7076; --line:#3a3d42; --bg:#17191c;
+    --chat-me:#e8eaed; --chat-me-ink:#212327; --ink:#e8eaed; --muted:#9aa0a6; --faint:#6b7076; --line:#3a3d42; --bg:#17191c;
     --accent:#8ab4f8; --accent-2:#7fa8d9; --steel:#7fa8d9;
     --surface:#212327; --surface-alt:#26292d; --page-bg:#0e0f11;
     --card-line:#33373b; --concrete:#2a2d31;
@@ -1735,7 +1735,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 23:05 (время и даты в чате)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 23:27 (светлые пузыри чата)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -20930,7 +20930,7 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
       const me = m.from === 'admin';
       const ms = tsOf(m) || Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; }
       const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;');
-      const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text);
+      const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--chat-me,#d6e6fb);color:var(--chat-me-ink,#1b1f27);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text);
       bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms)));
       row.appendChild(bb); list.appendChild(row);
     });
@@ -21008,7 +21008,7 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
     const list = document.getElementById('helpList'); if(!list) return;
     list.innerHTML = '';
     const nm = myName();
-    const bub = (txt, me, ms) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt); if(ms){ bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms))); } row.appendChild(bb); list.appendChild(row); };
+    const bub = (txt, me, ms) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--chat-me,#d6e6fb);color:var(--chat-me-ink,#1b1f27);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt); if(ms){ bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms))); } row.appendChild(bb); list.appendChild(row); };
     bub(nm ? ('Здравствуйте, ' + nm + '! Напишите вопрос, я отвечу сам.') : 'Здравствуйте! Как к вам обращаться? Напишите имя внизу.', false);
     let prevDay = '';
     msgs.forEach(m => { const ms = (m.ts && m.ts.toMillis) ? m.ts.toMillis() : Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; } bub(m.text, m.from === 'user', ms); });
