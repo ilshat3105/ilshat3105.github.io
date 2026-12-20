@@ -1735,7 +1735,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 22:52 (раздел Вопросы)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 23:05 (время и даты в чате)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -20861,6 +20861,19 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
 })();
 
 
+// время и даты в переписке «Помощи»/«Вопросов»
+const HELP_MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function helpTimeStr(ms){ const d = new Date(ms), p = (x) => String(x).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); }
+function helpDayLabel(ms){
+  const d = new Date(ms), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  const diff = Math.round((b - a) / 86400000);
+  if(diff === 0) return 'Сегодня';
+  if(diff === 1) return 'Вчера';
+  return d.getDate() + ' ' + HELP_MONTHS[d.getMonth()] + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '');
+}
+function helpDayChip(ms){ const w = document.createElement('div'); w.style.cssText = 'text-align:center;margin:14px 0 6px;'; const c = document.createElement('span'); c.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:12px;background:#e4e6ea;color:#5f6368;font-size:13px;font-weight:600;'; c.textContent = helpDayLabel(ms); w.appendChild(c); return w; }
+function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+
 // ---- «Вопросы водителей» (меню, только для администратора): список переписок из users/*/helpChat и ответ водителю. Пункт виден лишь аккаунту ADMIN_UID; доступ к чужим данным даёт правило Firestore ----
 (function setupHelpAdmin(){
   const ADMIN_UID = 'v7ywCjREHBgWoXexmrDx95jvvks2';
@@ -20912,11 +20925,14 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     const t = threads().find(x => x.uid === cur);
     ov.appendChild(head(t ? t.name : 'Пользователь', () => { cur = null; draw(); }));
     const list = mk('div', 'flex:1;overflow-y:auto;padding:12px 14px;'); list.id = 'helpAdminMsgs'; ov.appendChild(list);
+    let prevDay = '';
     (t ? t.msgs : []).forEach(m => {
       const me = m.from === 'admin';
+      const ms = tsOf(m) || Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; }
       const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;');
-      row.appendChild(mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text));
-      list.appendChild(row);
+      const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text);
+      bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms)));
+      row.appendChild(bb); list.appendChild(row);
     });
     list.scrollTop = list.scrollHeight;
     const foot = mk('div', 'padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;flex-shrink:0;');
@@ -20992,9 +21008,10 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     const list = document.getElementById('helpList'); if(!list) return;
     list.innerHTML = '';
     const nm = myName();
-    const bub = (txt, me) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); row.appendChild(mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt)); list.appendChild(row); };
+    const bub = (txt, me, ms) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt); if(ms){ bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms))); } row.appendChild(bb); list.appendChild(row); };
     bub(nm ? ('Здравствуйте, ' + nm + '! Напишите вопрос, я отвечу сам.') : 'Здравствуйте! Как к вам обращаться? Напишите имя внизу.', false);
-    msgs.forEach(m => bub(m.text, m.from === 'user'));
+    let prevDay = '';
+    msgs.forEach(m => { const ms = (m.ts && m.ts.toMillis) ? m.ts.toMillis() : Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; } bub(m.text, m.from === 'user', ms); });
     list.scrollTop = list.scrollHeight;
   }
   function saveName(inp){
