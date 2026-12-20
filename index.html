@@ -1735,7 +1735,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 22:26 (ID водителя в меню)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 22:40 (вопросы водителей для администратора)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1772,6 +1772,10 @@
     <button id="helpBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       Помощь
+    </button>
+    <button id="helpAdminBtn" type="button" style="margin-top:6px;display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Вопросы водителей
     </button>
     <button id="changePassBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1830,6 +1834,8 @@
   </div>
 
   <div id="helpOverlay" style="display:none;position:absolute;inset:0;background:#f4f5f7;z-index:112;flex-direction:column;"></div>
+
+  <div id="helpAdminOverlay" style="display:none;position:absolute;inset:0;background:#f4f5f7;z-index:112;flex-direction:column;"></div>
 
   <div id="maxOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
     <div id="maxBox" style="background:var(--surface);border-radius:14px;padding:20px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box;"></div>
@@ -20852,6 +20858,97 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
     }catch(e){}
     try{ navigator.clipboard.writeText(v).then(done, () => showToast('Не удалось скопировать', 1800)); }catch(e){ showToast('Не удалось скопировать', 1800); }
   });
+})();
+
+
+// ---- «Вопросы водителей» (меню, только для администратора): список переписок из users/*/helpChat и ответ водителю. Пункт виден лишь аккаунту ADMIN_UID; доступ к чужим данным даёт правило Firestore ----
+(function setupHelpAdmin(){
+  const ADMIN_UID = 'v7ywCjREHBgWoXexmrDx95jvvks2';
+  const btn = document.getElementById('helpAdminBtn'), ov = document.getElementById('helpAdminOverlay'), menu = document.getElementById('menuBtn');
+  if(!btn || !ov || !menu) return;
+  let unsub = null, all = [], cur = null, err = '';
+  const mk = (tag, css, txt) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(txt != null) e.textContent = txt; return e; };
+  const tsOf = (m) => (m.ts && m.ts.toMillis) ? m.ts.toMillis() : (m._pending ? Date.now() : 0);
+  const fmtT = (t) => { if(!t) return ''; const d = new Date(t), n = new Date(); const p = (x) => String(x).padStart(2, '0'); return d.toDateString() === n.toDateString() ? (p(d.getHours()) + ':' + p(d.getMinutes())) : (p(d.getDate()) + '.' + p(d.getMonth() + 1)); };
+  function threads(){
+    const by = {};
+    all.forEach(m => { (by[m.uid] = by[m.uid] || { uid: m.uid, msgs: [] }).msgs.push(m); });
+    return Object.values(by).map(t => {
+      t.msgs.sort((a, b) => tsOf(a) - tsOf(b));
+      const last = t.msgs[t.msgs.length - 1];
+      let nm = ''; t.msgs.forEach(m => { if(m.from === 'user' && m.name) nm = m.name; });
+      t.name = nm || 'Водитель'; t.last = last; t.waiting = last.from === 'user'; t.t = tsOf(last);
+      return t;
+    }).sort((a, b) => (b.waiting - a.waiting) || (b.t - a.t));
+  }
+  function head(title, onBack){
+    const h = mk('div', 'display:flex;align-items:center;gap:6px;padding:8px 6px 8px 4px;background:var(--surface);border-bottom:1px solid var(--card-line,#e4e6ea);flex-shrink:0;');
+    const b = mk('button', 'width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--ink);padding:0;cursor:pointer;'); b.type = 'button'; b.setAttribute('aria-label', 'Назад');
+    b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    b.addEventListener('click', onBack); h.appendChild(b); h.appendChild(mk('div', 'font-size:18px;font-weight:700;color:var(--ink);', title)); return h;
+  }
+  function draw(){
+    ov.innerHTML = '';
+    if(cur){ drawDialog(); return; }
+    ov.appendChild(head('Вопросы водителей', close));
+    const list = mk('div', 'flex:1;overflow-y:auto;'); list.id = 'helpAdminList'; ov.appendChild(list);
+    if(err){ list.appendChild(mk('div', 'padding:24px 18px;color:var(--muted);font-size:15px;line-height:1.4;', err)); return; }
+    const th = threads();
+    if(!th.length){ list.appendChild(mk('div', 'padding:24px 18px;color:var(--muted);font-size:15px;', 'Вопросов пока нет.')); return; }
+    th.forEach(t => {
+      const row = mk('div', 'display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--card-line,#eceef1);cursor:pointer;');
+      row.dataset.uid = t.uid;
+      const col = mk('div', 'flex:1;min-width:0;');
+      const top = mk('div', 'display:flex;justify-content:space-between;gap:8px;');
+      top.appendChild(mk('span', 'font-size:16px;font-weight:700;color:var(--ink);', t.name)); top.appendChild(mk('span', 'font-size:13px;color:var(--muted);flex:none;', fmtT(t.t)));
+      col.appendChild(top); col.appendChild(mk('div', 'font-size:15px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', (t.last.from === 'admin' ? 'Вы: ' : '') + t.last.text));
+      row.appendChild(col);
+      if(t.waiting) row.appendChild(mk('div', 'width:11px;height:11px;border-radius:50%;background:#2563eb;flex:none;'));
+      row.addEventListener('click', () => { cur = t.uid; draw(); });
+      list.appendChild(row);
+    });
+  }
+  function drawDialog(){
+    const t = threads().find(x => x.uid === cur);
+    ov.appendChild(head(t ? t.name : 'Водитель', () => { cur = null; draw(); }));
+    const list = mk('div', 'flex:1;overflow-y:auto;padding:12px 14px;'); list.id = 'helpAdminMsgs'; ov.appendChild(list);
+    (t ? t.msgs : []).forEach(m => {
+      const me = m.from === 'admin';
+      const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;');
+      row.appendChild(mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--ink);color:var(--surface);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text));
+      list.appendChild(row);
+    });
+    list.scrollTop = list.scrollHeight;
+    const foot = mk('div', 'padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;flex-shrink:0;');
+    const inp = mk('input', 'flex:1;min-width:0;height:46px;border-radius:23px;background:var(--surface);border:1px solid var(--card-line,#d9dce2);padding:0 16px;font-size:16px;color:var(--ink);box-sizing:border-box;font-family:inherit;');
+    inp.type = 'text'; inp.id = 'helpAdminInput'; inp.maxLength = 1000; inp.placeholder = 'Ответ…';
+    const go = mk('button', 'flex:none;width:46px;height:46px;border-radius:50%;background:var(--ink);border:none;display:flex;align-items:center;justify-content:center;color:var(--surface);padding:0;cursor:pointer;');
+    go.type = 'button'; go.id = 'helpAdminSendBtn'; go.setAttribute('aria-label', 'Отправить');
+    go.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    foot.appendChild(inp); foot.appendChild(go); ov.appendChild(foot);
+    const send = () => {
+      const v = (inp.value || '').trim().slice(0, 1000); if(!v) return; inp.value = '';
+      db.collection('users').doc(cur).collection('helpChat').add({ from: 'admin', text: v, ts: firebase.firestore.FieldValue.serverTimestamp(), name: '' })
+        .catch(() => { inp.value = v; showToast('Не удалось отправить', 2200); });
+    };
+    go.addEventListener('click', send);
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); send(); } });
+  }
+  function open(){
+    if(currentUID !== ADMIN_UID) return;
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(e){}
+    cur = null; err = ''; all = [];
+    ov.style.display = 'flex'; draw();
+    if(unsub){ try{ unsub(); }catch(e){} unsub = null; }
+    unsub = db.collectionGroup('helpChat').limit(1000).onSnapshot(snap => {
+      all = snap.docs.map(d => { const x = d.data() || {}; const par = d.ref.parent && d.ref.parent.parent; return { uid: par ? par.id : '', from: x.from, text: x.text, name: x.name, ts: x.ts, _pending: d.metadata && d.metadata.hasPendingWrites }; }).filter(m => m.uid && m.text);
+      err = ''; const keep = document.activeElement && document.activeElement.id === 'helpAdminInput' ? document.activeElement.value : null;
+      draw(); if(keep != null){ const i = document.getElementById('helpAdminInput'); if(i){ i.value = keep; i.focus(); } }
+    }, () => { err = 'Нет доступа к вопросам. Нужно добавить правило в Firestore.'; draw(); });
+  }
+  function close(){ ov.style.display = 'none'; cur = null; if(unsub){ try{ unsub(); }catch(e){} unsub = null; } }
+  menu.addEventListener('click', () => { btn.style.display = (currentUID === ADMIN_UID) ? '' : 'none'; });
+  btn.addEventListener('click', open);
 })();
 
 
