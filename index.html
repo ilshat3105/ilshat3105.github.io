@@ -1735,7 +1735,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 22:40 (вопросы водителей для администратора)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 22:52 (раздел Вопросы)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1775,7 +1775,7 @@
     </button>
     <button id="helpAdminBtn" type="button" style="margin-top:6px;display:none;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      Вопросы водителей
+      Вопросы
     </button>
     <button id="changePassBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -20877,7 +20877,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
       t.msgs.sort((a, b) => tsOf(a) - tsOf(b));
       const last = t.msgs[t.msgs.length - 1];
       let nm = ''; t.msgs.forEach(m => { if(m.from === 'user' && m.name) nm = m.name; });
-      t.name = nm || 'Водитель'; t.last = last; t.waiting = last.from === 'user'; t.t = tsOf(last);
+      t.name = nm || 'Пользователь'; t.last = last; t.waiting = last.from === 'user'; t.t = tsOf(last);
       return t;
     }).sort((a, b) => (b.waiting - a.waiting) || (b.t - a.t));
   }
@@ -20890,7 +20890,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   function draw(){
     ov.innerHTML = '';
     if(cur){ drawDialog(); return; }
-    ov.appendChild(head('Вопросы водителей', close));
+    ov.appendChild(head('Вопросы', close));
     const list = mk('div', 'flex:1;overflow-y:auto;'); list.id = 'helpAdminList'; ov.appendChild(list);
     if(err){ list.appendChild(mk('div', 'padding:24px 18px;color:var(--muted);font-size:15px;line-height:1.4;', err)); return; }
     const th = threads();
@@ -20910,7 +20910,7 @@ document.getElementById('backupsCloseBtn')?.addEventListener('click', () => {
   }
   function drawDialog(){
     const t = threads().find(x => x.uid === cur);
-    ov.appendChild(head(t ? t.name : 'Водитель', () => { cur = null; draw(); }));
+    ov.appendChild(head(t ? t.name : 'Пользователь', () => { cur = null; draw(); }));
     const list = mk('div', 'flex:1;overflow-y:auto;padding:12px 14px;'); list.id = 'helpAdminMsgs'; ov.appendChild(list);
     (t ? t.msgs : []).forEach(m => {
       const me = m.from === 'admin';
