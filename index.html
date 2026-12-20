@@ -1735,7 +1735,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 23:27 (светлые пузыри чата)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-20 23:48 (галочки в чате)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -20873,6 +20873,15 @@ function helpDayLabel(ms){
 }
 function helpDayChip(ms){ const w = document.createElement('div'); w.style.cssText = 'text-align:center;margin:14px 0 6px;'; const c = document.createElement('span'); c.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:12px;background:#e4e6ea;color:#5f6368;font-size:13px;font-weight:600;'; c.textContent = helpDayLabel(ms); w.appendChild(c); return w; }
 function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+// Время под сообщением; у своих сообщений справа галочка (дошло до сервера) или часики (ещё отправляется)
+function helpTimeEl(ms, me, pending){
+  const d = document.createElement('div'); d.style.cssText = 'text-align:right;font-size:10.5px;margin-top:0;';
+  const t = document.createElement('span'); t.style.opacity = '.6'; t.textContent = helpTimeStr(ms); d.appendChild(t);
+  if(me){ const i = document.createElement('span'); i.style.cssText = 'display:inline-block;margin-left:3px;line-height:0;';
+    i.innerHTML = pending ? '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-1px;"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>' : '<svg width="12" height="9" viewBox="0 0 16 12" fill="none" stroke="#3b82c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5l4 4L14 2"/></svg>';
+    d.appendChild(i); }
+  return d;
+}
 
 // ---- «Вопросы водителей» (меню, только для администратора): список переписок из users/*/helpChat и ответ водителю. Пункт виден лишь аккаунту ADMIN_UID; доступ к чужим данным даёт правило Firestore ----
 (function setupHelpAdmin(){
@@ -20931,7 +20940,7 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
       const ms = tsOf(m) || Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; }
       const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;');
       const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--chat-me,#d6e6fb);color:var(--chat-me-ink,#1b1f27);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), m.text);
-      bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms)));
+      bb.appendChild(helpTimeEl(ms, me, !!m._pending));
       row.appendChild(bb); list.appendChild(row);
     });
     list.scrollTop = list.scrollHeight;
@@ -20956,7 +20965,7 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
     cur = null; err = ''; all = [];
     ov.style.display = 'flex'; draw();
     if(unsub){ try{ unsub(); }catch(e){} unsub = null; }
-    unsub = db.collectionGroup('helpChat').limit(1000).onSnapshot(snap => {
+    unsub = db.collectionGroup('helpChat').limit(1000).onSnapshot({ includeMetadataChanges: true }, snap => {
       all = snap.docs.map(d => { const x = d.data() || {}; const par = d.ref.parent && d.ref.parent.parent; return { uid: par ? par.id : '', from: x.from, text: x.text, name: x.name, ts: x.ts, _pending: d.metadata && d.metadata.hasPendingWrites }; }).filter(m => m.uid && m.text);
       err = ''; const keep = document.activeElement && document.activeElement.id === 'helpAdminInput' ? document.activeElement.value : null;
       draw(); if(keep != null){ const i = document.getElementById('helpAdminInput'); if(i){ i.value = keep; i.focus(); } }
@@ -21008,10 +21017,10 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
     const list = document.getElementById('helpList'); if(!list) return;
     list.innerHTML = '';
     const nm = myName();
-    const bub = (txt, me, ms) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--chat-me,#d6e6fb);color:var(--chat-me-ink,#1b1f27);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt); if(ms){ bb.appendChild(mk('div', 'text-align:right;font-size:11.5px;margin-top:2px;opacity:.6;', helpTimeStr(ms))); } row.appendChild(bb); list.appendChild(row); };
+    const bub = (txt, me, ms, pend) => { const row = mk('div', 'display:flex;justify-content:' + (me ? 'flex-end' : 'flex-start') + ';margin:6px 0;'); const bb = mk('div', 'max-width:82%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word;' + (me ? 'background:var(--chat-me,#d6e6fb);color:var(--chat-me-ink,#1b1f27);border-bottom-right-radius:5px;' : 'background:var(--surface);color:var(--ink);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.08);'), txt); if(ms){ bb.appendChild(helpTimeEl(ms, me, pend)); } row.appendChild(bb); list.appendChild(row); };
     bub(nm ? ('Здравствуйте, ' + nm + '! Напишите вопрос, я отвечу сам.') : 'Здравствуйте! Как к вам обращаться? Напишите имя внизу.', false);
     let prevDay = '';
-    msgs.forEach(m => { const ms = (m.ts && m.ts.toMillis) ? m.ts.toMillis() : Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; } bub(m.text, m.from === 'user', ms); });
+    msgs.forEach(m => { const ms = (m.ts && m.ts.toMillis) ? m.ts.toMillis() : Date.now(); const dk = helpDayKey(ms); if(dk !== prevDay){ list.appendChild(helpDayChip(ms)); prevDay = dk; } bub(m.text, m.from === 'user', ms, !!m._p); });
     list.scrollTop = list.scrollHeight;
   }
   function saveName(inp){
@@ -21036,8 +21045,8 @@ function helpDayKey(ms){ const d = new Date(ms); return d.getFullYear() + '-' + 
     build();
     ov.style.display = 'flex';
     if(unsub){ try{ unsub(); }catch(e){} unsub = null; }
-    unsub = col().orderBy('ts', 'asc').limit(200).onSnapshot(snap => {
-      msgs = snap.docs.map(d => d.data()).filter(m => m && m.text);
+    unsub = col().orderBy('ts', 'asc').limit(200).onSnapshot({ includeMetadataChanges: true }, snap => {
+      msgs = snap.docs.map(d => Object.assign({}, d.data(), { _p: !!(d.metadata && d.metadata.hasPendingWrites) })).filter(m => m && m.text);
       drawList();
     }, () => { showToast('Чат пока недоступен', 2200); });
   }
