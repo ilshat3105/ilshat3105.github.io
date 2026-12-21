@@ -1515,10 +1515,11 @@
   .phone:not([data-theme="dark"]) .pstrip-fill{background:#2563eb;}
 
   #cargoToggle.cargo-toggle{position:static;display:flex;gap:0;margin:0;padding:0;background:var(--surface);box-shadow:none;border:none;border-bottom:1px solid var(--line);flex-shrink:0;}
-  #cargoToggle .cargo-btn{flex:1 1 auto;min-width:0;min-height:54px;padding:0 6px;font-size:15px;font-weight:500;color:var(--muted);white-space:nowrap;position:relative;}
+  #cargoToggle .cargo-btn{flex:1 1 auto;min-width:0;min-height:54px;padding:0 4px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;position:relative;}
   #cargoToggle .cargo-btn::before{display:none;}
-  #cargoToggle .cargo-btn.active{color:var(--ink);font-weight:700;font-size:15px;}
+  #cargoToggle .cargo-btn.active{color:var(--ink);font-weight:700;font-size:14px;}
   #cargoToggle .cargo-btn.active::after{left:10%;right:10%;bottom:0;height:3px;border-radius:2px;background:var(--ink);}
+  @media (max-width:385px){ #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{font-size:12.5px;padding:0 2px;} }   /* четыре закладки на узком экране */
   #cargoToggle .cargo-btn .cw{font-weight:700;}
 
   #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
@@ -1661,6 +1662,7 @@
   <div id="syncBadge" style="display:none;padding:6px 16px;font-size:12px;text-align:center;cursor:pointer;"></div>
 
   <div class="cargo-toggle" id="cargoToggle" style="display:none;">
+    <button type="button" class="cargo-btn" data-cargo="proc">В процессе</button>
     <button type="button" class="cargo-btn" data-cargo="new">Новые</button>
     <button type="button" class="cargo-btn active" data-cargo="going">Загружено</button>
     <button type="button" class="cargo-btn" data-cargo="delivered">Выполненные</button>
@@ -1735,7 +1737,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-21 15:48 (параметры груза, значок копирования справа)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-21 17:07 (закладка В процессе и копия заявки)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5018,7 +5020,9 @@ function filtered(){
     if(view === 'archive') return n.archived && !n.trashed;
     // «Доставляется» = все текущие грузы (delivered !== true) независимо от месяца; доставленные — в «Доставлено»
     // три вкладки: «Новые» (stage created) и «Загружено» (остальные недоставленные)
-    return !n.archived && !n.trashed && n.delivered !== true && (cargoTab === 'new' ? noteStageOf(n) === 'created' : noteStageOf(n) !== 'created');
+    if(n.archived || n.trashed || n.delivered === true) return false;
+    if(cargoTab === 'proc') return isMark(n);   // «В процессе» — записи, которые ещё обсуждаются
+    return !isMark(n) && (cargoTab === 'new' ? noteStageOf(n) === 'created' : noteStageOf(n) !== 'created');
   });
   if(searchQuery.trim()){
     const q = searchQuery.trim().toLowerCase();
@@ -5261,7 +5265,7 @@ function noteCardHtml(n, favInfo, qn){
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
     const markOn = isMark(n);
     const hgSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
-    const stageChip = markOn ? `<button type="button" class="stage-chip mark-chip" data-stagechip="${n.id}">${hgSvg}В процессе<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageIconSvg(noteStageOf(n))}${stageLabelOf(n)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const stageChip = markOn ? `<button type="button" class="stage-chip" data-take="${n.id}">${stageIconSvg('created')}Взять в работу</button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageIconSvg(noteStageOf(n))}${stageLabelOf(n)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -5271,7 +5275,7 @@ function noteCardHtml(n, favInfo, qn){
     const clipAttr = photos.length ? `data-cardphoto="${n.id}:0"` : (pdfs.length ? `data-cardpdf="${n.id}:${escapeHtml(String(pdfs[0].id))}"` : '');
     const rmEmptyPen = !String(n.remark || '').trim() && !(remarkDraft && remarkDraft.id == n.id);   // пустое примечание: только карандаш — в строке статуса
     const clipH = fileCnt ? `<span class="lz-clip" ${clipAttr}>${clipSvg}<b>${fileCnt}</b></span>` : '';
-    return `<div class="note lay2${markOn ? ' marked' : ''} ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
+    return `<div class="note lay2 ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
     </button>` : ''}
@@ -5997,6 +6001,11 @@ function buildGrids(list){
   }
   if(others.length){
     // вкладка «Новые» или «Загружено»: одна группа без заголовка (вес показан на вкладке); очередь выгрузки — внутри группы
+    if(cargoTab === 'proc'){
+      const pr = others.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));   // свежие сверху, без очереди и номеров
+      if(pr.length) html += `<div class="grid">${pr.map(n => noteCardHtml(n, favInfo[n.id], 0)).join('')}</div>`;
+      return html;
+    }
     const k = cargoTab === 'new' ? 'created' : 'going';
     const arrQ = queueSort(others.filter(n => noteStageOf(n) === k));
     const arr = arrQ.filter(n => !isMark(n)).concat(arrQ.filter(n => isMark(n)));   // «В процессе» — всегда в самом низу списка
@@ -6024,6 +6033,14 @@ document.getElementById('content').addEventListener('click', (e) => {
     return;
   }
   if(e.target.closest('[data-markhelp]')){ e.stopPropagation(); markHelpShow(); return; }
+  const takeEl = e.target.closest('[data-take]');
+  if(takeEl){
+    e.stopPropagation();
+    if(swipedNoteId != null){ swipedNoteId = null; return; }
+    stageSet(takeEl.getAttribute('data-take'), 'created');
+    showToast('Взято в работу — заявка в «Новых»', 2200);
+    return;
+  }
   const stageChipEl = e.target.closest('[data-stagechip]');
   if(stageChipEl){
     e.stopPropagation();
@@ -6265,7 +6282,7 @@ document.getElementById('content').addEventListener('touchmove', (e) => {
   if(cardGesture.mode === 'pending'){
     if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
     // Вкладка «Новые»: свайп справа налево (преимущественно горизонтальный) — «🗑 Удалить» с подтверждением. Больше нигде свайпов нет.
-    if(cargoTab === 'new' && dx <= -10 && Math.abs(dx) > Math.abs(dy) * 1.5 && cardGesture.card.classList.contains('note') && notes.some(x => x.id == cardGesture.id && !x.trashed)){
+    if((cargoTab === 'new' || cargoTab === 'proc') && dx <= -10 && Math.abs(dx) > Math.abs(dy) * 1.5 && cardGesture.card.classList.contains('note') && notes.some(x => x.id == cardGesture.id && !x.trashed)){
       clearTimeout(longPressTimer);
       const W = cardGesture.card.offsetWidth || 300;
       cardGesture.mode = 'swipe';
@@ -6867,7 +6884,7 @@ const palette = document.getElementById('palette');
 
 document.getElementById('composeBar').addEventListener('click', () => {
   isNewNote = true;
-  editingNote = { id:null, stage:'created', title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
+  editingNote = { id:null, stage:'created', mark:true, title:'', text:'', checklist:null, color:'default', pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
   openEditor(editingNote, true);
 });
 
@@ -10488,28 +10505,33 @@ adrDragBind(document.getElementById('content'), { row: '.ad-row', handle: '.ad-h
   box.innerHTML = adrRowsHtml(n.addrs || [], true);
   if(lzPendingRender) setTimeout(renderContent, 50);   // что пришло, пока тянули, — дорисовываем
 } });
-// копирование заявки из открытого редактора: весь текст как в поле (сверху строка «Груз: откуда → куда»)
+// копия заявки из открытого редактора: одним нажатием создаётся новая заявка в «В процессе» —
+// текст, параметры груза, адреса с примечаниями, заметки и стоимость. Бумажная заявка, оплата и статус не копируются.
 (function(){
   const btn = document.getElementById('edCopyBtn'); if(!btn) return;
+  btn.setAttribute('aria-label', 'Создать копию заявки');
   btn.addEventListener('click', () => {
-    const el = document.getElementById('bodyInput');
-    const q = String((el && el.value) || '').replace(/\s+$/, '');
-    if(!q){ showToast('Нечего копировать', 1600); return; }
-    let ok = false;
-    try{
-      const ta = document.createElement('textarea'); ta.value = q; ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;width:1px;height:1px;';
-      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, q.length);
-      ok = !!document.execCommand('copy'); ta.remove();
-    }catch(e){}
-    if(ok){ showToast('Заявка скопирована', 1600); return; }
-    try{
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(q).then(() => showToast('Заявка скопирована', 1600), () => showToast('Не удалось скопировать', 2000));
-        return;
-      }
-    }catch(e){}
-    showToast('Не удалось скопировать', 2000);
+    if(!editingNote || editingNote.checklist) return;
+    const text = String(bodyInput.value || '').replace(/\s+$/, '');
+    if(!text.trim()) return;
+    const d = {
+      text, title: editingNote.title || '', addrs: (editingNote.addrs || []).map(a => adrCp(a)), remark: editingNote.remark || '',
+      amount: editingNote.amount, amountRaw: editingNote.amountRaw, noNds: !!editingNote.noNds, cash: !!editingNote.cash, color: editingNote.color || 'default'
+    };
+    closeEditor(true);   // оригинал сохраняется как есть
+    const tpl = { id:null, stage:'created', mark:true, title:d.title, text:'', checklist:null, color:d.color, pinned:false, favorite:false, favoriteOrder:0, archived:false, trashed:false, photos:[], photoAmounts:[], photoDates:[], photoIds:[], photoNumbers:[] };
+    editingNote = tpl;
+    openEditor(tpl, true);
+    bodyInput.value = d.text; lastBodyValue = d.text; editingNote.text = d.text;
+    editingNote.addrs = d.addrs;
+    if(d.remark) editingNote.remark = d.remark;
+    if(d.amount){ editingNote.amount = d.amount; editingNote.amountRaw = d.amountRaw; }
+    editingNote.noNds = d.noNds; editingNote.cash = d.cash;
+    pushHistory();
+    closeEditor(true);   // сохраняется обычным путём новой заявки
+    cargoTab = 'proc'; try{ searchReset(); }catch(e){}
+    renderContent();
+    showToast('Копия создана в «В процессе»', 2200);
   });
 })();
 // короткое касание по строке адреса открывает поле под пальцем (сами поля до этого не реагируют на нажатие — см. .fx в стилях)
@@ -13196,6 +13218,7 @@ document.getElementById('checklistToggleBtn').addEventListener('click', () => {
     autoResizeBody();
     checklistWrap.style.display = 'none';
   } else {
+    editingNote.mark = false;   // список дел — не заявка, в «В процессе» не попадает
     editingNote.checklist = editingNote.text.trim()
       ? editingNote.text.split('\n').filter(Boolean).map(t => ({ id: clIdSeq++, text:t.replace(/^\[[ x]\]\s*/,''), done:false }))
       : [];
@@ -13704,9 +13727,11 @@ function closeEditor(commit){
     }
   }
   editorApplyFilePlan(filePlan, changed, false);
+  const goProc = !!(changed && isNewNote && editingNote.mark && !editingNote.checklist && currentSection === 'notes' && view === 'notes');
   editorOverlay.classList.remove('show');
   palette.classList.remove('show');
   editingNote = null;
+  if(goProc && cargoTab !== 'proc'){ cargoTab = 'proc'; try{ searchReset(); }catch(e){} }   // новая заявка сразу видна в «В процессе»
   renderContent();
 }
 // «↩ Вернуть в «Доставляется»» в редакторе доставленного груза: снимаем только отметку доставки и сохраняем груз
@@ -14082,7 +14107,7 @@ function cargoTabsUpdate(){
     const html = label + (w ? ' <span class="cw">' + w + '</span>' : '');
     if(b.getAttribute('data-h') !== html){ b.innerHTML = html; b.setAttribute('data-h', html); }
   };
-  set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
+  set('proc', 'В процессе', ''); set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
 }
 function cargoApplyLayout(){
   const inNotes = currentSection === 'notes';
@@ -14097,7 +14122,7 @@ function cargoApplyLayout(){
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
   document.getElementById('globalFab').style.display = del ? 'none' : 'flex';
-  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполненные' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружено')) : 'Поиск';
+  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполненные' : (cargoTab === 'proc' ? 'Поиск: в процессе' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружено'))) : 'Поиск';
 }
 document.getElementById('monthStartBanner').addEventListener('click', (e) => {
   if(e.target.closest && e.target.closest('#monthStartBannerX')){
