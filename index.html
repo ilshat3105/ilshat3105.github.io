@@ -1485,16 +1485,21 @@
   .note.lay2 .lz-r5 > .lz-clip::after{content:"";position:absolute;left:50%;top:50%;width:70px;height:48px;margin:-24px 0 0 -35px;border-radius:50%;}
   .note.lay2 .lz-act .lz-clip svg{width:20px;height:20px;}
   .note.lay2 .lz-act .stage-chip{margin:0;flex:none;padding:5px 11px;gap:6px;border-radius:18px;font-size:14px;}
-  /* ---- Версия 22.12 (вечер): объём и описание в одной строке; «Адреса» и статус в нижней строке справа; цвет статуса у карандаша и кнопки ---- */
+  /* ---- Версия 22.12 (вечер): объём и описание в одной строке; заметка отдельной строкой; «Адреса» и статус в нижней строке; скрепка справа; цвет статуса только у кнопки ---- */
   .note.lay2 .lz-r2{display:flex;align-items:baseline;justify-content:flex-start;gap:0;height:30px;}
   .note.lay2 .lz-r2 .lz-meas{flex:none;max-width:60%;font-weight:600;color:var(--ink);}
   .note.lay2 .lz-r2 .lz-sep{flex:none;margin:0 7px;color:#4B5563;opacity:.55;}
   .note.lay2 .lz-r2 .lz-desc{flex:1 1 auto;min-width:0;}
-  .note.lay2 .lz-r5{padding-right:0;gap:0;}
-  .note.lay2 .lz-r5 > .firm-more,.note.lay2 .lz-r5 > .firm-more ~ .rm-row.rm-pen,.note.lay2 .lz-r5 > .rm-row.rm-pen{position:relative;left:auto;top:auto;margin:0;flex:none;}   /* relative, чтобы зона нажатия карандаша осталась вокруг него, а не на всю строку */
-  .note.lay2 .lz-r5 > .firm-more{margin-right:6px;}
-  .note.lay2 .lz-r5 > .rm-row.rm-pen{margin-right:8px;}
-  .note.lay2 .lz-r5 > .lz-clip{position:relative;left:auto;margin:0 0 0 2px;}
+  .note.lay2 .lz-r4{display:block;min-height:32px;}
+  .note.lay2 .lz-r4 .rm-row.rm-pen{position:relative;left:auto;top:auto;margin:0;height:30px;min-height:0;padding:0;display:flex;align-items:center;width:auto;}   /* пустая заметка: серый карандаш отдельной строкой */
+  .note.lay2 .lz-r4 .rm-row.rm-pen svg{width:20px;height:20px;flex:0 0 20px;margin:0;}
+  .note.lay2 .lz-r4 .rm-row.rm-pen::after{content:"";position:absolute;left:-8px;top:-4px;width:48px;bottom:-4px;}   /* зона нажатия побольше */
+  .note.lay2 .lz-r4 .rm-row svg{color:#6B7280;opacity:1;}
+  .note.lay2 .lz-r5{gap:0;padding-right:64px;}   /* справа всегда занято место под скрепку — статус стоит на одном месте у всех карточек */
+  .note.lay2 .lz-r5 > .firm-more{position:relative;left:auto;top:auto;margin:0 6px 0 0;flex:none;}
+  .note.lay2 .lz-r5 > .lz-clip{position:absolute;right:0;left:auto;top:50%;margin:-22px 0 0;height:44px;padding:0 4px;gap:4px;font-size:19px;}
+  .note.lay2 .lz-r5 > .lz-clip svg{width:27px;height:27px;}
+  .note.lay2 .lz-r5 > .lz-clip b{font-size:19px;}
   .note.lay2 .lz-r5 > .lz-clip::after{width:56px;height:44px;margin:-22px 0 0 -28px;}
   .note.lay2 .lz-r5 > .lz-adrs-h{margin-left:auto;margin-right:10px;flex:none;}
   .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah{justify-content:flex-end;}
@@ -1503,8 +1508,6 @@
   .note.lay2.st-new{--cardcol:#3A67AE;}
   .note.lay2.st-going{--cardcol:#6E5BA8;}
   .note.lay2.st-done{--cardcol:#3B8A5A;}
-  .note.lay2 .rm-row svg{color:var(--cardcol);}
-  .note.lay2 .lz-r5 > .rm-row.rm-pen svg,.note.lay2 .lz-r4 .rm-row.on svg{opacity:.9;color:var(--cardcol);}
   .note.lay2 .lz-act .stage-chip{color:var(--cardcol);border-color:color-mix(in srgb,var(--cardcol) 40%,transparent);}
   #content:has(.note.lay2){padding-bottom:0;}   /* последняя карточка прокручивается выше кнопки «+», статус внизу справа не перекрыт */
 
@@ -1772,7 +1775,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-22 22:19 (карточки: одна строка, Адреса со статусом, цвет)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-22 22:54 (заметка строкой, статус В процессе, предупреждение)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5303,7 +5306,7 @@ function noteCardHtml(n, favInfo, qn){
     const titleShown = titleOrder ? cargoRouteClean(n.title) : n.title;
     const markOn = isMark(n);
     const hgSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
-    const stageChip = markOn ? `<button type="button" class="stage-chip" data-take="${n.id}">${stageIconSvg('created')}Взять в работу</button>` : `<button type="button" class="stage-chip" data-stagechip="${n.id}">${stageIconSvg(noteStageOf(n))}${stageLabelOf(n)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const stageChip = `<button type="button" class="stage-chip" data-stagechip="${n.id}">${markOn ? hgSvg : stageIconSvg(noteStageOf(n))}${markOn ? 'В процессе' : stageLabelOf(n)}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     // макет карточки: все данные в строго фиксированных строках (только отображение)
     const flagTxt = (n.noNds || n.cash) ? [n.noNds ? 'без НДС' : '', n.cash ? 'нал' : ''].filter(Boolean).join(' · ') : (n.amount && incCategoryOf(n) === 'nds' ? 'с НДС' : '');
     const cg = cargoInfo(n.text) || {};
@@ -5324,8 +5327,8 @@ function noteCardHtml(n, favInfo, qn){
     ${n.syncConflict ? `<div style="display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;">⚠ Требует решения — изменилась на другом телефоне</div>` : ''}
     <div class="lz-route${n.reminderAt ? ' has-rem' : ''}${n.pinned ? ' has-pin' : ''}">${isFav ? '' : `<span class="q-num">${qn ? qn + '.' : ''}</span>`}${routeH}${n.amount ? `<span class="lz-amt">${formatAmountShort(n.amount)}</span>` : ''}</div>
     <div class="lz-r2"><span class="lz-meas">${escapeHtml(String(cg.measure || '').replace(/\s*\/\s*[-–—]\s*$/, '').replace(/^[-–—]\s*\/\s*/, ''))}</span>${cg.desc ? `<span class="lz-sep">·</span><span class="lz-desc">${escapeHtml(cg.desc)}</span>` : ''}</div>
-    <div class="lz-r4${rmEmptyPen ? ' empty' : ''}">${rmEmptyPen ? '' : remarkRowHtml(n)}</div>
-    <div class="lz-r5">${firmChipHtml(n)}${rmEmptyPen ? remarkRowHtml(n, 'rm-pen') : ''}${clipH}${cardAddrHtml(n, 'head')}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span></div>
+    <div class="lz-r4">${remarkRowHtml(n, rmEmptyPen ? 'rm-pen' : '')}</div>
+    <div class="lz-r5">${firmChipHtml(n)}${cardAddrHtml(n, 'head')}<span class="lz-act">${isFav ? `<span class="fav-num">${favNum || ''}</span>` : ''}${stageChip}</span>${clipH}</div>
     ${firmOpenSet.has(String(n.id)) ? firmPanelHtml(firmOthersOf(n)) : ''}
     ${cardAddrHtml(n, 'body')}
   </div>`;
@@ -13770,6 +13773,7 @@ function closeEditor(commit){
   palette.classList.remove('show');
   editingNote = null;
   if(goProc && cargoTab !== 'proc'){ cargoTab = 'proc'; try{ searchReset(); }catch(e){} }   // новая заявка сразу видна в «В процессе»
+  if(editorGoNewTab){ editorGoNewTab = false; if(cargoTab !== 'new'){ cargoTab = 'new'; try{ searchReset(); }catch(e){} } }   // запись перенесена в «Новые» — показываем их
   renderContent();
 }
 // «↩ Вернуть в «Доставляется»» в редакторе доставленного груза: снимаем только отметку доставки и сохраняем груз
@@ -13782,8 +13786,27 @@ document.getElementById('edUndeliverBtn').addEventListener('click', () => {
   showToast('Груз возвращён в «Загружено»');
 });
 // Кнопка «Сохранить» в редакторе и «Сохранить» в вопросе при «Назад» — одна и та же функция.
-function editorSaveRequest(){
+// Запись «В процессе» + прикреплён файл заявки (картинка или PDF; платёжки не в счёт) — после «Сохранить» запись станет «Новой»: спрашиваем заранее
+let editorGoNewTab = false;
+function editorWillMoveToNew(){
+  try{
+    if(!editingNote || !editingNote.mark || editingNote.delivered || editingNote.checklist) return false;
+    return editorFilePlan().keptNew.some(k => {
+      if(k.kind === 'photo'){ const i = (editingNote.photoIds || []).map(String).indexOf(String(k.id)); return i >= 0 && !isReceiptPhotoIndex(i); }
+      const f = (editingNote.pdfFiles || []).find(x => x && String(x.id) === String(k.id));
+      return !!f && !isReceiptPdf(f);
+    });
+  }catch(e){ return false; }
+}
+function editorSaveRequest(skipMoveAsk){
   if(!editingNote || !editorOverlay.classList.contains('show')) return; // повторное (двойное) нажатие после закрытия — ничего не делаем
+  if(skipMoveAsk !== true && editorWillMoveToNew()){
+    showConfirm('Заявка загружена. Запись перейдёт из «В процессе» в «Новые». Перенести?',
+      () => { if(!editingNote) return; editingNote.mark = false; editingNote.stage = 'created'; editingNote.queuePos = null; editorGoNewTab = true; editorSaveRequest(true); },
+      () => { editorSaveRequest(true); },
+      { yes: 'Перенести', no: 'Оставить в процессе', calm: true });
+    return;
+  }
   // Сумма указана, а способ оплаты (без НДС / нал) не отмечен — переспрашиваем,
   // чтобы не забыть проставить нужную галочку задним числом.
   if(editingNote.amount && !editingNote.noNds && !editingNote.cash){
