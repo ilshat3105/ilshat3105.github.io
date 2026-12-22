@@ -362,7 +362,7 @@
   .pdfv-adr .ar-in{flex:1 1 auto;min-width:0;height:40px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:700;font-family:inherit;outline:none;padding:0;}
   .pdfv-adr .ar-add{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:2px 0 6px;border:1px dashed rgba(255,255,255,.3);border-radius:14px;background:none;color:#8ab4f8;font-size:15px;font-weight:600;font-family:inherit;}
   .pdfv-adr .ar-r{flex:none;min-width:64px;height:32px;margin-right:8px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.12);color:#e8eaed;font-size:13.5px;font-weight:600;font-family:inherit;padding:0 10px;}
-  .pdfv-adr .ar-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pdfv-adr .ar-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text;}
   .pdfv-adr .ar-x{flex:none;width:44px;height:44px;border:0;background:none;color:#aab0bb;font-size:28px;line-height:1;padding:0;}
   .pdfv-sel.active{background:var(--danger);box-shadow:0 0 0 3px rgba(217,48,37,.45);}
   .pdfv-selov{position:absolute;inset:0;z-index:8;pointer-events:none;touch-action:none;}
@@ -1784,7 +1784,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-23 00:11 (зона нажатия на миниатюру теперь работает)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-23 00:19 (правка адреса в просмотре PDF)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10302,7 +10302,7 @@ function pdfAdrRender(){
   const HANDLE = '<span class="ar-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>';
   const folded = list.length > 2 && !pdfV.adrOpen;   // больше двух адресов — по умолчанию видны два, остальные под кнопкой
   const shown = folded ? list.slice(0, 2) : list;
-  let html = shown.map((a, i) => '<div class="ar" data-ai="' + i + '"><div class="ar-top">' + adrNoHtml(a, i, 'data-ar') + (a.t ? '<span class="ar-t">' + escapeHtml(pdfAdrShort(a.t)) + '</span>' : '<input class="ar-in" data-ain="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off">') + (a.t ? '<button type="button" class="adr-nvb" data-anav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button>' : '') + '<button type="button" class="ar-x" data-ax="' + i + '">×</button>' + HANDLE + '</div><input class="ar-n" data-an="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '"></div>').join('');
+  let html = shown.map((a, i) => '<div class="ar" data-ai="' + i + '"><div class="ar-top">' + adrNoHtml(a, i, 'data-ar') + ((a.t && pdfV.adrEdit !== i) ? '<span class="ar-t">' + escapeHtml(pdfAdrShort(a.t)) + '</span>' : '<input class="ar-in" data-ain="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="' + escapeHtml(a.t || '') + '">') + (a.t ? '<button type="button" class="adr-nvb" data-anav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button>' : '') + '<button type="button" class="ar-x" data-ax="' + i + '">×</button>' + HANDLE + '</div><input class="ar-n" data-an="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '"></div>').join('');
   if(folded) html += '<button type="button" class="ar-more" data-amore="1">⌄  Ещё ' + (list.length - 2) + ' — развернуть</button>';
   else if(list.length > 2) html += '<button type="button" class="ar-more" data-amore="0">⌃  Свернуть</button>';
   if(list.length && !folded) html += '<button type="button" class="ar-add" data-aadd="1">+ адрес</button>';
@@ -10321,6 +10321,13 @@ function pdfAdrAdd(q){
     const x = e.target.closest('[data-ax]'), r = e.target.closest('[data-ar]'), ad = e.target.closest('[data-aadd]'), mo = e.target.closest('[data-amore]'), nv = e.target.closest('[data-anav]');
     const list = pdfAdrList().slice();
     if(mo){ pdfV.adrOpen = mo.getAttribute('data-amore') === '1'; pdfAdrRender(); return; }
+    const tx = e.target.closest('.ar-t');
+    if(tx && !x && !r){   // нажатие на текст адреса — он становится полем для правки (как в карточке заявки)
+      if(Date.now() - adrDragEndAt < 700) return;
+      const row = tx.closest('.ar'); const ei = row ? +row.getAttribute('data-ai') : -1;
+      if(ei >= 0){ pdfV.adrEdit = ei; pdfAdrRender(); const inp = box.querySelector('.ar-in[data-ain="' + ei + '"]'); if(inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){} } }
+      return;
+    }
     if(nv){ const a = list[+nv.getAttribute('data-anav')]; if(a && a.t) mapOpen(a.t); return; }
     if(ad){
       if(list.some(a => !a.t)){ const f0 = box.querySelector('.ar-in'); if(f0) f0.focus(); return; }
@@ -10338,6 +10345,10 @@ function pdfAdrAdd(q){
     if(t) a.t = t.value.slice(0, 200); else { const v = tn.value.slice(0, 500); if(v) a.n = v; else delete a.n; }
     n.editedAt = Date.now(); pdfV.adrDirty = true;
     clearTimeout(box._sv); box._sv = setTimeout(() => { try{ if(!(typeof editingNote !== 'undefined' && editingNote === n)) saveState(); else { scheduleTextHistoryPush(); edAdrRender(); } }catch(_){} }, 600);
+  });
+  box.addEventListener('focusout', e => {   // закончили правку адреса — снова обычный текст
+    if(!(e.target && e.target.matches && e.target.matches('.ar-in'))) return;
+    setTimeout(() => { const ae = document.activeElement; if(ae && box.contains(ae) && ae.matches('.ar-in')) return; if(pdfV.adrEdit == null || pdfV.adrEdit < 0) return; pdfV.adrEdit = -1; pdfAdrRender(); }, 200);
   });
   adrDragBind(box, { row: '.ar', handle: '.ar-h', idx: r => +r.getAttribute('data-ai'), commit: order => {
     const old = pdfAdrList();
@@ -11000,7 +11011,7 @@ async function openPdfViewer(entries, startId, srcNote){
   const entry = list[idx];
   if(!entry) return;
   pdfV.entries = list; pdfV.idx = idx; pdfV.doc = null; pdfV.page = 1; pdfScanHl.clear();
-  pdfV.note = srcNote || null; pdfV.adrDirty = false; pdfV.adrOpen = false; pdfAdrRender();
+  pdfV.note = srcNote || null; pdfV.adrDirty = false; pdfV.adrOpen = false; pdfV.adrEdit = -1; pdfAdrRender();
   pdfV.cities = pdfNoteCities(srcNote);   // города погрузки и разгрузки из маршрута заявки (для адресов без города)
   pdfVEl.root.classList.add('show');
   pdfVEl.cv.width = 1; pdfVEl.cv.height = 1;
@@ -11029,7 +11040,7 @@ function closePdfViewer(){
   pdfVEl.root.classList.remove('show');
   try{ const n0 = pdfAdrNote(); if(n0 && Array.isArray(n0.addrs) && n0.addrs.some(a => !String(a.t || '').trim())){ n0.addrs = adrClean(n0.addrs); if(typeof editingNote !== 'undefined' && editingNote === n0){ edAdrRender(); } else saveState(); } }catch(e){}
   if(pdfV.adrDirty){ pdfV.adrDirty = false; try{ if(!editingNote) renderContent(); }catch(e){} }
-  pdfV.note = null; pdfAdrRender();
+  pdfV.note = null; pdfV.adrEdit = -1; pdfAdrRender();
 }
 document.getElementById('pdfClose').addEventListener('click', closePdfViewer);
 pdfVEl.prev.addEventListener('click', () => { if(pdfV.doc && pdfV.page > 1) pdfVRenderPage(pdfV.page - 1); });
