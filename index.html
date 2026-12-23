@@ -727,6 +727,7 @@
   .stage-row:last-child{border-bottom:0;}
   .stage-row.mark-row{color:var(--muted);}
   .stage-row .mk-l{display:inline-flex;align-items:center;gap:10px;}
+  .stage-row.mark-row .mk-l svg{color:#A9782A;}
   .mark-q{flex:none;width:26px;height:26px;padding:0;border-radius:50%;border:1.5px solid #8a93a3;background:transparent;color:#6b7482;font-size:15px;font-weight:600;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;}
   .mark-chip svg:first-child{flex:none;}
   .note.lay2.marked{opacity:.55;filter:grayscale(1);}
@@ -1804,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-23 09:05 (верх с поиском и месяцем чуть серее)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-23 09:19 (цветные значки в меню статусов)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -14033,6 +14034,14 @@ const STAGE_ICONS = {
   created: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 9h1M9 13h6M9 17h6"/>',
   going: '<circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17h-2v-11a1 1 0 0 1 1-1h9v12m-4 0h6m4 0h2v-6h-8m0-5h5l3 5"/>'
 };
+// значки в меню статусов: цвет значка = цвет статуса (слова остаются тёмными)
+const STAGE_MENU_ICONS = {
+  created:   ['#3A67AE', STAGE_ICONS.created],
+  going:     ['#6E5BA8', STAGE_ICONS.going],
+  delivered: ['#3B8A5A', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  paid:      ['#3B8A5A', '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>']
+};
+function stageMenuIcon(k){ const o = STAGE_MENU_ICONS[k]; return o ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + o[0] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">' + o[1] + '</svg>' : ''; }
 function stageIconSvg(k){ return STAGE_ICONS[k] ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + STAGE_ICONS[k] + '</svg>' : ''; }
 function isMark(n){ return !!(n && n.mark && !n.delivered); }   // «Метка»: запись для себя, не заявка (не считается в тоннах, сумме и номерах)
 function stageLabelOf(n){ return (STAGES.find(x => x.k === noteStageOf(n)) || STAGES[1]).t; }
@@ -14082,7 +14091,7 @@ function stageMenuOpen(id, anchor){
   const cur = noteStageOf(n);
   const el = document.createElement('div');
   el.id = 'stageMenu'; el.className = 'stage-menu';
-  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span>' + x.t + '</span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span class="mk-l">' + stageMenuIcon(x.k) + '<span>' + x.t + '</span></span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
   el.innerHTML += '<div class="stage-row mark-row' + (isMark(n) ? ' cur' : '') + '" role="button" data-stageset="mark"><span class="mk-l">' + MARK_TAG_SVG + '<span>В процессе</span></span><button type="button" class="mark-q" data-markhelp="1" aria-label="Что значит «В процессе»">?</button></div>';
   (document.getElementById('toast').parentNode || document.body).appendChild(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
