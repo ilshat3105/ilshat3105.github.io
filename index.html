@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-24 23:17 (копия перед заменой заявки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-24 23:53 (копии заявок: экран и возврат)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1862,6 +1862,10 @@
       </div>
       <button id="sdDownload" type="button">Скачать</button>
     </div>
+    <button id="sgbMenuBtn" type="button" style="margin-top:6px;display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+      <span id="sgbMenuTxt">Копии заявок</span>
+    </button>
     <button id="exportDataBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Экспорт данных
@@ -1880,6 +1884,26 @@
     </button>
   </nav>
 
+  <div id="sgbOverlay" style="display:none;position:absolute;inset:0;background:var(--bg);z-index:112;flex-direction:column;overflow:hidden;">
+    <style>
+      #sgbOverlay .sgb-hd{display:flex;align-items:center;gap:10px;padding:14px 12px 10px;border-bottom:1px solid var(--line);flex:none}
+      #sgbOverlay .sgb-hd b{font-size:19px;color:var(--ink)}
+      #sgbOverlay #sgbBack{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink)}
+      #sgbOverlay .sgb-hint{padding:10px 18px;font-size:13px;color:var(--muted);line-height:1.35;flex:none}
+      #sgbOverlay #sgbList{flex:1;overflow-y:auto;padding-bottom:20px}
+      #sgbOverlay .sgb-it{margin:0 12px 8px;border:1px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--surface)}
+      #sgbOverlay .sgb-t{font-size:16px;font-weight:600;color:var(--ink)} #sgbOverlay .sgb-m{font-size:13px;color:var(--muted);margin-top:3px}
+      #sgbOverlay .sgb-x{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+      #sgbOverlay .sgb-pv{font-size:14px;line-height:1.4;color:var(--ink);white-space:pre-line;word-break:break-word}
+      #sgbOverlay .sgb-fl{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+      #sgbOverlay .sgb-fl span{border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:13px;color:var(--muted)}
+      #sgbOverlay .sgb-btn{display:block;width:100%;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:15px;font-weight:600;color:var(--steel);background:var(--surface)}
+      #sgbOverlay .sgb-nt{font-size:12.5px;color:var(--muted);margin-top:7px;line-height:1.35}
+    </style>
+    <div class="sgb-hd"><button type="button" id="sgbBack" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><b>Копии заявок</b></div>
+    <div class="sgb-hint">Приложение само сохраняет копию, если ваша правка могла пропасть. Заявки в облаке эти копии не меняют.</div>
+    <div id="sgbList"></div>
+  </div>
   <div id="backupsOverlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:110;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
     <div style="background:var(--surface);border-radius:14px;padding:20px 20px 0;width:100%;max-width:340px;max-height:80vh;box-sizing:border-box;display:flex;flex-direction:column;">
       <div style="flex-shrink:0;">
@@ -13703,6 +13727,175 @@ async function sgbReleaseHeld(id, source){
   }catch(e){} finally { sgbRunning.delete(id); }
 }
 
+// ===== Экран «Копии заявок» (меню → «Копии заявок»; строка видна только если копии этого аккаунта есть) =====
+// «Вернуть как новую заявку» открывает копию в редакторе КАК НОВУЮ заявку (метка «В процессе»: не считается в тоннах и
+// сумме, в тексте строка «КОПИЯ …»). Облачная заявка не трогается; пока не нажато «Сохранить», ничего не создаётся и
+// не загружается. Исходная копия никогда не удаляется автоматически. Файлы получают НОВЫЕ id (не пересекаются с оригиналом).
+function sgbEsc(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function sgbPrimary(rec){
+  for(const role of ['draft', 'queued', 'local', 'live', 'sent']){ const it = (rec.notes || []).find(x => x.role === role); if(it) return it; }
+  return (rec.notes || [])[0] || null;
+}
+function sgbReasonLabel(r){
+  r = String(r || '');
+  if(/^(conflict|editor)\.no/.test(r)) return 'ответ «Нет» в окне';
+  if(/^incoming:/.test(r)) return 'пришла версия с другого телефона';
+  if(/^tx\./.test(r)) return 'правка на карточке';
+  return 'проверка перед отправкой';
+}
+function sgbFmtDate(ts){ const d = new Date(ts), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function sgbNoteTitle(n){
+  let t = String(n.text || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+  if(!t && n.checklist && n.checklist[0]) t = String(n.checklist[0].text || '');
+  t = t.replace(/^КОПИЯ.*$/, '').trim() || t;
+  return t.slice(0, 60);
+}
+async function sgbMenuRefresh(){
+  const btn = document.getElementById('sgbMenuBtn'), txt = document.getElementById('sgbMenuTxt');
+  if(!btn) return;
+  try{
+    if(!currentUID){ btn.style.display = 'none'; return; }
+    const n = (await sgbList(currentUID)).length;
+    btn.style.display = n ? '' : 'none';
+    if(txt) txt.textContent = 'Копии заявок · ' + n;
+  }catch(e){ btn.style.display = 'none'; }
+}
+let sgbOpenRec = null;
+async function sgbRenderScreen(){
+  const box = document.getElementById('sgbList'); if(!box) return;
+  const list = await sgbList(currentUID);
+  if(!list.length){ box.innerHTML = '<div style="padding:18px;font-size:14px;color:var(--muted);">Копий нет.</div>'; return; }
+  box.innerHTML = list.map(rec => {
+    const it = sgbPrimary(rec); let n = {}; try{ n = it ? JSON.parse(it.json) : {}; }catch(e){}
+    const open = sgbOpenRec === rec.id;
+    const head = '<div class="sgb-t">' + (rec.num != null && rec.num !== '' ? '№' + sgbEsc(rec.num) + ' · ' : '') + sgbEsc(sgbNoteTitle(n) || 'Заявка') + '</div><div class="sgb-m">' + sgbFmtDate(rec.createdAt) + ' · ' + sgbReasonLabel(rec.reason) + '</div>';
+    let body = '';
+    if(open){
+      const lines = [];
+      if(n.checklist && n.checklist.length) n.checklist.forEach(c => lines.push((c.done ? '☑ ' : '☐ ') + (c.text || '')));
+      else lines.push(String(n.text || '').split('\n').filter(x => x.trim()).slice(0, 6).join('\n'));
+      if(n.remark) lines.push('Примечание: ' + n.remark);
+      const chips = [];
+      (n.pdfFiles || []).forEach(f => chips.push('PDF · ' + sgbEsc(f.name || 'файл') + (f.size ? ' · ' + (f.size > 1048576 ? (f.size / 1048576).toFixed(1).replace('.', ',') + ' МБ' : Math.max(1, Math.round(f.size / 1024)) + ' КБ') : '')));
+      if((n.photoIds || []).length) chips.push('Фото · ' + n.photoIds.length);
+      body = '<div class="sgb-x"><div class="sgb-pv">' + sgbEsc(lines.join('\n')) + '</div>' + (chips.length ? '<div class="sgb-fl">' + chips.map(c => '<span>' + c + '</span>').join('') + '</div>' : '') +
+        '<button type="button" class="sgb-btn" data-sgb-restore="' + sgbEsc(rec.id) + '">Вернуть как новую заявку</button>' +
+        '<div class="sgb-nt">Откроется в редакторе как новая. Пока не нажмёте «Сохранить», ничего не отправится.</div></div>';
+    }
+    return '<div class="sgb-it" data-sgb-open="' + sgbEsc(rec.id) + '">' + head + body + '</div>';
+  }).join('');
+}
+function sgbOpenScreen(){
+  try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(e){}
+  sgbOpenRec = null;
+  const ov = document.getElementById('sgbOverlay'); if(!ov) return;
+  ov.style.display = 'flex';
+  sgbRenderScreen();
+}
+function sgbCloseScreen(){ const ov = document.getElementById('sgbOverlay'); if(ov) ov.style.display = 'none'; }
+// Новая заявка из копии: новые id файлов (байты — настоящие), без editedAt/syncConflict/очередей/признаков удаления.
+async function sgbBuildCopyNote(rec){
+  const written = [];
+  try{ return await sgbBuildCopyNoteInner(rec, written); }
+  catch(e){   // убираем уже записанные новые файлы — заявка не создаётся
+    for(const w of written){ try{ if(w.kind === 'pdf') await pdfDbDel(currentUID, w.id); else await offlineIdbDelete(currentUID, w.id); }catch(_){} }
+    throw e;
+  }
+}
+async function sgbBuildCopyNoteInner(rec, written){
+  const it = sgbPrimary(rec); if(!it) throw new Error('в копии нет заявки');
+  const src = JSON.parse(it.json);
+  const uid = currentUID; if(!uid) throw new Error('нет входа в аккаунт');
+  const have = new Map((rec.files || []).map(f => [f.kind + ':' + f.id, f.blob]));
+  const getBlob = async (kind, id, url) => {
+    let b = have.get(kind + ':' + id) || null;
+    if(!b && url){ try{ const r = await sgbWithTimeout(fetch(url), 15000); if(r && r.ok){ const bb = await r.blob(); if(bb && bb.size) b = bb; } }catch(e){} }
+    return b;
+  };
+  const dropped = [], idMap = {};
+  const out = JSON.parse(JSON.stringify(src));
+  ['id', 'number', 'editedAt', 'syncConflict', 'trashedAt', 'deliveredAt', 'queuePos'].forEach(k => { delete out[k]; });
+  out.id = null; out.trashed = false; out.archived = false; out.delivered = false; out.mark = true; out.stage = 'created';
+  out.pinned = false; out.favorite = false; out.favoriteOrder = 0;
+  // PDF
+  const pdfs = [];
+  for(const f of (src.pdfFiles || [])){
+    if(!f || f.id == null) continue;
+    const b = await getBlob('pdf', String(f.id), f.url);
+    if(!b){ dropped.push(f.name || 'PDF'); continue; }
+    const nid = 'pdf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    const ok = await pdfDbPut(uid, nid, b);
+    if(!ok) throw new Error('не удалось записать PDF на телефон');
+    written.push({ kind: 'pdf', id: nid });
+    pdfs.push(Object.assign({}, f, { id: nid, url: null })); idMap[String(f.id)] = nid;
+  }
+  out.pdfFiles = pdfs;
+  // фото: массивы photo* идут по индексам
+  const ids = (src.photoIds || []).map(String), keep = [];
+  const newPhotos = [];
+  for(let i = 0; i < ids.length; i++){
+    const p = (src.photos || [])[i];
+    let b = null, data = null;
+    if(isDataUrlPhoto(p)){ data = p; }
+    else { b = await getBlob('photo', ids[i], (typeof p === 'string' && /^https?:/.test(p)) ? p : null); if(b) data = await sgbBlobToDataUrl(b); }
+    if(!data){ dropped.push('фото ' + (i + 1)); continue; }
+    const nid = newPhotoId();
+    if(!b){ try{ b = await (await fetch(data)).blob(); }catch(e){} }
+    if(b){ try{ await offlineIdbPut(uid, nid, b); written.push({ kind: 'photo', id: nid }); }catch(e){ throw new Error('не удалось записать фото на телефон'); } }
+    keep.push(i); newPhotos.push({ i, nid, data }); idMap[ids[i]] = nid;
+  }
+  Object.keys(out).forEach(k => { if(/^photo/.test(k) && Array.isArray(out[k]) && out[k].length === ids.length && k !== 'photoIds' && k !== 'photos') out[k] = keep.map(i => out[k][i]); });
+  out.photoIds = newPhotos.map(x => x.nid); out.photos = newPhotos.map(x => x.data);
+  (out.payments || []).forEach(pm => { if(pm && pm.photoId != null){ pm.photoId = idMap[String(pm.photoId)] || null; } });
+  // пометка «КОПИЯ» — обычным текстом заявки (облачный формат не меняется)
+  const mark = 'КОПИЯ из резервной (' + sgbFmtDate(rec.createdAt) + ')';
+  if(out.checklist && out.checklist.length){ out.checklist.unshift({ id: clIdSeq++, text: mark, done: false }); }
+  else out.text = mark + '\n' + String(out.text || '');
+  return { note: out, dropped };
+}
+async function sgbRestoreAsNew(recId){
+  const rec = (await sgbList(currentUID)).find(r => r.id === recId);
+  if(!rec){ showToast('Копия не найдена', 2500); return; }
+  let built;
+  try{ built = await sgbBuildCopyNote(rec); }catch(e){ showToast('Не получилось вернуть: ' + (e && e.message || e), 4000); return; }
+  sgbCloseScreen();
+  const blank = { id: null, stage: 'created', mark: true, title: '', text: '', checklist: null, color: 'default', pinned: false, favorite: false, favoriteOrder: 0, archived: false, trashed: false, photos: [], photoAmounts: [], photoDates: [], photoIds: [], photoNumbers: [] };
+  openEditor(built.note, true);
+  // как у «нового с нуля»: точка отсчёта — пустая заявка, иначе «Сохранить» не увидит изменений
+  history.unshift(JSON.parse(JSON.stringify(blank))); historyIndex = history.length - 1; updateHistoryButtons();
+  if(built.dropped.length) showToast('Не нашлось содержимого: ' + built.dropped.join(', '), 5000);
+  sgbWatchRestored(built.note);
+}
+// Загрузка файлов запускается ТОЛЬКО после «Сохранить» (заявка появилась в списке). Если редактор закрыли без
+// сохранения — ничего не загружается, а временные файлы, записанные для просмотра, убираются с телефона.
+function sgbWatchRestored(tpl){
+  const pdfIds = (tpl.pdfFiles || []).map(f => f.id), phIds = (tpl.photoIds || []).slice();
+  if(!pdfIds.length && !phIds.length) return;
+  const uid = currentUID; const t0 = Date.now();
+  const iv = setInterval(async () => {
+    try{
+      const saved = notes.some(n => n && ((n.pdfFiles || []).some(f => f && pdfIds.indexOf(f.id) >= 0) || (n.photoIds || []).some(x => phIds.indexOf(x) >= 0)));
+      if(saved){ clearInterval(iv); retryPendingPhotoUploads(); return; }
+      if(!editingNote || Date.now() - t0 > 6 * 3600 * 1000){
+        clearInterval(iv);
+        if(!editingNote && currentUID === uid){
+          for(const id of pdfIds){ try{ await pdfDbDel(uid, id); }catch(e){} }
+          for(const id of phIds){ try{ await offlineIdbDelete(uid, id); }catch(e){} }
+        }
+      }
+    }catch(e){ clearInterval(iv); }
+  }, 700);
+}
+document.addEventListener('click', (e) => {
+  const rb = e.target.closest && e.target.closest('[data-sgb-restore]');
+  if(rb){ e.stopPropagation(); sgbRestoreAsNew(rb.getAttribute('data-sgb-restore')); return; }
+  const it = e.target.closest && e.target.closest('[data-sgb-open]');
+  if(it && document.getElementById('sgbOverlay').contains(it)){ const id = it.getAttribute('data-sgb-open'); sgbOpenRec = sgbOpenRec === id ? null : id; sgbRenderScreen(); return; }
+  if(e.target.closest && e.target.closest('#sgbMenuBtn')){ sgbOpenScreen(); return; }
+  if(e.target.closest && e.target.closest('#sgbBack')){ sgbCloseScreen(); return; }
+});
+document.getElementById('menuBtn').addEventListener('click', () => { sgbMenuRefresh(); });
+
 let notesUnderTransaction = new Map(); // id -> promise, только в памяти (переживать перезапуск не должен)
 // Проверенная запись существующей заявки: читает текущую версию на сервере
 // внутри транзакции и пишет только если она совпадает с ожидаемой — это и
@@ -20900,6 +21093,7 @@ const NAV_LAYERS = [
   { n:'subscription', open:() => navFlex('subOverlay'),       close:() => { document.getElementById('subOverlay').style.display = 'none'; } },
   { n:'maxNotify',   open:() => navFlex('maxOverlay'),         close:() => { if(window.maxNotifyClose) window.maxNotifyClose(); else document.getElementById('maxOverlay').style.display = 'none'; } },
   { n:'backups',     open:() => navFlex('backupsOverlay'),     close:() => document.getElementById('backupsCloseBtn').click() },
+  { n:'sgbCopies',   open:() => navFlex('sgbOverlay'),         close:() => sgbCloseScreen() },
   { n:'changePass',  open:() => navFlex('changePassOverlay'),  close:() => document.getElementById('cpCancelBtn').click() },
   { n:'pdf',         open:() => navShow('pdfViewer'),          close:() => document.getElementById('pdfClose').click() },
   { n:'lightbox',    open:() => navShow('lightbox'),           close:() => document.getElementById('lbClose').click() },
@@ -23024,7 +23218,7 @@ function refreshFromCloudOnResume(){
   // (setupNativeBackButton), плюс экран входа — везде здесь жест тянуть
   // вниз не должен запускать обновление списка под ними.
   const BLOCKING_OVERLAY_IDS = ['confirmOverlay', 'lightbox', 'ocrResultOverlay', 'drawer',
-    'backupsOverlay', 'maxOverlay', 'subOverlay', 'remOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
+    'backupsOverlay', 'sgbOverlay', 'maxOverlay', 'subOverlay', 'remOverlay', 'diagOverlay', 'changePassOverlay', 'payChoiceOverlay', 'goalOverlay',
     'editorOverlay', 'expSheetOverlay', 'svcSheetOverlay', 'svcMoveOverlay', 'svcDetailOverlay', 'svcCarDetailOverlay', 'authOverlay'];
 
   function blockingOverlayOpen(){
