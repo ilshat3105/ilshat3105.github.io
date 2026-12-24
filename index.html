@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-25 00:20 (копии заявок: экран и возврат)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-25 00:44 (копии заявок: файлы и очистка)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -13530,12 +13530,14 @@ async function sgbBuild(opts){
   });
   const files = [], missing = [];
   for(const [k, r] of refs){
-    if(opts.skipKeys && opts.skipKeys.has(k) && !(opts.mustKeep && opts.mustKeep.has(k))) continue;
+    // Файлы уцелевшей (серверной) версии тоже кладём в копию, если байты доступны: сервер потом может их потерять
+    // (другой телефон убрал вложение), а копия должна восстанавливаться сама, без Storage. Не достали — копия всё равно
+    // создаётся (это не блокирует), но файл записывается в missing, и экран предупредит.
     const blob = await sgbLocalBlob(r.kind, r.id);
     const must = !!(opts.mustKeep && opts.mustKeep.has(k));
     if(blob){ files.push({ kind: r.kind, id: r.id, url: r.url, size: blob.size, type: blob.type || '', blob }); continue; }
-    if(must && r.inline) continue;   // фото лежит в самой заявке (base64) — оно уже в копии
-    if(must && r.url){   // файл будет удалён из облака: берём содержимое по ссылке, пока оно там есть
+    if(r.inline) continue;   // фото лежит в самой заявке (base64) — оно уже в копии
+    if(r.url){   // нет на телефоне: берём содержимое по ссылке, пока оно в облаке есть
       try{
         const resp = await sgbWithTimeout(fetch(r.url), 15000);
         const b2 = resp && resp.ok ? await resp.blob() : null;
@@ -13543,7 +13545,7 @@ async function sgbBuild(opts){
       }catch(e){}
     }
     if(must) return { error: 'нет содержимого файла ' + k };
-    if(!r.url && !r.inline) missing.push(k);   // файла нет ни на телефоне, ни в облаке — копировать нечего
+    missing.push(k);   // байтов достать не удалось (файла нет ни на телефоне, ни в облаке) — копия создаётся, но с пометкой
   }
   const key = String(sgbHash(notesOut.map(x => x.json).join('\u0001') + '|' + files.map(f => f.kind + ':' + f.id + ':' + f.size).join(',')));
   return { rec: { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), uid: currentUID || pdfLocalOwnerUid() || '', createdAt: Date.now(),
@@ -13875,24 +13877,68 @@ async function sgbRestoreAsNew(recId){
 }
 // Загрузка файлов запускается ТОЛЬКО после «Сохранить» (заявка появилась в списке). Если редактор закрыли без
 // сохранения — ничего не загружается, а временные файлы, записанные для просмотра, убираются с телефона.
+// Временные файлы записаны на телефон под новыми id ДО «Сохранить». Список этих id хранится в localStorage
+// (переживает перезапуск). Удаляем файл только если НИ ОДНА заявка (включая корзину/архив) и ни один открытый
+// редактор на него не ссылается — иначе байты ещё нужны сохранённой заявке.
+const SGB_TMP_KEY = 'vreyse_sgb_tmp_';
+function sgbTmpLoad(uid){ try{ const a = JSON.parse(localStorage.getItem(SGB_TMP_KEY + uid) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function sgbTmpSave(uid, a){ try{ if(a.length) localStorage.setItem(SGB_TMP_KEY + uid, JSON.stringify(a)); else localStorage.removeItem(SGB_TMP_KEY + uid); }catch(e){} }
+function sgbRefIds(){
+  const pdf = new Set(), ph = new Set();
+  const add = n => { if(!n) return; (n.pdfFiles || []).forEach(f => { if(f && f.id != null) pdf.add(String(f.id)); }); (n.photoIds || []).forEach(x => { if(x != null) ph.add(String(x)); }); };
+  notes.forEach(add); add(editingNote);
+  return { pdf, ph };
+}
+async function sgbTmpSweep(uid, entry){   // возвращает true, если запись разобрана (файлы использованы или удалены)
+  if(currentUID !== uid) return false;
+  const ref = sgbRefIds();
+  const usedPdf = (entry.pdf || []).some(id => ref.pdf.has(String(id))), usedPh = (entry.ph || []).some(id => ref.ph.has(String(id)));
+  if(usedPdf || usedPh) return true;   // заявка сохранена: байты ей нужны, ничего не удаляем
+  if(editingNote) return false;       // редактор открыт — подождём
+  for(const id of (entry.pdf || [])){ try{ await pdfDbDel(uid, id); }catch(e){} }
+  for(const id of (entry.ph || [])){ try{ await offlineIdbDelete(uid, id); }catch(e){} }
+  return true;
+}
 function sgbWatchRestored(tpl){
   const pdfIds = (tpl.pdfFiles || []).map(f => f.id), phIds = (tpl.photoIds || []).slice();
   if(!pdfIds.length && !phIds.length) return;
-  const uid = currentUID; const t0 = Date.now();
+  const uid = currentUID; const t0 = Date.now(); const entry = { pdf: pdfIds, ph: phIds, t: t0 };
+  sgbTmpSave(uid, sgbTmpLoad(uid).concat([entry]));
+  const done = (uploadNow) => {
+    sgbTmpSave(uid, sgbTmpLoad(uid).filter(e => e.t !== t0));
+    if(uploadNow) retryPendingPhotoUploads();
+  };
   const iv = setInterval(async () => {
     try{
-      const saved = notes.some(n => n && ((n.pdfFiles || []).some(f => f && pdfIds.indexOf(f.id) >= 0) || (n.photoIds || []).some(x => phIds.indexOf(x) >= 0)));
-      if(saved){ clearInterval(iv); retryPendingPhotoUploads(); return; }
-      if(!editingNote || Date.now() - t0 > 6 * 3600 * 1000){
-        clearInterval(iv);
-        if(!editingNote && currentUID === uid){
-          for(const id of pdfIds){ try{ await pdfDbDel(uid, id); }catch(e){} }
-          for(const id of phIds){ try{ await offlineIdbDelete(uid, id); }catch(e){} }
-        }
-      }
+      const ref = sgbRefIds();
+      const saved = pdfIds.some(id => ref.pdf.has(String(id))) || phIds.some(id => ref.ph.has(String(id)));
+      if(saved && !editingNote){ clearInterval(iv); done(true); return; }     // сохранена и редактор закрыт → грузим
+      if(saved) return;                                                       // ещё в редакторе (идёт сохранение/правка)
+      if(!editingNote){ clearInterval(iv); if(await sgbTmpSweep(uid, entry)) done(false); return; }
+      if(Date.now() - t0 > 6 * 3600 * 1000) clearInterval(iv);   // дальше уберёт очистка при запуске
     }catch(e){ clearInterval(iv); }
   }, 700);
 }
+// Очистка после перезапуска: записи старше 30 минут, у которых нет сохранённой заявки.
+(function(){
+  let tries = 0;
+  const iv = setInterval(async () => {
+    tries++;
+    try{
+      if(typeof initialCloudBaselineReady === 'undefined' || !initialCloudBaselineReady || !currentUID){ if(tries > 60) clearInterval(iv); return; }
+      clearInterval(iv);
+      const uid = currentUID, list = sgbTmpLoad(uid), keep = [];
+      for(const e of list){
+        if(Date.now() - e.t < 30 * 60 * 1000){ keep.push(e); continue; }
+        const used = (e.pdf || []).concat(e.ph || []).length && await sgbTmpSweep(uid, e);
+        if(!used) keep.push(e);
+        else { const ref = sgbRefIds(); if((e.pdf || []).some(id => ref.pdf.has(String(id))) || (e.ph || []).some(id => ref.ph.has(String(id)))){ /* заявка сохранена — запись больше не нужна */ } }
+      }
+      sgbTmpSave(uid, keep);
+      if(list.length !== keep.length) retryPendingPhotoUploads();   // сохранённая копия, чьи файлы не успели уйти до перезапуска
+    }catch(e){ clearInterval(iv); }
+  }, 3000);
+})();
 document.addEventListener('click', (e) => {
   const rb = e.target.closest && e.target.closest('[data-sgb-restore]');
   if(rb){ e.stopPropagation(); sgbRestoreAsNew(rb.getAttribute('data-sgb-restore')); return; }
@@ -14424,6 +14470,7 @@ let editorGoNewTab = false;
 function editorWillMoveToNew(){
   try{
     if(!editingNote || !editingNote.mark || editingNote.delivered || editingNote.checklist) return false;
+    if(/^КОПИЯ из резервной/.test(String(editingNote.text || ''))) return false;   // восстановленная копия остаётся «В процессе»
     return editorFilePlan().keptNew.some(k => {
       if(k.kind === 'photo'){ const i = (editingNote.photoIds || []).map(String).indexOf(String(k.id)); return i >= 0 && !isReceiptPhotoIndex(i); }
       const f = (editingNote.pdfFiles || []).find(x => x && String(x.id) === String(k.id));
