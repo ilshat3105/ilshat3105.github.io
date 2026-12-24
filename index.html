@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-24 23:53 (копии заявок: экран и возврат)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-25 00:20 (копии заявок: экран и возврат)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -13846,9 +13846,16 @@ async function sgbBuildCopyNoteInner(rec, written){
   }
   Object.keys(out).forEach(k => { if(/^photo/.test(k) && Array.isArray(out[k]) && out[k].length === ids.length && k !== 'photoIds' && k !== 'photos') out[k] = keep.map(i => out[k][i]); });
   out.photoIds = newPhotos.map(x => x.nid); out.photos = newPhotos.map(x => x.data);
-  (out.payments || []).forEach(pm => { if(pm && pm.photoId != null){ pm.photoId = idMap[String(pm.photoId)] || null; } });
+  // ДЕНЬГИ: часть итогов (computeMonthSummary, computeFinSummary «Заключено», computeIncSplit «Поступило») считает
+  // сумму и оплаты и у записей «В процессе». Чтобы копия не задвоила деньги, суммы и оплаты в копию НЕ переносятся —
+  // исходная сумма и оплаты пишутся обычным текстом в строке «КОПИЯ».
+  const was = [];
+  if(src.amount) was.push('сумма ' + src.amount);
+  const paidSum = (src.payments || []).reduce((a, pm) => a + ((pm && pm.amount) || 0), 0) || src.paidAmount || 0;
+  if(paidSum) was.push('оплачено ' + paidSum);
+  ['amount', 'amountRaw', 'payments', 'paidAmount', 'paidAt', 'paid', 'paymentStatus', 'paymentType', 'paymentDate'].forEach(k => { delete out[k]; });
   // пометка «КОПИЯ» — обычным текстом заявки (облачный формат не меняется)
-  const mark = 'КОПИЯ из резервной (' + sgbFmtDate(rec.createdAt) + ')';
+  const mark = 'КОПИЯ из резервной (' + sgbFmtDate(rec.createdAt) + ')' + (was.length ? ' · в оригинале: ' + was.join(', ') : '');
   if(out.checklist && out.checklist.length){ out.checklist.unshift({ id: clIdSeq++, text: mark, done: false }); }
   else out.text = mark + '\n' + String(out.text || '');
   return { note: out, dropped };
