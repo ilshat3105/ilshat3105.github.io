@@ -13577,11 +13577,11 @@ function sgbLog(kind, note, extra){
   try{ diagSafe(() => DIAG.log('sync.backup.' + kind, kind === 'fail' ? 'warn' : 'info', 'sgb', Object.assign({ id: note && note.id, num: note && note.number, now: true, msg: kind === 'ok' ? 'Резервная копия заявки сохранена и проверена перед заменой' : 'Резервная копия не сохранена — замена отменена' }, extra ? { d: extra } : {}))); }catch(e){}
 }
 // ---- список и восстановление (UI добавляется отдельным решением по макету) ----
-async function sgbList(){
+async function sgbList(onlyUid){
   const out = [];
   try{ const all = await sgbWithTimeout(sgbTx('readonly', st => st.getAll()), SGB_OP_TIMEOUT_MS); (all || []).forEach(r => out.push(r)); }catch(e){}
   sgbLsIndex().forEach(id => { try{ const r = JSON.parse(localStorage.getItem(SGB_LS_PREFIX + id) || 'null'); if(r) out.push(r); }catch(e){} });
-  return out.sort((a, b) => b.createdAt - a.createdAt);
+  return out.filter(r => !onlyUid || r.uid === onlyUid).sort((a, b) => b.createdAt - a.createdAt);
 }
 function sgbBlobToDataUrl(blob){ return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); }); }
 // Возвращает заявку из копии (role) и кладёт её файлы обратно в локальные хранилища телефона; у PDF убирает
@@ -13615,48 +13615,92 @@ function sgbBackupThen(opts, onOk, onFail){
     else { sgbLog('fail', note, { why: r.why, reason: opts.reason }); try{ showToast('Не получилось сохранить копию — ничего не заменено', 3500); }catch(e){} onFail(r); }
   });
 }
+// ---- блокировка отправки ОДНОЙ заявки, пока её нельзя защитить ----
+// Если копия не сохранилась и замена отменена, обычная отправка не должна потом записать устаревшую локальную
+// заявку целиком поверх облака. Блокируется только эта заявка (остальные синхронизируются), запись лежит в
+// localStorage по аккаунту и переживает перезапуск. Снимается после проверенной копии и замены (или когда
+// заявка снова совпала с облаком / локально новее облака и копия проверена).
+const SGB_HOLD_PREFIX = 'vreyse_hold_notes_';
+let sgbHoldUid = null, sgbHoldSet = new Set();
+function sgbHoldLoad(){
+  if(!currentUID || sgbHoldUid === currentUID) return;
+  sgbHoldUid = currentUID;
+  try{ sgbHoldSet = new Set(JSON.parse(localStorage.getItem(SGB_HOLD_PREFIX + currentUID) || '[]').map(String)); }catch(e){ sgbHoldSet = new Set(); }
+}
+function sgbHeld(id){ sgbHoldLoad(); return sgbHoldSet.has(String(id)); }
+function sgbHoldSave(){ try{ localStorage.setItem(SGB_HOLD_PREFIX + sgbHoldUid, JSON.stringify(Array.from(sgbHoldSet))); }catch(e){ try{ diagSafe(() => DIAG.log('sync.hold.nosave', 'warn', 'sgb', { now: true, msg: 'Блокировка отправки заявки не записалась на диск (до закрытия приложения действует в памяти)' })); }catch(_){} } }
+function sgbHoldAdd(id){ sgbHoldLoad(); if(!sgbHoldUid) return; if(!sgbHoldSet.has(String(id))){ sgbHoldSet.add(String(id)); sgbHoldSave(); } }
+function sgbHoldDel(id){ sgbHoldLoad(); if(sgbHoldSet.delete(String(id))){ sgbHoldSave(); try{ scheduleCloudSave(); }catch(e){} } }
 // ---- входящая замена (subscribeCloud / refreshFromCloudOnResume) ----
+const sgbRunGen = new Map();
 function sgbDeferReplace(id, incoming, incomingEt, source, why){
+  sgbHoldAdd(id);   // с этого момента (до проверенной копии и замены) обычная отправка эту заявку не трогает
   sgbDeferred.set(id, { incoming, incomingEt, source, why });
   if(sgbRunning.has(id)) return;
   sgbRunning.add(id);
-  sgbRunDeferred(id).catch(() => {}).then(() => { sgbRunning.delete(id); });
+  const gen = (sgbRunGen.get(id) || 0) + 1; sgbRunGen.set(id, gen);
+  // сторож: зависшая проверка одной заявки не блокирует ни её саму навсегда, ни другие заявки
+  let finished = false;
+  const done = () => { if(!finished){ finished = true; sgbRunning.delete(id); } };
+  const wd = setTimeout(() => { sgbRunGen.set(id, gen + 1); done(); sgbHoldAdd(id); }, 90000);
+  sgbRunDeferred(id, gen).catch(() => { sgbHoldAdd(id); }).then(() => { clearTimeout(wd); done(); });
 }
-async function sgbRunDeferred(id){
+async function sgbRunDeferred(id, gen){
   for(let guard = 0; guard < 20; guard++){
     const job = sgbDeferred.get(id);
     if(!job) return;
-    const uid = currentUID, gen = authGeneration;
+    const uid = currentUID, authGen = authGeneration;
     const idx = notes.findIndex(n => String(n.id) === id);
-    if(idx === -1){ sgbDeferred.delete(id); return; }   // заявки уже нет локально — заменять нечего
+    if(idx === -1){ sgbDeferred.delete(id); sgbHoldDel(id); return; }   // заявки уже нет локально — заменять и блокировать нечего
     const local = notes[idx], fp0 = sgbFp(local), et0 = local.editedAt;
     const r = await sgbBackup({ reason: 'incoming:' + job.source + ':' + job.why, noteId: id, num: local.number,
       notes: [{ role: 'local', note: local }], skipKeys: new Set(sgbFileRefs(job.incoming).map(k => k.kind + ':' + k.id)) });
-    if(currentUID !== uid || authGeneration !== gen){ sgbDeferred.delete(id); return; }
+    if(currentUID !== uid || authGeneration !== authGen || sgbRunGen.get(id) !== gen){ return; }
     if(!r.ok){
       sgbLog('fail', local, { why: r.why, reason: 'incoming:' + job.source });
-      // замена не выполнена, lastSyncedNotes не тронут; повторим позже
+      sgbHoldAdd(id);   // замена отменена: эту заявку обычная отправка не трогает, пока ситуация не разрешится
       if(!sgbRetryTimers.has(id)){
-        sgbRetryTimers.set(id, setTimeout(() => { sgbRetryTimers.delete(id); if(sgbDeferred.has(id)) sgbDeferReplace(id, sgbDeferred.get(id).incoming, sgbDeferred.get(id).incomingEt, sgbDeferred.get(id).source, 'retry'); }, 30000));
+        sgbRetryTimers.set(id, setTimeout(() => { sgbRetryTimers.delete(id); const j = sgbDeferred.get(id); if(j) sgbDeferReplace(id, j.incoming, j.incomingEt, j.source, 'retry'); }, 30000));
       }
       return;
     }
     sgbLog('ok', local, { backup: r.id, where: r.where, files: (r.rec && r.rec.files || []).length, reason: 'incoming:' + job.source });
     const idx2 = notes.findIndex(n => String(n.id) === id);
-    if(idx2 === -1){ sgbDeferred.delete(id); return; }
+    if(idx2 === -1){ sgbDeferred.delete(id); sgbHoldDel(id); return; }
     const local2 = notes[idx2];
     if(local2 !== local || sgbFp(local2) !== fp0 || local2.editedAt !== et0) continue;   // за время копирования заявку снова изменили — копируем заново
     const fin = sgbDeferred.get(id) || job;   // самая свежая пришедшая версия
     sgbDeferred.delete(id);
+    if((lastSyncedNotes.get(id) || 0) > fin.incomingEt){ sgbHoldDel(id); return; }   // уже применена более новая версия из облака — старую не возвращаем
     fillMissingPhotosFromLocal(fin.incoming, local2);
     notes[idx2] = fin.incoming;
     lastSyncedNotes.set(id, fin.incomingEt);
     sgbRecordBase(id, fin.incoming);
+    sgbHoldDel(id);
     persistSyncedNotesMap();
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){}
     renderContent();
     return;
   }
+}
+// Заявка заблокирована, а локальная версия новее облачной (замены нет): проверенная копия → блокировка снимается,
+// дальше работает прежняя отправка (так же, как для любой локально более новой заявки).
+async function sgbReleaseHeld(id, source){
+  if(sgbRunning.has(id)) return;
+  sgbRunning.add(id);
+  try{
+    const uid = currentUID, authGen = authGeneration;
+    const idx = notes.findIndex(n => String(n.id) === id);
+    if(idx === -1){ sgbHoldDel(id); return; }
+    const local = notes[idx], fp0 = sgbFp(local), et0 = local.editedAt;
+    const r = await sgbBackup({ reason: 'release:' + source, noteId: id, num: local.number, notes: [{ role: 'local', note: local }] });
+    if(currentUID !== uid || authGeneration !== authGen) return;
+    if(!r.ok){ sgbLog('fail', local, { why: r.why, reason: 'release:' + source }); return; }
+    const l2 = notes.find(n => String(n.id) === id);
+    if(l2 !== local || sgbFp(l2) !== fp0 || l2.editedAt !== et0) return;   // изменилась за время копирования — решит следующий снимок
+    sgbLog('ok', local, { backup: r.id, where: r.where, reason: 'release:' + source });
+    sgbHoldDel(id);
+  }catch(e){} finally { sgbRunning.delete(id); }
 }
 
 let notesUnderTransaction = new Map(); // id -> promise, только в памяти (переживать перезапуск не должен)
@@ -19282,6 +19326,7 @@ function flushCloudSave(){
     // исключать, иначе именно в этом окне обычный batch ещё может захватить
     // заявку.
     if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return;
+    if(sgbHeld(id)) return;   // копия не сохранилась, замена отменена — устаревшую локальную заявку целиком поверх облака не отправляем
     const et = n.editedAt || n.createdAt || 0;
     if(lastSyncedNotes.get(id) !== et){
       ops.push({ ref: notesRef.doc(id), action: 'set', data: sanitizeNoteForCloud(n), id, et, kind: 'note' });
@@ -20335,10 +20380,14 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
           // проверенной копии (lastSyncedNotes в это время не трогаем — состояние остаётся прежним).
           const sgWhy = sgbUnsentReason(id, notes[idx], incoming);
           if(sgWhy){ sgbDeferReplace(id, incoming, incomingEt, 'subscribeCloud', sgWhy); return; }
-          fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true;
+          fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; sgbHoldDel(id);
         }
-        else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+        else {
+          if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+          if(sgbHeld(id)) sgbReleaseHeld(id, 'subscribeCloud');
+        }
       }
+      sgbDeferred.delete(id);   // более поздний снимок применён сразу — отложенную старую замену не выполняем
       lastSyncedNotes.set(id, incomingEt);
       sgbRecordBase(id, incoming);
     });
@@ -22858,10 +22907,14 @@ function refreshFromCloudOnResume(){
         if(incomingEt >= localEt){
           const sgWhy = sgbUnsentReason(id, notes[idx], incoming);   // см. subscribeCloud(): копия перед заменой
           if(sgWhy){ sgbDeferReplace(id, incoming, incomingEt, 'refreshFromCloudOnResume', sgWhy); return; }
-          fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true;
+          fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; sgbHoldDel(id);
         }
-        else if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+        else {
+          if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+          if(sgbHeld(id)) sgbReleaseHeld(id, 'refreshFromCloudOnResume');
+        }
       }
+      sgbDeferred.delete(id);
       lastSyncedNotes.set(id, incomingEt);
       sgbRecordBase(id, incoming);
     });
