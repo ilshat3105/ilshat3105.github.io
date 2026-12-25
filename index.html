@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-25 23:06 (вставка: двойной тап и сумма без НДС)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:08 (разбор адресов и телефонов для администратора)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -1861,6 +1861,13 @@
         <span>Супердиагностика</span>
       </div>
       <button id="sdDownload" type="button">Скачать</button>
+    </div>
+    <div class="sd-row" id="adrRow" style="margin-top:6px;display:none;">
+      <div class="sd-name" id="adrName">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span>Разбор адресов</span>
+      </div>
+      <button id="adrDownload" type="button">Скачать</button>
     </div>
     <button id="exportDataBtn" type="button" style="margin-top:6px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -10255,6 +10262,7 @@ async function pdfVMarkPhones(page, vp, token){
     }catch(e){}
     return it.w * k / len;
   };
+  const adrdStrs = [];
   lines.forEach((ln, li) => {
     ln.parts.sort((a, b) => a.x - b.x);
     let str = '', map = [];
@@ -10286,8 +10294,12 @@ async function pdfVMarkPhones(page, vp, token){
     const addrR = findAddrMatches(str).filter(([a, b]) => !phoneR.some(r => a < r[1] && b > r[0]));
     addrR.forEach(([a, b]) => { const q = pdfAddrQuery(str, a, b), wn = pdfWrapNum(lines, li, ln, str, map, a, b); markRange(a, b, '', 'pdf-ad', wn ? q + ', ' + wn : q); });
     findLabelAddrs(str).forEach(it => { if(!addrR.some(r => it.a < r[1] && it.b > r[0]) && !phoneR.some(r => it.a < r[1] && it.b > r[0])) markRange(it.a, it.b, '', 'pdf-ad', pdfLabelQuery(it)); });
+    adrdStrs.push(str);
   });
-  if(token === pdfV.token) hl.appendChild(frag);
+  if(token === pdfV.token){
+    hl.appendChild(frag);
+    try{ const en = pdfV.entries[pdfV.idx]; if(en) adrdRecord(en.id, pdfV.page, 'view', adrdStrs, pdfV.cities); }catch(e){}
+  }
 }
 
 // Скан без текстового слоя: страница один раз распознаётся (тот же движок, что у «Аа»), номера ищутся тем же разбором,
@@ -10926,6 +10938,7 @@ async function pdfVMarkPhonesScan(page, vp, token){
     const pageNo = pdfV.page, fileId = entry.id, w = vp.width;      // запоминаем сразу: просмотр могут закрыть или перелистнуть
     const eat = (r, boxes) => pdfScanBoxes(r, k, pdfLabelQuery, boxes);
     eat(r, boxes);
+    try{ adrdRecord(fileId, pageNo, 'view-ocr', ((r && r.data && r.data.lines) || []).map(l => l && l.text), pdfV.cities); }catch(e){}
     pdfScanHl.set(key, boxes);
     if(token === pdfV.token) pdfVDrawBoxes(boxes);
     // второй прогон по чёрно-белой копии: добавляет только то, чего первый не нашёл
@@ -10943,6 +10956,132 @@ async function pdfVMarkPhonesScan(page, vp, token){
   }catch(e){ /* нет распознавания — просто без отметок */ }
   finally { setBusy(false); }
 }
+// ---- «Разбор адресов» (меню, только администратор): что приложение нашло в PDF и какие строки с адресами пропустило ----
+// Только для разбора правил распознавания. Пишет в localStorage короткие строки с адресами; телефоны, почта, длинные числа и строки с реквизитами
+// (ИНН, КПП, счета) не записываются. Данные заявок и облако не затрагиваются. У остальных участников ничего не собирается.
+const ADRD_KEY = 'vreyse_addrdiag_v1', ADRD_MAX = 80, ADRD_UID = 'v7ywCjREHBgWoXexmrDx95jvvks2';
+const ADRD_SKIP_RE = /(?:ИНН|КПП|ОГРН\w*|ОКПО|БИК|р\/с|к\/с|р\/счет\w*|расч[её]тн\w*\s*сч|корр\w*\s*сч|сч[её]т\s*№|IBAN|паспорт|СНИЛС)/i;
+const ADRD_SUSP_RE = /(?:адрес|погрузк|загрузк|выгрузк|разгрузк|доставк)|(?:^|[\s,(])(?:ул|улица|пр-т|пр-кт|просп\w*|пер|переулок|ш|шоссе|наб|б-р|бульвар|мкр|тер|линия|проезд|тракт|пл|площадь|аллея|тупик|кв-л|квартал)(?=[.\s,])/gi;
+const ADRD_NUM_RE = /[А-ЯЁ][а-яё-]{3,}\s+\d{1,4}\s?[А-Яа-я]?(?:\/\d{1,3})?(?![\d\wА-Яа-я])/g;
+const ADRD_PH_RE = /(?:\+?[78][\s\-.]*\(?\d{3,5}\)?|\(\d{3,5}\))[\s\-.]*\d[\d\s\-.]{5,}\d/g;
+function adrdMaskDigits(x){ return adrdClean(String(x == null ? '' : x).replace(/\d/g, '#')); }
+function adrdOn(){
+  try{ return currentUID === ADRD_UID || localStorage.getItem('vreyse_addrdiag_force') === '1'; }catch(e){ return false; }
+}
+function adrdClean(x){
+  return String(x == null ? '' : x).replace(/\+?\d[\d\s\-().]{8,}\d/g, '<тел>').replace(/\S+@\S+/g, '<почта>').replace(/\d{9,}/g, '<число>').replace(/\s+/g, ' ').trim().slice(0, 150);
+}
+function adrdAnalyze(lines){
+  const marked = [], missed = [], phMiss = []; let skipped = 0, phMarked = 0;
+  (lines || []).forEach(raw => {
+    const str = String(raw == null ? '' : raw);
+    if(str.trim().length < 4) return;
+    // телефоны: сколько подчёркнуто и какие похожие на номер записи остались без подчёркивания (цифры в файл не попадают — только вид записи)
+    try{
+      const phr = pdfPhoneRanges(str); phMarked += phr.length;
+      if(!ADRD_SKIP_RE.test(str) && !/\d{12,}/.test(str.replace(/[\s\-().+]/g, ''))){
+        ADRD_PH_RE.lastIndex = 0; let pm;
+        while((pm = ADRD_PH_RE.exec(str))){
+          if(pm[0].length === 0){ ADRD_PH_RE.lastIndex++; continue; }
+          const a = pm.index, b = pm.index + pm[0].length;
+          if(phr.some(r => a < r[1] && b > r[0])) continue;
+          const t = adrdMaskDigits(str.slice(Math.max(0, a - 12), Math.min(str.length, b + 6)));
+          if(t && phMiss.indexOf(t) < 0 && phMiss.length < 40) phMiss.push(t);
+        }
+      }
+    }catch(e){}
+    if(ADRD_SKIP_RE.test(str) || /\d{9,}/.test(str.replace(/[\s-]/g, ''))){ skipped++; return; }
+    let ranges = [];
+    try{
+      const ph = pdfPhoneRanges(str);
+      ranges = findAddrMatches(str).filter(([a, b]) => !ph.some(r => a < r[1] && b > r[0]));
+      findLabelAddrs(str).forEach(it => { if(!ranges.some(r => it.a < r[1] && it.b > r[0]) && !ph.some(r => it.a < r[1] && it.b > r[0])) ranges.push([it.a, it.b]); });
+    }catch(e){}
+    ranges.forEach(([a, b]) => { const t = adrdClean(str.slice(a, b)); if(t && marked.indexOf(t) < 0 && marked.length < 40) marked.push(t); });
+    const covered = (i) => ranges.some(r => i >= r[0] && i < r[1]);
+    let hit = false, m;
+    [ADRD_SUSP_RE, ADRD_NUM_RE].forEach((re, k) => {
+      if(hit) return;
+      if(k === 1 && str.length > 70) return;   // «Название 12» ищем только в коротких строках, иначе слишком много случайных совпадений
+      re.lastIndex = 0;
+      while((m = re.exec(str))){
+        if(m[0].length === 0){ re.lastIndex++; continue; }
+        const i = m.index + (/^[\s,(]/.test(m[0]) ? 1 : 0);
+        if(covered(i)) continue;
+        if(ranges.length && /^(?:адрес|погрузк|загрузк|выгрузк|разгрузк|доставк)/i.test(m[0])) continue;   // в строке адрес уже отмечен — слово «Адрес погрузки» само по себе не пропуск
+        let legal = false; try{ legal = pdfAddrIsLegal(str, i); }catch(e){}
+        if(legal) continue;
+        hit = true; break;
+      }
+    });
+    if(hit){ const t = adrdClean(str); if(t && missed.indexOf(t) < 0 && missed.length < 40) missed.push(t); }
+  });
+  return { marked, missed, skipped, phMiss, phMarked };
+}
+function adrdRecord(fileId, pageNo, src, lines, cities){
+  if(!adrdOn()) return;
+  try{
+    const r = adrdAnalyze(lines);
+    let list = []; try{ list = JSON.parse(localStorage.getItem(ADRD_KEY) || '[]'); }catch(e){}
+    if(!Array.isArray(list)) list = [];
+    const key = String(fileId) + ':' + pageNo + ':' + src;
+    list = list.filter(e => e && e.k !== key);
+    const note = pdfIdxNoteOf(fileId);
+    list.push({ k: key, t: Date.now(), n: note ? note.number : null, p: pageNo, s: src, c: cities ? { from: cities.from, to: cities.to } : null, m: r.marked, x: r.missed, pm: r.phMarked, px: r.phMiss, sk: r.skipped, ln: (lines || []).length });
+    if(list.length > ADRD_MAX) list = list.slice(-ADRD_MAX);
+    localStorage.setItem(ADRD_KEY, JSON.stringify(list));
+  }catch(e){}
+}
+async function adrdDownload(btn){
+  let list = []; try{ list = JSON.parse(localStorage.getItem(ADRD_KEY) || '[]'); }catch(e){}
+  if(!Array.isArray(list) || !list.length){ showToast('Пока нет данных: откройте несколько заявок с PDF', 3500); return; }
+  const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '…'; }
+  try{
+    const vl = (document.getElementById('appVersionLine') || {}).textContent || '';
+    const payload = {
+      format: 'vreyse-addrdiag', schema: 1, app: 'В рейсе', version: vl, exportedAt: new Date().toISOString(), tzOffsetMin: new Date().getTimezoneOffset(),
+      readme: [
+        'Разбор адресов в PDF. m — адреса, которые приложение нашло и отметило; x — строки, похожие на адрес, но НЕ отмеченные; sk — сколько строк пропущено как реквизиты.',
+        'pm — сколько телефонов подчёркнуто; px — записи, похожие на телефон, но НЕ подчёркнутые (все цифры заменены на #).',
+        'Не записываются: настоящие цифры телефонов, почта, длинные числа, строки с ИНН/КПП/счетами, тексты заявок, имена, суммы.',
+        's: text — текстовый слой PDF при загрузке, ocr — распознавание скана, view — просмотр PDF, view-ocr — просмотр скана; n — номер заявки; c — города маршрута.'
+      ],
+      total: list.length, entries: list
+    };
+    const text = JSON.stringify(payload, null, 1);
+    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+    const name = 'vreyse-adrdiag-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+    const blob = new Blob([text], { type: 'application/json' });
+    let shared = false;
+    try{
+      const ios = /iPhone|iPad/i.test(navigator.userAgent || '');
+      if(ios && navigator.canShare && typeof File !== 'undefined'){
+        const f = new File([blob], name, { type: 'application/json' });
+        if(navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], title: name }); shared = true; }
+      }
+    }catch(e){ if(e && e.name === 'AbortError') return; }
+    if(!shared){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    showToast(shared ? 'Разбор адресов: выберите, куда сохранить файл' : 'Разбор адресов сохранён в Загрузки (' + Math.round(text.length / 1024) + ' КБ)', 3500);
+  }catch(e){
+    try{ showToast('Не удалось сформировать файл разбора адресов'); }catch(_){}
+  }finally{ if(btn){ btn.disabled = false; btn.textContent = label || 'Скачать'; } }
+}
+(function setupAdrDiag(){
+  const row = document.getElementById('adrRow'), btn = document.getElementById('adrDownload'), menu = document.getElementById('menuBtn');
+  if(!row || !btn) return;
+  if(menu) menu.addEventListener('click', () => { row.style.display = adrdOn() ? '' : 'none'; });
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try{ drawer.classList.remove('show'); overlay.classList.remove('show'); }catch(_){}
+    adrdDownload(btn);
+  });
+})();
 // ---- Чтение адресов и телефонов из PDF сразу при загрузке (для поиска заявки) ----
 // Те же правила, что рисуют жёлтые и красные полоски в просмотре, но без просмотра: PDF с текстом читается сразу,
 // скан распознаётся в фоне (по одному файлу за раз). Результат лежит скрыто в файле заявки: pdfFiles[i].idx = { v, s, t:[телефоны], a:[адреса] }.
@@ -11012,7 +11151,7 @@ function pdfIdxSaveBoxes(id, pageNo, boxes, w, src){
     diagSafe(() => DIAG.log('pdf.boxes', 'info', 'pdf', { msg: 'Полоски страницы сохранены в файле заявки (' + src + ')', d: { id: String(id).slice(0, 14), page: pageNo, n: nb.length, saved: ok } }));
   }catch(e){}
 }
-async function pdfIdxScanPage(page, cities, out, pageNo){
+async function pdfIdxScanPage(page, cities, out, pageNo, fileId){
   const v1 = page.getViewport({ scale: 1 });
   const sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
   const big = page.getViewport({ scale: sc });
@@ -11030,6 +11169,7 @@ async function pdfIdxScanPage(page, cities, out, pageNo){
   const boxes = [];
   const r1 = await worker.recognize(url);
   const hadLines = !!(r1 && r1.data && (r1.data.lines || []).length);
+  try{ adrdRecord(fileId, pageNo, 'ocr', ((r1 && r1.data && r1.data.lines) || []).map(l => l && l.text), cities); }catch(e){}
   pdfScanBoxes(r1, 1, lq, boxes);
   if(url2){ try{ const b2 = []; pdfScanBoxes(await worker.recognize(url2), 1, lq, b2); b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b))).forEach(b => boxes.push(b)); }catch(e){ } }
   const nb = pdfIdxBoxesNorm(boxes, cw);
@@ -11053,13 +11193,15 @@ function pdfIndexFile(id, buf){
         const page = await doc.getPage(p);
         const text = await pdfPageText(page);
         if(text.replace(/\s/g, '').length >= 25){
-          text.split('\n').forEach(line => pdfIdxCollect(line, pdfPhoneRanges(line).map(([a, b]) => [a, b, pdfTelOf(line.slice(a, b))]), cities, out));
+          const tl = text.split('\n');
+          tl.forEach(line => pdfIdxCollect(line, pdfPhoneRanges(line).map(([a, b]) => [a, b, pdfTelOf(line.slice(a, b))]), cities, out));
+          adrdRecord(id, p, 'text', tl, cities);
           pagesDone++;
         } else if(p <= 3){ scans.push([p, page]); }
       }
       if(scans.length && window.Tesseract){
         out.s = pagesDone ? 'mixed' : 'ocr';
-        for(const [pn, page] of scans){ try{ if(await pdfIdxScanPage(page, cities, out, pn)){ pagesDone++; scanPages++; } }catch(e){ err = String((e && e.message) || e).slice(0, 80); } }
+        for(const [pn, page] of scans){ try{ if(await pdfIdxScanPage(page, cities, out, pn, id)){ pagesDone++; scanPages++; } }catch(e){ err = String((e && e.message) || e).slice(0, 80); } }
       }
       try{ doc.destroy(); }catch(e){}
     }catch(e){ err = String((e && e.message) || e).slice(0, 80); }
