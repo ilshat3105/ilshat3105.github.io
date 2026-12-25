@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:08 (разбор адресов и телефонов для администратора)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:14 (разбор адресов виден в меню у всех)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10965,8 +10965,11 @@ const ADRD_SUSP_RE = /(?:адрес|погрузк|загрузк|выгрузк
 const ADRD_NUM_RE = /[А-ЯЁ][а-яё-]{3,}\s+\d{1,4}\s?[А-Яа-я]?(?:\/\d{1,3})?(?![\d\wА-Яа-я])/g;
 const ADRD_PH_RE = /(?:\+?[78][\s\-.]*\(?\d{3,5}\)?|\(\d{3,5}\))[\s\-.]*\d[\d\s\-.]{5,}\d/g;
 function adrdMaskDigits(x){ return adrdClean(String(x == null ? '' : x).replace(/\d/g, '#')); }
+// Сейчас включено у всех: приложением пользуются только владелец и бухгалтер (под его аккаунтом). Перед тем как открывать приложение другим
+// участникам — поставить false: тогда пункт меню и сбор останутся только у администратора (ADRD_UID) или при включении вручную.
+let ADRD_FOR_ALL = true;
 function adrdOn(){
-  try{ return currentUID === ADRD_UID || localStorage.getItem('vreyse_addrdiag_force') === '1'; }catch(e){ return false; }
+  try{ return ADRD_FOR_ALL || currentUID === ADRD_UID || localStorage.getItem('vreyse_addrdiag_force') === '1'; }catch(e){ return false; }
 }
 function adrdClean(x){
   return String(x == null ? '' : x).replace(/\+?\d[\d\s\-().]{8,}\d/g, '<тел>').replace(/\S+@\S+/g, '<почта>').replace(/\d{9,}/g, '<число>').replace(/\s+/g, ' ').trim().slice(0, 150);
