@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:07 (разбор адресов и телефонов для администратора)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:08 (разбор адресов и телефонов для администратора)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -11027,9 +11027,7 @@ function adrdRecord(fileId, pageNo, src, lines, cities){
     const key = String(fileId) + ':' + pageNo + ':' + src;
     list = list.filter(e => e && e.k !== key);
     const note = pdfIdxNoteOf(fileId);
-    let route = [];
-    try{ route = String((note && note.text) || '').split('\n').filter(l => /^\s*[•\-–]\s*\S/.test(l)).slice(0, 4).map(adrdClean).filter(Boolean); }catch(e){}
-    list.push({ k: key, t: Date.now(), n: note ? note.number : null, p: pageNo, s: src, c: cities ? { from: cities.from, to: cities.to } : null, r: route, m: r.marked, x: r.missed, pm: r.phMarked, px: r.phMiss, sk: r.skipped, ln: (lines || []).length });
+    list.push({ k: key, t: Date.now(), n: note ? note.number : null, p: pageNo, s: src, c: cities ? { from: cities.from, to: cities.to } : null, m: r.marked, x: r.missed, pm: r.phMarked, px: r.phMiss, sk: r.skipped, ln: (lines || []).length });
     if(list.length > ADRD_MAX) list = list.slice(-ADRD_MAX);
     localStorage.setItem(ADRD_KEY, JSON.stringify(list));
   }catch(e){}
@@ -11045,7 +11043,7 @@ async function adrdDownload(btn){
       format: 'vreyse-addrdiag', schema: 1, app: 'В рейсе', version: vl, exportedAt: new Date().toISOString(), tzOffsetMin: new Date().getTimezoneOffset(),
       readme: [
         'Разбор адресов в PDF. m — адреса, которые приложение нашло и отметило; x — строки, похожие на адрес, но НЕ отмеченные; sk — сколько строк пропущено как реквизиты.',
-        'r — строки маршрута из самой заявки (текст АТИ), для сравнения с найденным в PDF. pm — сколько телефонов подчёркнуто; px — записи, похожие на телефон, но НЕ подчёркнутые (все цифры заменены на #).',
+        'pm — сколько телефонов подчёркнуто; px — записи, похожие на телефон, но НЕ подчёркнутые (все цифры заменены на #).',
         'Не записываются: настоящие цифры телефонов, почта, длинные числа, строки с ИНН/КПП/счетами, тексты заявок, имена, суммы.',
         's: text — текстовый слой PDF при загрузке, ocr — распознавание скана, view — просмотр PDF, view-ocr — просмотр скана; n — номер заявки; c — города маршрута.'
       ],
