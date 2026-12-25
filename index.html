@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 02:36 (разбор адресов для администратора)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 03:07 (разбор адресов и телефонов для администратора)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -10963,6 +10963,8 @@ const ADRD_KEY = 'vreyse_addrdiag_v1', ADRD_MAX = 80, ADRD_UID = 'v7ywCjREHBgWoX
 const ADRD_SKIP_RE = /(?:ИНН|КПП|ОГРН\w*|ОКПО|БИК|р\/с|к\/с|р\/счет\w*|расч[её]тн\w*\s*сч|корр\w*\s*сч|сч[её]т\s*№|IBAN|паспорт|СНИЛС)/i;
 const ADRD_SUSP_RE = /(?:адрес|погрузк|загрузк|выгрузк|разгрузк|доставк)|(?:^|[\s,(])(?:ул|улица|пр-т|пр-кт|просп\w*|пер|переулок|ш|шоссе|наб|б-р|бульвар|мкр|тер|линия|проезд|тракт|пл|площадь|аллея|тупик|кв-л|квартал)(?=[.\s,])/gi;
 const ADRD_NUM_RE = /[А-ЯЁ][а-яё-]{3,}\s+\d{1,4}\s?[А-Яа-я]?(?:\/\d{1,3})?(?![\d\wА-Яа-я])/g;
+const ADRD_PH_RE = /(?:\+?[78][\s\-.]*\(?\d{3,5}\)?|\(\d{3,5}\))[\s\-.]*\d[\d\s\-.]{5,}\d/g;
+function adrdMaskDigits(x){ return adrdClean(String(x == null ? '' : x).replace(/\d/g, '#')); }
 function adrdOn(){
   try{ return currentUID === ADRD_UID || localStorage.getItem('vreyse_addrdiag_force') === '1'; }catch(e){ return false; }
 }
@@ -10970,10 +10972,24 @@ function adrdClean(x){
   return String(x == null ? '' : x).replace(/\+?\d[\d\s\-().]{8,}\d/g, '<тел>').replace(/\S+@\S+/g, '<почта>').replace(/\d{9,}/g, '<число>').replace(/\s+/g, ' ').trim().slice(0, 150);
 }
 function adrdAnalyze(lines){
-  const marked = [], missed = []; let skipped = 0;
+  const marked = [], missed = [], phMiss = []; let skipped = 0, phMarked = 0;
   (lines || []).forEach(raw => {
     const str = String(raw == null ? '' : raw);
     if(str.trim().length < 4) return;
+    // телефоны: сколько подчёркнуто и какие похожие на номер записи остались без подчёркивания (цифры в файл не попадают — только вид записи)
+    try{
+      const phr = pdfPhoneRanges(str); phMarked += phr.length;
+      if(!ADRD_SKIP_RE.test(str) && !/\d{12,}/.test(str.replace(/[\s\-().+]/g, ''))){
+        ADRD_PH_RE.lastIndex = 0; let pm;
+        while((pm = ADRD_PH_RE.exec(str))){
+          if(pm[0].length === 0){ ADRD_PH_RE.lastIndex++; continue; }
+          const a = pm.index, b = pm.index + pm[0].length;
+          if(phr.some(r => a < r[1] && b > r[0])) continue;
+          const t = adrdMaskDigits(str.slice(Math.max(0, a - 12), Math.min(str.length, b + 6)));
+          if(t && phMiss.indexOf(t) < 0 && phMiss.length < 40) phMiss.push(t);
+        }
+      }
+    }catch(e){}
     if(ADRD_SKIP_RE.test(str) || /\d{9,}/.test(str.replace(/[\s-]/g, ''))){ skipped++; return; }
     let ranges = [];
     try{
@@ -11000,7 +11016,7 @@ function adrdAnalyze(lines){
     });
     if(hit){ const t = adrdClean(str); if(t && missed.indexOf(t) < 0 && missed.length < 40) missed.push(t); }
   });
-  return { marked, missed, skipped };
+  return { marked, missed, skipped, phMiss, phMarked };
 }
 function adrdRecord(fileId, pageNo, src, lines, cities){
   if(!adrdOn()) return;
@@ -11011,7 +11027,9 @@ function adrdRecord(fileId, pageNo, src, lines, cities){
     const key = String(fileId) + ':' + pageNo + ':' + src;
     list = list.filter(e => e && e.k !== key);
     const note = pdfIdxNoteOf(fileId);
-    list.push({ k: key, t: Date.now(), n: note ? note.number : null, p: pageNo, s: src, c: cities ? { from: cities.from, to: cities.to } : null, m: r.marked, x: r.missed, sk: r.skipped, ln: (lines || []).length });
+    let route = [];
+    try{ route = String((note && note.text) || '').split('\n').filter(l => /^\s*[•\-–]\s*\S/.test(l)).slice(0, 4).map(adrdClean).filter(Boolean); }catch(e){}
+    list.push({ k: key, t: Date.now(), n: note ? note.number : null, p: pageNo, s: src, c: cities ? { from: cities.from, to: cities.to } : null, r: route, m: r.marked, x: r.missed, pm: r.phMarked, px: r.phMiss, sk: r.skipped, ln: (lines || []).length });
     if(list.length > ADRD_MAX) list = list.slice(-ADRD_MAX);
     localStorage.setItem(ADRD_KEY, JSON.stringify(list));
   }catch(e){}
@@ -11027,7 +11045,8 @@ async function adrdDownload(btn){
       format: 'vreyse-addrdiag', schema: 1, app: 'В рейсе', version: vl, exportedAt: new Date().toISOString(), tzOffsetMin: new Date().getTimezoneOffset(),
       readme: [
         'Разбор адресов в PDF. m — адреса, которые приложение нашло и отметило; x — строки, похожие на адрес, но НЕ отмеченные; sk — сколько строк пропущено как реквизиты.',
-        'Не записываются: телефоны, почта, длинные числа, строки с ИНН/КПП/счетами, тексты заявок, имена, суммы.',
+        'r — строки маршрута из самой заявки (текст АТИ), для сравнения с найденным в PDF. pm — сколько телефонов подчёркнуто; px — записи, похожие на телефон, но НЕ подчёркнутые (все цифры заменены на #).',
+        'Не записываются: настоящие цифры телефонов, почта, длинные числа, строки с ИНН/КПП/счетами, тексты заявок, имена, суммы.',
         's: text — текстовый слой PDF при загрузке, ocr — распознавание скана, view — просмотр PDF, view-ocr — просмотр скана; n — номер заявки; c — города маршрута.'
       ],
       total: list.length, entries: list
