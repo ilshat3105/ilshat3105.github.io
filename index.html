@@ -1829,7 +1829,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 23:32 (окно расхода не прячется под клавиатуру)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 23:34 (название «Топливо» можно менять)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -14915,6 +14915,52 @@ function computeExpenseMonth(offset){
 // ---- Топливо: литры и остатки по месяцам ----
 // Встроенная постоянная категория «Топливо»: есть всегда (в списке не хранится), только в ней вводятся литры.
 const FUEL_CATEGORY = 'Топливо';
+// Название, под которым «Топливо» показывается на экране (его можно менять). В самих расходах остаётся FUEL_CATEGORY — на нём держатся литры.
+// Хранится { n: название, t: время правки } на телефоне и в облаке: users/{uid}.fuelLabel. Побеждает более поздняя правка.
+// Отправляется ОТДЕЛЬНО от заявок и расходов: отказ или сбой здесь их не задерживает.
+let fuelLabel = null, fuelLabelCloudT = 0, fuelLabelBusy = false, fuelLabelDenied = false, fuelLabelTimer = null;
+function fuelLabelClean(v){
+  if(!v || typeof v !== 'object' || typeof v.n !== 'string' || typeof v.t !== 'number' || !isFinite(v.t)) return null;
+  const n = v.n.replace(/\s+/g, ' ').trim().slice(0, 40);
+  return n ? { n, t: v.t } : null;
+}
+function expCatLabel(c){ return c === FUEL_CATEGORY && fuelLabel ? fuelLabel.n : c; }
+// Название из облака. true — на экране что-то изменилось
+function fuelLabelApplyCloud(raw){
+  const c = fuelLabelClean(raw);
+  fuelLabelCloudT = c ? c.t : 0;
+  if(c && (!fuelLabel || c.t > fuelLabel.t)){ const ch = expCatLabel(FUEL_CATEGORY) !== c.n; fuelLabel = c; return ch; }
+  if(fuelLabel && fuelLabel.t > fuelLabelCloudT) setTimeout(fuelLabelFlush, 0);
+  return false;
+}
+function fuelLabelFlush(){
+  if(!fuelLabel || fuelLabel.t <= fuelLabelCloudT || fuelLabelBusy || fuelLabelDenied) return;
+  if(!currentUID || suppressCloudSave || !initialCloudBaselineReady || !cloudWritesAllowedThisSession || navigator.onLine === false) return;
+  if(fuelLabelTimer){ clearTimeout(fuelLabelTimer); fuelLabelTimer = null; }
+  const uid = currentUID, gen = authGeneration, mine = { n: fuelLabel.n, t: fuelLabel.t }, ref = db.collection('users').doc(uid);
+  const same = () => currentUID === uid && authGeneration === gen;
+  fuelLabelBusy = true;
+  db.runTransaction(tx => tx.get(ref).then(snap => {
+    const cloud = fuelLabelClean(snap.exists ? (snap.data() || {}).fuelLabel : null);
+    if(cloud && cloud.t >= mine.t) return cloud;   // на другом устройстве назвали позже — берём то название
+    tx.set(ref, { fuelLabel: mine }, { merge: true });
+    return mine;
+  })).then(res => {
+    if(!same()) return;
+    if(fuelLabelApplyCloud(res)){ fuelLabelSaveLocal(); fuelLabelRender(); }
+  }).catch(e => {
+    if(!same()) return;
+    const code = (e && e.code) || '';
+    diagSafe(() => DIAG.log('fuel.label.fail', 'warn', 'firebase:fuelLabelFlush', { now: true, msg: 'Название категории топлива не отправлено: ' + (code || (e && e.message) || 'ошибка') }));
+    if(code === 'permission-denied'){ fuelLabelDenied = true; showToast('Название топлива сохранено только на этом телефоне', 3500); return; }
+    fuelLabelTimer = setTimeout(() => { fuelLabelTimer = null; fuelLabelFlush(); }, 15000);
+  }).then(() => { fuelLabelBusy = false; if(same() && fuelLabel && fuelLabel.t > mine.t) fuelLabelFlush(); });
+}
+function fuelLabelSaveLocal(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){} }
+function fuelLabelRender(){
+  try{ if(currentSection === 'fuel') renderExpenses(); if(expSheetOverlay.classList.contains('show')) renderExpCatRow(); }catch(e){}
+}
+window.addEventListener('online', fuelLabelFlush);
 // Старые расходы (созданные ДО введения встроенной категории) без признака fuel/liters, но с «топливным» названием
 // категории продолжают считаться заправкой по названию. Новые расходы в прочих категориях заправкой не считаются.
 const FUEL_NAME_RULE_UNTIL = Date.UTC(2026, 10, 3, 12, 0, 0);
@@ -15400,7 +15446,7 @@ function renderExpHistoryList(){
   el.innerHTML = sorted.map(e => `
     <div class="exp-card" data-expopen="${e.id}">
       <div class="exp-main">
-        <span class="exp-cat">${escapeHtml(e.category)}</span>
+        <span class="exp-cat">${escapeHtml(expCatLabel(e.category))}</span>
         <span class="exp-amount">${formatAmount(e.amount)}</span>
         <span class="exp-meta">${formatNoteDate(expDayTs(e))}</span>
         ${expLiters(e) != null ? `<span class="exp-liters">${fuelFmt(expLiters(e))}</span>` : (expIsFuel(e) ? `<span class="exp-liters none">литры не указаны</span>` : '')}
@@ -15440,7 +15486,7 @@ function renderExpGroupsList(){
   el.innerHTML = sorted.map(([cat, g]) => `
     <div class="exp-group-card">
       <div>
-        <div class="exp-group-name">${escapeHtml(cat)}</div>
+        <div class="exp-group-name">${escapeHtml(expCatLabel(cat))}</div>
         <div class="exp-group-count">${g.count} ${g.count === 1 ? 'расход' : 'расходов'}</div>
       </div>
       <div class="exp-group-total">${formatAmount(g.total)}</div>
@@ -15462,14 +15508,14 @@ function expOwnCategories(){ return expenseCategories.filter(c => c !== FUEL_CAT
 function expAllCategories(){ return [FUEL_CATEGORY].concat(expOwnCategories()); }
 function renderExpCatRow(){
   const chips = expAllCategories().map(cat => `
-    <button class="exp-cat-chip ${cat === expSelectedCategory ? 'active' : ''}" data-expcat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
+    <button class="exp-cat-chip ${cat === expSelectedCategory ? 'active' : ''}" data-expcat="${escapeHtml(cat)}">${escapeHtml(expCatLabel(cat))}</button>
   `).join('');
-  expCatRow.innerHTML = chips + `<button class="exp-cat-chip exp-cat-add" id="expCatAddBtn">${expOwnCategories().length ? '+ своя / изменить' : '+ своя'}</button>`;
+  expCatRow.innerHTML = chips + `<button class="exp-cat-chip exp-cat-add" id="expCatAddBtn">+ своя / изменить</button>`;
 }
 expCatRow.addEventListener('click', (e) => {
   const addBtn = e.target.closest('#expCatAddBtn');
   if(addBtn){
-    if(expOwnCategories().length) expCatPaneList(); else expCatStartNew();   // своих категорий ещё нет — менять нечего, сразу ввод новой
+    expCatPaneList();
     return;
   }
   const chip = e.target.closest('[data-expcat]');
@@ -15488,7 +15534,7 @@ function expCatStartNew(){
 }
 // ---- Список категорий и правка названия («+ своя / изменить») ----
 // Новое название получают все расходы этой категории за всё время; суммы, даты, литры и признак заправки не меняются.
-// «Топливо» — встроенная категория, на ней держатся литры: в списке её нет и переименовать в неё нельзя.
+// У «Топлива» меняется только показываемое название (fuelLabel): сами расходы и литры не трогаются.
 const expCatPane = document.getElementById('expCatPane');
 let expCatEditing = null;   // название, которое сейчас правят; null — открыт список
 function expCatPaneOpen(){ return document.getElementById('expSheet').classList.contains('cats'); }
@@ -15501,7 +15547,7 @@ function expCatPaneList(){
   expCatEditing = null;
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // клавиатура списку не нужна
   expCatPane.innerHTML = '<div class="exp-cat-title">Категории расходов</div><div class="exp-cat-list">'
-    + expOwnCategories().map(c => `<button type="button" class="exp-cat-item" data-catedit="${escapeHtml(c)}"><span>${escapeHtml(c)}</span>${SVC_EDIT_SVG}</button>`).join('')
+    + expAllCategories().map(c => `<button type="button" class="exp-cat-item" data-catedit="${escapeHtml(c)}"><span>${escapeHtml(expCatLabel(c))}</span>${SVC_EDIT_SVG}</button>`).join('')
     + '</div><button type="button" class="exp-cat-item add" data-catact="new">+ Добавить свою</button>'
     + '<div class="exp-cat-btns"><button type="button" class="sec" data-catact="done">Готово</button></div>';
   document.getElementById('expSheet').classList.add('cats');
@@ -15510,7 +15556,7 @@ function expCatPaneEdit(cat){
   expCatEditing = cat;
   const cnt = expenses.filter(x => x && x.category === cat).length;
   expCatPane.innerHTML = '<div class="exp-cat-title">Название категории</div>'
-    + `<input class="exp-cat-new-input" id="expCatRename" maxlength="40" autocomplete="off" enterkeyhint="done" value="${escapeHtml(cat)}">`
+    + `<input class="exp-cat-new-input" id="expCatRename" maxlength="40" autocomplete="off" enterkeyhint="done" value="${escapeHtml(expCatLabel(cat))}">`
     + `<div class="exp-cat-hint" id="expCatHint">${cnt ? 'Изменится во всех расходах: ' + cnt : 'Расходов с этой категорией пока нет'}</div>`
     + '<div class="exp-cat-btns"><button type="button" class="sec" data-catact="back">Отмена</button><button type="button" class="pri" data-catact="save">Сохранить</button></div>';
   const inp = document.getElementById('expCatRename');
@@ -15520,9 +15566,9 @@ function expCatPaneEdit(cat){
 function expCatRenameError(from, to){
   if(!to) return 'Введите название';
   const low = to.toLowerCase();
-  const taken = expAllCategories().concat(expenses.map(x => x && x.category)).some(c => c && c !== from && String(c).toLowerCase() === low);
+  const taken = expAllCategories().concat(expenses.map(x => x && x.category)).some(c => c && c !== from && (String(c).toLowerCase() === low || expCatLabel(c).toLowerCase() === low));
   if(taken) return 'Такая категория уже есть';
-  if(isFuelCategory(to) && !isFuelCategory(from)) return 'Для топлива есть готовая категория «Топливо»';
+  if(isFuelCategory(to) && !isFuelCategory(from)) return 'Для топлива есть готовая категория «' + expCatLabel(FUEL_CATEGORY) + '»';
   return '';
 }
 function expCatRename(from, to){
@@ -15546,9 +15592,16 @@ function expCatSaveRename(){
   const inp = document.getElementById('expCatRename'), from = expCatEditing;
   if(!inp || from == null) return;
   const to = inp.value.replace(/\s+/g, ' ').trim();
-  if(to === from){ expCatPaneList(); return; }
+  if(to === expCatLabel(from)){ expCatPaneList(); return; }
   const err = expCatRenameError(from, to);
   if(err){ const h = document.getElementById('expCatHint'); h.textContent = err; h.classList.add('err'); inp.focus(); return; }
+  if(from === FUEL_CATEGORY){
+    fuelLabel = { n: to, t: Math.max(Date.now(), fuelLabelCloudT + 1) };
+    fuelLabelDenied = false;
+    fuelLabelSaveLocal(); fuelLabelRender(); fuelLabelFlush();
+    expCatPaneList(); showToast('Название изменено');
+    return;
+  }
   if(!expOwnCategories().includes(from)){ expCatPaneList(); showToast('Категория изменилась на другом устройстве'); return; }
   expCatRename(from, to);
   expCatPaneList();
@@ -15574,7 +15627,8 @@ expCatNewInput.addEventListener('keydown', (e) => {
   if(e.key === 'Enter'){ e.preventDefault(); commitNewCategory(); }
 });
 function commitNewCategory(){
-  const val = expCatNewInput.value.trim();
+  const typed = expCatNewInput.value.trim();
+  const val = typed.toLowerCase() === expCatLabel(FUEL_CATEGORY).toLowerCase() ? FUEL_CATEGORY : typed;   // ввели название топлива — это та же встроенная категория
   expCatNewInput.style.display = 'none';
   expCatRow.style.display = 'flex';
   if(val){
@@ -18964,7 +19018,7 @@ function toMillis(v){
 }
 // forCloud=true — для резервных копий в Firestore: у Автосервиса без временных base64-фото.
 function stateSnapshot(forCloud){
-  return { notes, idSeq, monthKey, monthlyGoal, expenses, expenseIdSeq, expenseCategories, fuelBalances,
+  return { notes, idSeq, monthKey, monthlyGoal, expenses, expenseIdSeq, expenseCategories, fuelBalances, ...(fuelLabel && !forCloud ? { fuelLabel } : {}),
     serviceFolders: forCloud ? serviceFolders.map(svcFolderForCloud) : serviceFolders,
     serviceCarNotes: forCloud ? serviceCarNotes.map(carEntryForCloud) : serviceCarNotes, updatedAt: localUpdatedAt };
 }
@@ -18984,6 +19038,11 @@ function applyState(s){
   expenses = s.expenses || [];
   expenseIdSeq = s.expenseIdSeq || 1;
   expenseCategories = s.expenseCategories || [];
+  if(fuelLabelClean(s.fuelLabel)) fuelLabel = fuelLabelClean(s.fuelLabel);
+  else if(!Object.keys(s).length){   // вход/выход: от прежнего аккаунта ничего не переносим
+    fuelLabel = null; fuelLabelCloudT = 0; fuelLabelDenied = false;
+    if(fuelLabelTimer){ clearTimeout(fuelLabelTimer); fuelLabelTimer = null; }
+  }
   // Остатки дизеля: объект — применяем; {} (сброс при входе/выходе) — очищаем; ключа нет (старая копия) — оставляем как есть.
   if(s.fuelBalances && typeof s.fuelBalances === 'object' && !Array.isArray(s.fuelBalances)) fuelBalances = fuelSanitizeMap(s.fuelBalances);
   else if(!Object.keys(s).length){
@@ -19265,6 +19324,7 @@ function flushCloudSave(){
   flushServiceFolders();
   flushCarNotes();
   flushFuelBalances();   // остатки топлива — отдельная цепочка (см. flushFuelBalances)
+  fuelLabelFlush();
   flushNewTons();   // вес «Новых» — отдельная цепочка (см. flushNewTons)
   if(cloudSaveTimer){ clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
   if(cloudSaveInFlight){
@@ -20264,6 +20324,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     // документе ('in'), а не его значение — тогда явное null/[] тоже применяется.
     if('monthlyGoal' in d) monthlyGoal = d.monthlyGoal;
     if('expenseCategories' in d) expenseCategories = d.expenseCategories || [];
+    if(fuelLabelApplyCloud(d.fuelLabel)) fuelLabelRender();
     fuelApplyCloud(d.fuelBalances);   // поля в облаке может не быть вовсе — тогда локальные остатки будут отправлены
     newTonsApplyCloud(d.newTons);   // пачка тонн «Новых»: поля может не быть — тогда локальная будет отправлена
     lastSyncedMetaJSON = JSON.stringify(metaSnapshotForSync());
@@ -22468,7 +22529,7 @@ function helpTimeEl(ms, me, pending){
 // новой версии HTML-файла данные автоматически не переносятся. Эти кнопки
 // позволяют вручную сохранить всё в JSON-файл и загрузить его обратно.
 function exportData(){
-  const payload = { notes, idSeq, monthKey, monthlyGoal, expenses, expenseIdSeq, expenseCategories, fuelBalances, serviceFolders, serviceCarNotes };
+  const payload = { notes, idSeq, monthKey, monthlyGoal, expenses, expenseIdSeq, expenseCategories, fuelBalances, serviceFolders, serviceCarNotes, ...(fuelLabel ? { fuelLabel } : {}) };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -22572,6 +22633,7 @@ function importDataFromFile(file){
           expenses = s.expenses || [];
           expenseIdSeq = s.expenseIdSeq || 1;
           expenseCategories = s.expenseCategories || [];
+          if(fuelLabelClean(s.fuelLabel)) fuelLabel = { n: fuelLabelClean(s.fuelLabel).n, t: Date.now() };
           if(s.fuelBalances && typeof s.fuelBalances === 'object' && !Array.isArray(s.fuelBalances)) fuelReplaceAll(s.fuelBalances, fuelBalances);
           if(Array.isArray(s.serviceFolders)) serviceFolders = s.serviceFolders.map(svcSanitizeFolder).filter(Boolean);
           if(Array.isArray(s.serviceCarNotes)) serviceCarNotes = s.serviceCarNotes.map(carSanitizeEntry).filter(Boolean);
@@ -22837,6 +22899,7 @@ function refreshFromCloudOnResume(){
       // телефоне сюда не долетало.
       if('monthlyGoal' in d) monthlyGoal = d.monthlyGoal;
       if('expenseCategories' in d) expenseCategories = d.expenseCategories || [];
+      if(fuelLabelApplyCloud(d.fuelLabel)){ touched = true; fuelLabelRender(); }
       if(fuelApplyCloud(d.fuelBalances)) touched = true;
       if(newTonsApplyCloud(d.newTons)) touched = true;
       lastSyncedMetaJSON = JSON.stringify(metaSnapshotForSync());
