@@ -1805,7 +1805,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 22:19 (заметка листается пальцем)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 22:38 (удаление свайпом с любого места карточки)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -6323,11 +6323,16 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   if(view !== 'notes') return;
   const card = e.target.closest('.note');
   if(!card) return;
-  if(e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]') || e.target.closest('.lz-adrs')) return;
+  // «Новые» и «В процессе»: свайп влево «Удалить» можно начать и с нижней половины карточки — со строки карандаша, «Адреса», статуса или
+  // миниатюры. Обычное нажатие на них работает как раньше; заметка, открытая для правки, и долгое нажатие здесь не участвуют.
+  const swipeOnly = (cargoTab === 'new' || cargoTab === 'proc') && !e.target.closest('.rm-row.editing')
+    && !!e.target.closest('[data-remark], [data-stagechip], [data-cardphoto], .lz-ah');
+  if(!swipeOnly && (e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]') || e.target.closest('.lz-adrs'))) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
   const n = notes.find(x => x.id == id);
   cardGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending' };
+  if(swipeOnly) return;   // отсюда — только свайп, без переноса карточки долгим нажатием
   const qGrid = (n && !n.favorite && card.parentElement && card.parentElement.getAttribute('data-qgroup') && !String(searchQuery || '').trim()) ? card.parentElement : null;
   if(qGrid){
     const sibEls = Array.from(qGrid.children).filter(el => el.classList.contains('note') && el !== card);
