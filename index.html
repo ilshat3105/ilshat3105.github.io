@@ -1601,6 +1601,12 @@
   .phone.kbd #topTabs{display:none;}
   .global-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px));}
   .phone.kbd .global-fab{bottom:24px;}
+  /* «Свернуть все»: белая кнопка слева от «+» (только «В процессе», «Новые», «Загружено»); свёрнутая карточка — маршрут, сумма, вес и груз */
+  .cargo-fold{position:absolute;right:96px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:20;width:46px;height:46px;padding:0;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);color:#4B5563;box-shadow:0 3px 10px rgba(15,23,42,.16);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .cargo-fold svg{pointer-events:none;}
+  .phone[data-theme="dark"] .cargo-fold{color:#B6BDC8;}
+  .phone.kbd .cargo-fold{display:none !important;}
+  #content.folded .note.lay2 > .lz-r4,#content.folded .note.lay2 > .lz-r5,#content.folded .note.lay2 > .lz-adrs,#content.folded .note.lay2 > .firm-panel{display:none;}
 
   /* номер очереди — перед маршрутом, светло-серый и тонкий */
   .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 -4px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
@@ -1797,6 +1803,7 @@
     <button class="top-tab" data-section="service"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Автосервис</span></button>
   </div>
 
+  <button class="cargo-fold" id="cargoFold" type="button" aria-label="Свернуть или развернуть все заявки"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3l5 5 5-5M7 21l5-5 5 5M4 12h16"/></svg></button>
   <button class="global-fab" id="globalFab" type="button" aria-label="Добавить">+</button>
 
   <div class="overlay" id="overlay"></div>
@@ -1805,7 +1812,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 22:38 (удаление свайпом с любого места карточки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 22:58 (кнопка «свернуть все заявки»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -14444,6 +14451,27 @@ function cargoTabsUpdate(){
   };
   set('proc', 'В процессе', ''); set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
 }
+// «Свернуть все»: в ленте остаются маршрут с суммой и вес с грузом. Только показ: заявки, порядок и синхронизация не затрагиваются.
+// Выбор помнит этот телефон (localStorage), в облако не уходит.
+const CARGO_FOLD_KEY = 'vreyse_cargo_fold_v1';
+let cargoFolded = false;
+try{ cargoFolded = localStorage.getItem(CARGO_FOLD_KEY) === '1'; }catch(e){}
+function cargoFoldApply(on){
+  const btn = document.getElementById('cargoFold'), content = document.getElementById('content');
+  if(btn){ btn.style.display = on ? 'flex' : 'none'; btn.setAttribute('aria-pressed', cargoFolded ? 'true' : 'false'); }
+  if(content) content.classList.toggle('folded', !!on && cargoFolded);
+}
+document.getElementById('cargoFold').addEventListener('click', () => {
+  // верхняя видимая заявка остаётся на своём месте, чтобы список не прыгал
+  const main = document.getElementById('main'), top = main.getBoundingClientRect().top;
+  const card = main.scrollTop > 0 ? Array.from(document.querySelectorAll('#content .note')).find(c => c.getBoundingClientRect().bottom > top + 8) : null;
+  const was = card ? card.getBoundingClientRect().top : 0;
+  cargoFolded = !cargoFolded;
+  try{ localStorage.setItem(CARGO_FOLD_KEY, cargoFolded ? '1' : '0'); }catch(e){}
+  cargoFoldApply(true);
+  remarkMoreScan();   // «ещё» у длинных примечаний пересчитываем, когда они снова видны
+  if(card) main.scrollTop += card.getBoundingClientRect().top - was;
+});
 function cargoApplyLayout(){
   const inNotes = currentSection === 'notes';
   const main = inNotes && view === 'notes';
@@ -14454,6 +14482,7 @@ function cargoApplyLayout(){
   cargoTabsUpdate();
   document.querySelectorAll('#cargoToggle .cargo-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-cargo') === cargoTab));
   try{ const tg = document.getElementById('cargoToggle'), ab = tg && tg.querySelector('.cargo-btn.active'); if(tg && ab && tg.clientWidth){ const tr = tg.getBoundingClientRect(), br = ab.getBoundingClientRect(); if(br.right > tr.right + 1) tg.scrollTo({ left: tg.scrollLeft + (br.right - tr.right) + 12, behavior: 'smooth' }); else if(br.left < tr.left - 1) tg.scrollTo({ left: Math.max(0, tg.scrollLeft + (br.left - tr.left) - 12), behavior: 'smooth' }); } }catch(e){}   // выбранная вкладка не остаётся за краем
+  cargoFoldApply(main && !del);
   if(!inNotes) return;
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
