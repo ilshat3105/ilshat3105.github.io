@@ -585,7 +585,7 @@
     margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;
     cursor:pointer;}
   .exp-card .exp-main{display:flex;flex-direction:column;gap:2px;min-width:0;}
-  .exp-card .exp-cat{font-size:13px;color:var(--muted);font-weight:600;}
+  .exp-card .exp-cat{font-size:17px;color:var(--ink);font-weight:700;}
   .exp-card .exp-amount{font-size:17px;font-weight:700;color:var(--ink);}
   .exp-card .exp-meta{font-size:12.5px;color:var(--faint);}
   .exp-card .exp-edit{background:none;border:none;color:var(--faint);cursor:pointer;padding:6px;flex-shrink:0;}
@@ -797,7 +797,24 @@
     display:flex;flex-direction:column;gap:12px;
     box-shadow:0 -8px 30px rgba(0,0,0,.18);}
   .exp-sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--card-line);margin:2px auto 4px;}
-  .exp-cat-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+  .exp-cat-row{display:flex;flex-wrap:wrap;gap:8px;max-height:min(40vh,186px);overflow-y:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+  /* «+ своя / изменить»: список категорий расходов и правка названия — в том же нижнем окне */
+  .exp-cat-pane{display:none;flex-direction:column;}
+  .exp-sheet.cats .exp-cat-pane{display:flex;}
+  .exp-sheet.cats > *:not(.exp-sheet-handle):not(.exp-cat-pane){display:none !important;}
+  .exp-cat-title{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:12px;}
+  .exp-cat-list{max-height:46vh;overflow-y:auto;}
+  .exp-cat-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;border-top:1px solid var(--card-line);padding:15px 4px;font:inherit;font-size:17px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .exp-cat-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .exp-cat-item svg{flex:none;color:var(--muted);}
+  .exp-cat-item.add{color:var(--accent);font-weight:700;border-bottom:0;}
+  .exp-cat-pane .exp-cat-new-input{font-size:18px;font-weight:600;background:var(--surface);color:var(--ink);}
+  .exp-cat-hint{min-height:18px;font-size:14px;color:var(--muted);margin:10px 2px 14px;}
+  .exp-cat-hint.err{color:var(--danger);}
+  .exp-cat-btns{display:flex;gap:10px;margin-top:8px;}
+  .exp-cat-btns button{flex:1;border-radius:12px;padding:13px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;}
+  .exp-cat-btns .sec{background:var(--surface);border:1.5px solid var(--card-line);color:var(--muted);}
+  .exp-cat-btns .pri{background:var(--accent);border:1.5px solid var(--accent);color:#fff;}
   .exp-cat-chip{flex-shrink:0;background:var(--concrete);border:1.5px solid transparent;border-radius:999px;
     padding:9px 16px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
     white-space:nowrap;font-family:'Inter',sans-serif;}
@@ -1812,7 +1829,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 22:58 (кнопка «свернуть все заявки»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 23:14 (категории расходов: правка названий, крупный шрифт)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -2178,6 +2195,7 @@
     <div class="exp-sheet-handle"></div>
     <div class="exp-cat-row" id="expCatRow"></div>
     <input class="exp-cat-new-input" id="expCatNewInput" placeholder="Название категории" style="display:none;">
+    <div class="exp-cat-pane" id="expCatPane"></div>
     <div class="exp-amount-row">
       <input class="exp-amount-input" id="expAmountInput" inputmode="decimal" placeholder="0">
       <span class="exp-amount-suffix">₽</span>
@@ -15440,20 +15458,18 @@ const expDateInput = document.getElementById('expDateInput');
 let expNotFuel = false;        // человек нажал «Это не заправка»: при сохранении убрать признак fuel и литры
 let expFuelFlag = false;       // у редактируемого расхода уже есть признак заправки (fuel:true или любое liters)
 
-function expAllCategories(){ return [FUEL_CATEGORY].concat(expenseCategories.filter(c => c !== FUEL_CATEGORY)); }
+function expOwnCategories(){ return expenseCategories.filter(c => c !== FUEL_CATEGORY); }
+function expAllCategories(){ return [FUEL_CATEGORY].concat(expOwnCategories()); }
 function renderExpCatRow(){
   const chips = expAllCategories().map(cat => `
     <button class="exp-cat-chip ${cat === expSelectedCategory ? 'active' : ''}" data-expcat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
   `).join('');
-  expCatRow.innerHTML = chips + `<button class="exp-cat-chip exp-cat-add" id="expCatAddBtn">+ своя</button>`;
+  expCatRow.innerHTML = chips + `<button class="exp-cat-chip exp-cat-add" id="expCatAddBtn">${expOwnCategories().length ? '+ своя / изменить' : '+ своя'}</button>`;
 }
 expCatRow.addEventListener('click', (e) => {
   const addBtn = e.target.closest('#expCatAddBtn');
   if(addBtn){
-    expCatRow.style.display = 'none';
-    expCatNewInput.style.display = 'block';
-    expCatNewInput.value = '';
-    expCatNewInput.focus();
+    if(expOwnCategories().length) expCatPaneList(); else expCatStartNew();   // своих категорий ещё нет — менять нечего, сразу ввод новой
     return;
   }
   const chip = e.target.closest('[data-expcat]');
@@ -15463,6 +15479,96 @@ expCatRow.addEventListener('click', (e) => {
     updateExpSaveBtnState();
     updateExpLitersUI();
   }
+});
+function expCatStartNew(){
+  expCatRow.style.display = 'none';
+  expCatNewInput.style.display = 'block';
+  expCatNewInput.value = '';
+  expCatNewInput.focus();
+}
+// ---- Список категорий и правка названия («+ своя / изменить») ----
+// Новое название получают все расходы этой категории за всё время; суммы, даты, литры и признак заправки не меняются.
+// «Топливо» — встроенная категория, на ней держатся литры: в списке её нет и переименовать в неё нельзя.
+const expCatPane = document.getElementById('expCatPane');
+let expCatEditing = null;   // название, которое сейчас правят; null — открыт список
+function expCatPaneOpen(){ return document.getElementById('expSheet').classList.contains('cats'); }
+function expCatPaneClose(focusAmount){
+  document.getElementById('expSheet').classList.remove('cats');
+  expCatPane.innerHTML = ''; expCatEditing = null;
+  if(focusAmount) expAmountInput.focus();
+}
+function expCatPaneList(){
+  expCatEditing = null;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // клавиатура списку не нужна
+  expCatPane.innerHTML = '<div class="exp-cat-title">Категории расходов</div><div class="exp-cat-list">'
+    + expOwnCategories().map(c => `<button type="button" class="exp-cat-item" data-catedit="${escapeHtml(c)}"><span>${escapeHtml(c)}</span>${SVC_EDIT_SVG}</button>`).join('')
+    + '</div><button type="button" class="exp-cat-item add" data-catact="new">+ Добавить свою</button>'
+    + '<div class="exp-cat-btns"><button type="button" class="sec" data-catact="done">Готово</button></div>';
+  document.getElementById('expSheet').classList.add('cats');
+}
+function expCatPaneEdit(cat){
+  expCatEditing = cat;
+  const cnt = expenses.filter(x => x && x.category === cat).length;
+  expCatPane.innerHTML = '<div class="exp-cat-title">Название категории</div>'
+    + `<input class="exp-cat-new-input" id="expCatRename" maxlength="40" autocomplete="off" enterkeyhint="done" value="${escapeHtml(cat)}">`
+    + `<div class="exp-cat-hint" id="expCatHint">${cnt ? 'Изменится во всех расходах: ' + cnt : 'Расходов с этой категорией пока нет'}</div>`
+    + '<div class="exp-cat-btns"><button type="button" class="sec" data-catact="back">Отмена</button><button type="button" class="pri" data-catact="save">Сохранить</button></div>';
+  const inp = document.getElementById('expCatRename');
+  inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
+}
+// Почему название не подходит: '' — подходит
+function expCatRenameError(from, to){
+  if(!to) return 'Введите название';
+  const low = to.toLowerCase();
+  const taken = expAllCategories().concat(expenses.map(x => x && x.category)).some(c => c && c !== from && String(c).toLowerCase() === low);
+  if(taken) return 'Такая категория уже есть';
+  if(isFuelCategory(to) && !isFuelCategory(from)) return 'Для топлива есть готовая категория «Топливо»';
+  return '';
+}
+function expCatRename(from, to){
+  const now = Date.now();
+  expenses.forEach(x => {
+    if(!x || x.category !== from) return;
+    const wasFuel = expIsFuel(x);
+    x.category = to;
+    if(wasFuel && !expIsFuel(x)) x.fuel = true;   // старая заправка, узнаваемая только по названию, остаётся заправкой
+    x.editedAt = now;
+  });
+  expenseCategories = expenseCategories.map(c => c === from ? to : c);
+  if(expSelectedCategory === from) expSelectedCategory = to;
+  if(expSheetBase != null){ try{ const b = JSON.parse(expSheetBase); if(b.c === from){ b.c = to; expSheetBase = JSON.stringify(b); } }catch(e){} }   // переименование — не «несохранённая правка» открытого расхода
+  saveState();
+  renderExpCatRow();
+  updateExpLitersUI();
+  renderExpenses();
+}
+function expCatSaveRename(){
+  const inp = document.getElementById('expCatRename'), from = expCatEditing;
+  if(!inp || from == null) return;
+  const to = inp.value.replace(/\s+/g, ' ').trim();
+  if(to === from){ expCatPaneList(); return; }
+  const err = expCatRenameError(from, to);
+  if(err){ const h = document.getElementById('expCatHint'); h.textContent = err; h.classList.add('err'); inp.focus(); return; }
+  if(!expOwnCategories().includes(from)){ expCatPaneList(); showToast('Категория изменилась на другом устройстве'); return; }
+  expCatRename(from, to);
+  expCatPaneList();
+  showToast('Название изменено');
+}
+expCatPane.addEventListener('click', (e) => {
+  const ed = e.target.closest('[data-catedit]');
+  if(ed){ expCatPaneEdit(ed.getAttribute('data-catedit')); return; }
+  const b = e.target.closest('[data-catact]'); if(!b) return;
+  const act = b.getAttribute('data-catact');
+  if(act === 'save') expCatSaveRename();
+  else if(act === 'back') expCatPaneList();
+  else if(act === 'new'){ expCatPaneClose(false); expCatStartNew(); }
+  else expCatPaneClose(true);
+});
+expCatPane.addEventListener('keydown', (e) => {
+  if(e.target.id === 'expCatRename' && e.key === 'Enter'){ e.preventDefault(); expCatSaveRename(); }
+});
+expCatPane.addEventListener('input', () => {   // начали исправлять — красная подсказка больше не нужна
+  const h = document.getElementById('expCatHint'); if(h && h.classList.contains('err')){ h.classList.remove('err'); h.textContent = ''; }
 });
 expCatNewInput.addEventListener('keydown', (e) => {
   if(e.key === 'Enter'){ e.preventDefault(); commitNewCategory(); }
@@ -15536,6 +15642,7 @@ function openExpenseSheet(id){
   expSelectedCategory = entry ? entry.category : (expenseCategories[0] || null);
   expCatRow.style.display = 'flex';
   expCatNewInput.style.display = 'none';
+  expCatPaneClose(false);
   renderExpCatRow();
   expAmountInput.value = entry ? String(entry.amount).replace('.', ',') : '';
   expDateInput.max = expTodayStr();
@@ -15553,6 +15660,7 @@ function openExpenseSheet(id){
 }
 function closeExpenseSheet(){
   expSheetOverlay.classList.remove('show');
+  expCatPaneClose(false);
   editingExpenseId = null;
   expSheetBase = null;
 }
@@ -15581,6 +15689,7 @@ function expSheetDirty(){
 }
 // «Назад» (кнопка/жест) и нажатие мимо окна: нет изменений — закрываем; есть — спрашиваем.
 function expRequestClose(){
+  if(expCatPaneOpen()){ if(expCatEditing != null) expCatPaneList(); else expCatPaneClose(true); return; }   // правка названия → список → окно расхода
   if(!expSheetDirty()){ closeExpenseSheet(); return; }
   const btn = document.getElementById('expSaveBtn');
   const isEdit = editingExpenseId != null;
