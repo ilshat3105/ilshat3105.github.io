@@ -1653,7 +1653,7 @@
   .cargo-fold svg{pointer-events:none;}
   .phone[data-theme="dark"] .cargo-fold{color:#B6BDC8;}
   .phone.kbd .cargo-fold{display:none !important;}
-  #content.folded .note.lay2 > .lz-r4,#content.folded .note.lay2 > .lz-r5,#content.folded .note.lay2 > .lz-adrs,#content.folded .note.lay2 > .firm-panel{display:none;}
+  #content.folded .note.lay2:not(.peek) > .lz-r4,#content.folded .note.lay2:not(.peek) > .lz-r5,#content.folded .note.lay2:not(.peek) > .lz-adrs,#content.folded .note.lay2:not(.peek) > .firm-panel{display:none;}   /* .peek — заявка, раскрытая нажатием */
 
   /* номер очереди — перед маршрутом, светло-серый и тонкий */
   .note.lay2 .lz-route .q-num{flex:none;min-width:0;margin:0 -4px 0 0;font-size:17px;font-weight:400;line-height:32px;color:var(--muted);opacity:.85;}
@@ -1859,7 +1859,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 03:40 (раскрытые «Адреса» — на одном сером фоне со списком)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 04:00 (в свёрнутой ленте нажатие раскрывает одну заявку)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5422,7 +5422,7 @@ function noteCardHtml(n, favInfo, qn){
     const clipThumb = photos.length ? `<img src="${photoSrcById(photos[0], n.photoIds && n.photoIds[0])}" alt="">` : ((pdfs.length && pdfs[0].thumb) ? `<img src="${pdfs[0].thumb}" alt="">` : '<i class="lz-pdf">PDF</i>');
     const clipH = fileCnt ? `<span class="lz-clip lz-thumb" ${clipAttr}>${clipThumb}${fileCnt > 1 ? `<b>${fileCnt}</b>` : ''}</span>` : '';   // квадратная миниатюра первого файла; чёрная цифра — только если файлов больше одного
     const stCls = markOn ? 'st-proc' : ({ created: 'st-new', going: 'st-going', delivered: 'st-done' })[noteStageOf(n)];
-    return `<div class="note lay2 ${stCls} ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
+    return `<div class="note lay2 ${stCls} ${String(n.id) === cargoPeekId ? 'peek' : ''} ${isFav ? 'favorite' : ''} ${overdue ? 'due-overdue' : ''} ${(!overdue && !isFav && n.color && n.color !== 'default') ? 'tinted' : ''}" style="background:${overdue ? 'var(--tint-red-bg)' : (isFav ? 'var(--tint-fav-bg)' : colorHex(n.color))}" data-open="${n.id}">
     ${isFav ? `<button class="drag-handle" data-drag="${n.id}" aria-label="Изменить порядок в избранном">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
     </button>` : ''}
@@ -6252,7 +6252,15 @@ document.getElementById('content').addEventListener('click', (e) => {
   if(lze){ e.stopPropagation(); lzEditClick(e, lze); return; }
   if(e.target.closest('.lz-adrs')){ e.stopPropagation(); return; }
   const open = e.target.closest('[data-open]');
-  if(open){ openEditor(notes.find(n => n.id == open.getAttribute('data-open'))); }
+  if(open){
+    // свёрнутая лента: первое нажатие раскрывает заявку, следующее — открывает карточку (быстрое двойное касание не считается)
+    if(document.getElementById('content').classList.contains('folded')){
+      const pid = open.getAttribute('data-open');
+      if(cargoPeekId !== pid){ cargoPeekSet(pid); return; }
+      if(Date.now() - cargoPeekAt < 500) return;
+    }
+    openEditor(notes.find(n => n.id == open.getAttribute('data-open')));
+  }
 });
 
 // Свайп влево по карточке заявки — добавить/убрать из "Избранное" (маршрутный лист).
@@ -14613,12 +14621,36 @@ function cargoTabsUpdate(){
 const CARGO_FOLD_KEY = 'vreyse_cargo_fold_v1';
 let cargoFolded = false;
 try{ cargoFolded = localStorage.getItem(CARGO_FOLD_KEY) === '1'; }catch(e){}
+// Свёрнутая лента: одна заявка, раскрытая нажатием. Нажали на другую — прежняя закрывается. Только показ, нигде не сохраняется.
+let cargoPeekId = null, cargoPeekAt = 0;
+function cargoPeekSet(id){
+  const main = document.getElementById('main'), cards = Array.from(document.querySelectorAll('#content .note.lay2'));
+  const next = id == null ? null : String(id);
+  const card = next == null ? null : cards.find(c => c.getAttribute('data-open') === next);
+  const keep = card || cards.find(c => c.getBoundingClientRect().bottom > main.getBoundingClientRect().top + 8);   // эта заявка остаётся на своём месте
+  const was = keep ? keep.getBoundingClientRect().top : 0;
+  cargoPeekId = next; cargoPeekAt = Date.now();
+  cards.forEach(c => c.classList.toggle('peek', next != null && c.getAttribute('data-open') === next));
+  remarkMoreScan();
+  if(keep) main.scrollTop += keep.getBoundingClientRect().top - was;
+  if(card){   // низ раскрытой заявки ушёл за край экрана — подвигаем ровно настолько, чтобы его было видно
+    const over = card.getBoundingClientRect().bottom + 10 - main.getBoundingClientRect().bottom, room = card.getBoundingClientRect().top - main.getBoundingClientRect().top - 8;
+    if(over > 0) main.scrollTop += Math.max(0, Math.min(over, room));
+  }
+}
+document.getElementById('main').addEventListener('click', (e) => {   // нажатие на пустое место ленты закрывает раскрытую заявку
+  if(cargoPeekId == null || !document.getElementById('content').classList.contains('folded')) return;
+  if(!e.target.isConnected || (e.target.closest && e.target.closest('.note,button,a,input,textarea,[role="button"]'))) return;
+  cargoPeekSet(null);
+});
 function cargoFoldApply(on){
   const btn = document.getElementById('cargoFold'), content = document.getElementById('content');
   if(btn){ btn.style.display = on ? 'flex' : 'none'; btn.setAttribute('aria-pressed', cargoFolded ? 'true' : 'false'); }
   if(content) content.classList.toggle('folded', !!on && cargoFolded);
 }
 document.getElementById('cargoFold').addEventListener('click', () => {
+  if(cargoFolded && cargoPeekId != null && document.querySelector('#content .note.peek')){ cargoPeekSet(null); return; }   // раскрыта одна заявка — сначала закрываем её
+  cargoPeekId = null;
   // верхняя видимая заявка остаётся на своём месте, чтобы список не прыгал
   const main = document.getElementById('main'), top = main.getBoundingClientRect().top;
   const card = main.scrollTop > 0 ? Array.from(document.querySelectorAll('#content .note')).find(c => c.getBoundingClientRect().bottom > top + 8) : null;
@@ -14667,6 +14699,7 @@ document.getElementById('cargoToggle').addEventListener('click', (e) => {
   const next = btn.getAttribute('data-cargo');
   if(next === cargoTab) return;
   cargoTab = next;
+  cargoPeekId = null;
   searchReset();
   renderContent();
 });
@@ -14685,7 +14718,7 @@ document.getElementById('topTabs').addEventListener('click', (e) => {
   const prevSection = currentSection;
   if(currentSection === 'service'){ svcFlushLocalSave(); carFlushLocalSave(); }
   currentSection = btn.getAttribute('data-section');
-  if(currentSection !== prevSection) searchReset();
+  if(currentSection !== prevSection){ searchReset(); cargoPeekId = null; }
   if(prevSection === 'notes' && currentSection !== 'notes') navSectionReturn = { cargoTab: cargoTab, scroll: (document.getElementById('main') || {}).scrollTop || 0 };
   if(currentSection === 'notes' && prevSection !== 'notes') cargoTab = 'going';
   document.querySelectorAll('.top-tab').forEach(b => b.classList.remove('active'));
