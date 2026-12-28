@@ -1538,6 +1538,10 @@
   .phone[data-theme="dark"] .note.lay2 .lz-r5 > .lz-clip.lz-thumb .lz-pdf{background:#3a2a28;color:#e0897c;}
   .note.lay2 .lz-r5 > .lz-adrs-h{margin-left:auto;margin-right:10px;flex:none;}
   .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah{width:120px;white-space:nowrap;justify-content:flex-start;gap:0;}   /* «Адреса» и стрелка рядом и на одном месте у всех карточек; цифра — после стрелки (если есть) */
+  .note.lay2 .lz-r5 > .lz-adrs-h{position:relative;}
+  .note.lay2 .lz-plus{position:absolute;right:100%;top:50%;width:46px;height:40px;margin-top:-20px;padding:0;border:0;background:none;color:#4B5563;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}   /* «+» — добавить адрес; виден, только когда адреса раскрыты */
+  .note.lay2 .lz-plus svg{width:20px;height:20px;}
+  @media(max-width:400px){ .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah.open{width:82px;} .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah.open .lz-ahn{display:none;} .note.lay2 .lz-plus{width:38px;} }   /* узкий экран: пока список раскрыт, цифру прячем — строки и так пронумерованы */
   .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah .lz-chev{order:1;margin-left:3px;margin-right:0;}
   .note.lay2 .lz-r5 > .lz-adrs-h .lz-ah .lz-ahn{order:2;margin-left:2px;}
   #content .note.lay2:first-child{margin-top:-8px;}
@@ -1832,7 +1836,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 03:00 (адрес в две строки копируется целиком)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 03:20 («+» у слова «Адреса» вместо строки «+ адрес»)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5041,7 +5045,8 @@ function cardAddrHtml(n, part){
   const chev = '<svg class="lz-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
   // в ленте — только слово «Адреса» (серое, пока адресов нет; синее с числом, когда есть); нажатие раскрывает список прямо в карточке
   // «Адреса» стоят в нижней строке слева от статуса (part='head'); раскрытый список — под этой строкой, во всю ширину (part='body')
-  const head = '<div class="lz-adrs lz-adrs-h"><div class="lz-ah' + (cnt ? ' on' : '') + (open ? ' open' : '') + '" role="button">Адреса' + (cnt ? '<span class="lz-ahn">&nbsp;· ' + cnt + '</span>' : '') + chev + '</div></div>';
+  const plus = open ? '<button type="button" class="lz-plus" aria-label="Добавить адрес"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : '';
+  const head = '<div class="lz-adrs lz-adrs-h">' + plus + '<div class="lz-ah' + (cnt ? ' on' : '') + (open ? ' open' : '') + '" role="button">Адреса' + (cnt ? '<span class="lz-ahn">&nbsp;· ' + cnt + '</span>' : '') + chev + '</div></div>';
   const body = open ? '<div class="lz-adrs"><div class="lz-edit">' + adrRowsHtml(list, true) + '</div></div>' : '';
   return part === 'head' ? head : (part === 'body' ? body : head + body);
 }
@@ -6216,6 +6221,8 @@ document.getElementById('content').addEventListener('click', (e) => {
     if(n) openPdfViewer(n.pdfFiles || [], pid, n);
     return;
   }
+  const lzp = e.target.closest('.lz-plus');
+  if(lzp){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } lzAddRow(lzp.closest('.note')); return; }
   const lzh = e.target.closest('.lz-ah');
   if(lzh){ e.stopPropagation(); if(swipedNoteId != null){ swipedNoteId = null; return; } lzToggle(lzh.closest('.note')); return; }
   const lze = e.target.closest('.lz-edit');
@@ -6354,7 +6361,7 @@ document.getElementById('content').addEventListener('touchstart', (e) => {
   // «Новые» и «В процессе»: свайп влево «Удалить» можно начать и с нижней половины карточки — со строки карандаша, «Адреса», статуса или
   // миниатюры. Обычное нажатие на них работает как раньше; заметка, открытая для правки, и долгое нажатие здесь не участвуют.
   const swipeOnly = (cargoTab === 'new' || cargoTab === 'proc') && !e.target.closest('.rm-row.editing')
-    && !!e.target.closest('[data-remark], [data-stagechip], [data-cardphoto], .lz-ah');
+    && !!e.target.closest('[data-remark], [data-stagechip], [data-cardphoto], .lz-ah, .lz-plus');
   if(!swipeOnly && (e.target.closest('[data-drag]') || e.target.closest('[data-clcheck]') || e.target.closest('[data-cardphoto]') || e.target.closest('[data-remark]') || e.target.closest('[data-firmtog]') || e.target.closest('[data-firmgo]') || e.target.closest('[data-stagechip]') || e.target.closest('[data-markhelp]') || e.target.closest('.lz-adrs'))) return;
   const t = e.touches[0];
   const id = card.getAttribute('data-open');
@@ -10529,7 +10536,7 @@ function pdfAdrAdd(q){
 })();
 // ---- Правка адресов: окно из ленты и блок «Адреса» в заявке (один и тот же список addrs) ----
 function adrRowsHtml(list, multi){
-  return list.map((a, i) => '<div class="ad-row" data-adrow="' + i + '">' + adrNoHtml(a, i, 'data-adp') + '<div class="ad-mid"><input class="ad-in" data-adt="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="' + escapeHtml(a.t || '') + '">' + (multi ? '<textarea class="ad-note" rows="1" data-adn="' + i + '" maxlength="500" placeholder="Примечание…" autocomplete="off">' + escapeHtml(a.n || '') + '</textarea>' : '<input class="ad-note" data-adn="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '">') + '</div><button type="button" class="adr-nvb" data-adnav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button><button type="button" class="ad-x" data-adx="' + i + '">×</button>' + (multi ? '' : '<span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>') + '</div>').join('') + '<button type="button" class="ad-add" data-ada="1">+ адрес</button>';
+  return list.map((a, i) => '<div class="ad-row" data-adrow="' + i + '">' + adrNoHtml(a, i, 'data-adp') + '<div class="ad-mid"><input class="ad-in" data-adt="' + i + '" type="text" maxlength="200" placeholder="Адрес" autocomplete="off" value="' + escapeHtml(a.t || '') + '">' + (multi ? '<textarea class="ad-note" rows="1" data-adn="' + i + '" maxlength="500" placeholder="Примечание…" autocomplete="off">' + escapeHtml(a.n || '') + '</textarea>' : '<input class="ad-note" data-adn="' + i + '" type="text" maxlength="500" placeholder="Примечание…" autocomplete="off" value="' + escapeHtml(a.n || '') + '">') + '</div><button type="button" class="adr-nvb" data-adnav="' + i + '" aria-label="Открыть в картах">' + ADR_NV_SVG + '</button><button type="button" class="ad-x" data-adx="' + i + '">×</button>' + (multi ? '' : '<span class="ad-h"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>') + '</div>').join('') + (multi ? '' : '<button type="button" class="ad-add" data-ada="1">+ адрес</button>');   // в ленте вместо этой строки — «+» у слова «Адреса»
 }
 // Перетаскивание строк за ручку (справа): строка плавно идёт за пальцем, остальные расступаются, отпустил — встала там, где остановил.
 // cfg = { row, handle, commit(порядок: новый порядок прежних индексов) }
@@ -10676,21 +10683,29 @@ function lzToggle(card){
     setTimeout(() => { try{ const c = document.querySelector('.note.lay2[data-open="' + id + '"]'); const ins = c && c.querySelectorAll('.lz-edit .ad-in'); const l = ins && ins[ins.length - 1]; if(l && !l.value) l.focus(); }catch(e){} }, 60);
   }
 }
+// «+» у слова «Адреса»: новая пустая строка (если пустая уже есть — курсор в неё)
+function lzAddRow(card){
+  const box = card && card.querySelector('.lz-edit'), n = lzNote(card); if(!box || !n) return;
+  const list = (n.addrs || []).map(adrCp);
+  const go = () => { const x = Array.from(box.querySelectorAll('.ad-in')).find(i => !i.value.trim()); if(x) x.focus(); };
+  if(list.some(a => !String(a.t || '').trim())){ go(); return; }
+  list.push({ r: list.length ? 'v' : 'p', t: '' });
+  n.addrs = list; lzPersist(n);
+  box.innerHTML = adrRowsHtml(n.addrs, true); lzHead(card, n);
+  go();
+}
 function lzEditClick(e, box){
-  const t = e.target.closest('[data-adp],[data-adx],[data-ada],[data-adnav]'); if(!t) return;
+  const t = e.target.closest('[data-adp],[data-adx],[data-adnav]'); if(!t) return;
   const card = box.closest('.note'); const n = lzNote(box); if(!n) return;
   const list = (n.addrs || []).map(adrCp);
   if(t.hasAttribute('data-adnav')){ const a = list[+t.getAttribute('data-adnav')]; if(a && String(a.t || '').trim()) mapOpen(String(a.t).trim()); return; }
-  let focus = false;
   if(t.hasAttribute('data-adp')){ const a = list[+t.getAttribute('data-adp')]; if(a) a.r = a.r === 'p' ? 'v' : 'p'; }
   else if(t.hasAttribute('data-adx')){
     list.splice(+t.getAttribute('data-adx'), 1);
     if(!list.length){ n.addrs = list; lzPersist(n); lzOpen.delete(String(n.id)); renderContent(); return; }   // удалён последний адрес — список в карточке сам сворачивается
   }
-  else { if(list.some(a => !String(a.t || '').trim())){ const f0 = box.querySelector('.ad-in'); const all = box.querySelectorAll('.ad-in'); for(const x of all){ if(!x.value){ x.focus(); break; } } return; } list.push({ r: list.length ? 'v' : 'p', t: '' }); focus = true; }
   n.addrs = list; lzPersist(n);
   box.innerHTML = adrRowsHtml(n.addrs, true); lzHead(card, n);
-  if(focus){ const ins = box.querySelectorAll('.ad-in'); const l = ins[ins.length - 1]; if(l) l.focus(); }
 }
 // Кнопка «Сохранить» над клавиатурой, пока набираешь адрес или примечание в карточке: сохраняет и убирает клавиатуру (сам текст и так сохраняется по мере набора)
 (function(){
