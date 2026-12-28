@@ -1915,7 +1915,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 04:55 (срок оплаты: стрелка на время напоминания)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 05:10 (срок оплаты: стрелка на время напоминания, по часам телефона)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -4762,7 +4762,7 @@ const SD = (() => {
       else {
         g('Max', 'link', 'ok', 'Подключение', 'подключён');
         g('Max', 'toggles', 'ok', 'Выключатели', '🆕 ' + (mg.nNew ? 'вкл' : 'выкл') + ', 🔔 ' + (mg.nRem ? 'вкл' : 'выкл') + ', 💰 ' + (mg.nPay ? 'вкл' : 'выкл'));
-        g('Max', 'hour', 'ok', 'Час сообщений об оплате', String(mg.payHour).padStart(2, '0') + ':00 (Уфа)');
+        g('Max', 'hour', 'ok', 'Час сообщений об оплате', String(mg.payHour).padStart(2, '0') + ':00');
       }
       // 3. Срок оплаты и напоминания
       const ns = (sg(() => notes, []) || []).filter(n => n && !n.trashed && !n.archived);
@@ -13618,10 +13618,11 @@ function updateDueBadge(){
 document.getElementById('dueDateInput').addEventListener('change', (e) => {
   if(!editingNote) return;
   const v = e.target.value;
-  if(!v){ editingNote.dueAt = null; editingNote.payWarnDays = null; editingNote.dueHm = null; }
+  if(!v){ editingNote.dueAt = null; editingNote.payWarnDays = null; editingNote.dueUtc = null; }
   else{
     const p = v.split('-').map(Number);
     editingNote.dueAt = new Date(p[0], p[1] - 1, p[2], 18, 0, 0).getTime();
+    editingNote.dueTz = phoneTz();
   }
   editingNote.dueWorkDays = null;
   updateDueBadge();
@@ -13633,7 +13634,7 @@ document.getElementById('edDueClear').addEventListener('click', (e) => {
   editingNote.dueAt = null;
   editingNote.dueWorkDays = null;
   editingNote.payWarnDays = null;
-  editingNote.dueHm = null;
+  editingNote.dueUtc = null;
   updateDueBadge();
   pushHistory();
 });
@@ -15089,7 +15090,7 @@ function incFinishSwipe(e){
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
 // ---- Окно «Оплата до»: календарь. Точки — дни, когда уже ждём оплату; под календарём — от кого и сколько в выбранный день ----
-const duePick = { id: null, sel: null, y: 0, m: 0, hm: null, common: 720 };   // hm — своё время напоминания (минуты от полуночи, Уфа), null — общее из «Уведомлений в Max»
+const duePick = { id: null, sel: null, y: 0, m: 0, hm: null, common: 720 };   // hm — своё время напоминания (минуты от полуночи по часам телефона), null — общее из «Уведомлений в Max»
 const DUE_MON = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 function duePickOpen(id){
   const n = notes.find(x => String(x.id) === String(id)); if(!n) return;
@@ -15104,7 +15105,9 @@ function duePickOpen(id){
   duePickDraw();
   document.getElementById('dueOverlay').classList.add('show');
 }
-function dueHmOf(n){ const v = n.dueHm; return Number.isInteger(v) && v >= 0 && v < 1440 ? v : null; }
+// Время храним в минутах по UTC (dueUtc) и пояс телефона (dueTz, минуты) — сообщение придёт по часам того, кто его ставил
+function phoneTz(){ return -new Date().getTimezoneOffset(); }
+function dueHmOf(n){ const v = n.dueUtc; return Number.isInteger(v) && v >= 0 && v < 1440 ? (v + phoneTz() + 2880) % 1440 : null; }
 // Барабаны времени: список повторён по кругу, после остановки незаметно возвращаемся в середину
 const DUE_ROW = 56;
 function dueWheel(id, count, step, copies){
@@ -15176,7 +15179,8 @@ function duePickSave(ymd){
   if(!n) return;
   if(ymd){ const p = ymd.split('-').map(Number); n.dueAt = new Date(p[0], p[1] - 1, p[2], 18, 0, 0).getTime(); }   // как в редакторе: 18:00 выбранного дня
   else { n.dueAt = null; n.payWarnDays = null; }
-  n.dueHm = ymd ? duePick.hm : null;
+  n.dueTz = ymd ? phoneTz() : null;
+  n.dueUtc = ymd && duePick.hm != null ? (duePick.hm - phoneTz() + 2880) % 1440 : null;
   n.dueWorkDays = null;
   n.editedAt = Date.now();
   saveState();
@@ -21988,9 +21992,11 @@ function helpTimeEl(ms, me, pending){
   // выключатели видов уведомлений (по умолчанию все включены; хранятся в users/{uid}/maxLink/state, сервер читает их перед отправкой)
   const PK = [['nNew', '🆕 Новые заявки'], ['nRem', '🔔 Мои напоминания'], ['nPay', '💰 Срок оплаты']];
   let pf = { nNew: true, nRem: true, nPay: true, payHour: 12 };
-  let hourSaved = false;   // время не выбрано — один раз записываем 12, чтобы сервер слал тогда же, когда показано в окне
-  const setPf = (d) => { const h = d && d.payHour != null ? Number(d.payHour) : NaN; pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false), payHour: (Number.isInteger(h) && h >= 6 && h <= 20) ? h : 12 }; if(d && d.linked === true && !Number.isInteger(h) && !hourSaved && currentUID){ hourSaved = true; try{ ref('state').set({ payHour: 12 }, { merge: true }).catch(() => { hourSaved = false; }); }catch(e){ hourSaved = false; } } };
-  // Час (по Уфе), в который приходят сообщения об оплате: 6–20, по умолчанию 12. Стоит под «Срок оплаты», меняется нажатием на время.
+  let hourSaved = false, tzSaved = false;   // время не выбрано — один раз записываем 12, чтобы сервер слал тогда же, когда показано в окне
+  // пояс телефона: время сообщений считается по нему. Отдельная тихая запись, чтобы не мешать остальным настройкам
+  const saveTz = () => { tzSaved = true; try{ ref('state').set({ payTz: phoneTz() }, { merge: true }).catch(() => { tzSaved = false; }); }catch(e){ tzSaved = false; } };
+  const setPf = (d) => { const h = d && d.payHour != null ? Number(d.payHour) : NaN; pf = { nNew: !(d && d.nNew === false), nRem: !(d && d.nRem === false), nPay: !(d && d.nPay === false), payHour: (Number.isInteger(h) && h >= 6 && h <= 20) ? h : 12 }; if(d && d.linked === true && !Number.isInteger(h) && !hourSaved && currentUID){ hourSaved = true; try{ ref('state').set({ payHour: 12 }, { merge: true }).catch(() => { hourSaved = false; }); }catch(e){ hourSaved = false; } } if(d && d.linked === true && d.payTz == null && !tzSaved && currentUID) saveTz(); };
+  // Час (по часам телефона), в который приходят сообщения об оплате: 6–20, по умолчанию 12. Стоит под «Срок оплаты», меняется нажатием на время.
   const hourHtml = () => {
     const blue = document.querySelector('.phone[data-theme="dark"]') ? '#8ab4f8' : '#2563eb';
     let o = ''; for(let h = 6; h <= 20; h++) o += '<option value="' + h + '"' + (h === pf.payHour ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>';
@@ -22072,7 +22078,7 @@ function helpTimeEl(ms, me, pending){
     const sel = e.target && e.target.id === 'maxHourSel' ? e.target : null; if(!sel) return;
     const prev = pf.payHour, nv = parseInt(sel.value, 10);
     if(!(nv >= 6 && nv <= 20)) return;
-    pf.payHour = nv; draw();
+    pf.payHour = nv; draw(); saveTz();
     try{ ref('state').set({ payHour: nv }, { merge: true }).catch(() => { pf.payHour = prev; draw(); showToast('Не удалось сохранить. Проверьте интернет', 3000); }); }catch(err){}
   });
   ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
