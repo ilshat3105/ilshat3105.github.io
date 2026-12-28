@@ -1832,7 +1832,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-26 23:43 (номера в «Выполненных» заметнее)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 02:40 (адреса ищутся только по виду, без подписей)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -9328,11 +9328,6 @@ function lbHlBoxesOf(r){
     const phoneSp = phones.map(m => [m.start, m.end]);
     const addrSp = findAddrMatches(str, ctx).filter(([a, b]) => !phoneSp.some(r2 => a < r2[1] && b > r2[0]));
     addrSp.forEach(([a, b]) => { const bx = boxOf(a, b); if(bx){ bx.addr = pdfAddrQuery(str, a, b); boxes.push(bx); } });
-    findLabelAddrs(str).forEach(it => {
-      if(!addrSp.some(r2 => it.a < r2[1] && it.b > r2[0]) && !phoneSp.some(r2 => it.a < r2[1] && it.b > r2[0])){
-        const bx = boxOf(it.a, it.b); if(bx){ bx.addr = pdfLabelQuery(it); boxes.push(bx); }
-      }
-    });
   });
   return boxes;
 }
@@ -10132,6 +10127,10 @@ const PDF_ADDR_PREFIX = '(?:[Уу]л|[Уу]лица|[Пп]р-т|[Пп]р-кт|[�
 const PDF_ADDR_SUFFIX = '(?:ул|улица|пр-т|пр-кт|проспект|пер|переулок|шоссе|тракт|бульвар|проезд|площадь|аллея|тупик)';
 const PDF_ADDR_RE_A = new RegExp('(?<![А-Яа-яЁёA-Za-z])' + PDF_ADDR_PREFIX + '(?=[.\\s])\\s*\\.?\\s*([А-ЯЁа-яё][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+){0,2})(?:\\s(?:тракт|шоссе|дорога|проезд|набережная|площадь|аллея|тупик))?' + PDF_ADDR_NUM, 'g');
 const PDF_ADDR_RE_B = new RegExp('(?<![А-Яа-яЁёA-Za-z])(?:[А-ЯЁ][а-яё-]{2,}\\s)?' + PDF_ADDR_ADJ + '\\s' + PDF_ADDR_SUFFIX + '(?![а-яё])\\.?' + PDF_ADDR_NUM, 'g');
+// Без «ул.»: «Монтерская, д.7», «Промышленная, д 27/1а», «Новинская, 2», «Моторная 38». Без слова «дом» — только названия на «-ая» (улица), чтобы не цеплять даты, вес и суммы.
+const PDF_ADDR_HOUSE = '\\d{1,4}(?:\\s?[А-Яа-я](?![А-Яа-яё.\\d]))?(?:\\s?[\\/\\\\]\\s?\\d{1,3}(?:\\s?[А-Яа-я](?![А-Яа-яё.\\d]))?)?(?![\\d:])(?!\\.\\d)(?!\\s*(?:кг|т(?![а-яё])|тн|тонн|шт|руб|р\\.|%|м[23³]|мм|см|м(?![а-яё])|мин|час|сут|дн|пал|мест|год))';
+const PDF_ADDR_RE_C = new RegExp('(?<![А-Яа-яЁёA-Za-z-])(?:' + PDF_ADDR_PREFIX + '\\.?\\s*\\d{1,3}\\s+лет\\s+[А-ЯЁ][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+)?\\s*,?\\s*(?:(?:д\\.?|дом)\\s*)?|(?<=(?:г\\.|город)\\s*[А-ЯЁ][а-яё-]+(?:\\s[А-ЯЁ][а-яё-]+)?\\s*,\\s*)[А-ЯЁ][а-яё-]{2,}(?:\\s[А-ЯЁ][а-яё-]+)?\\s*,?\\s*|(?!(?:Адрес|Место|Погрузка|Загрузка|Разгрузка|Выгрузка|Склад)\\s)(?:[А-ЯЁ][а-яё-]{2,}\\s){0,2}?[А-ЯЁ][а-яё-]{2,}\\s*,?\\s*(?:д\\.?|дом|зд\\.?|здание|строение)\\s*(?:№\\s*)?|[А-ЯЁ][а-яё-]{2,}ая\\s*,?\\s*)' + PDF_ADDR_HOUSE, 'g');
+const PDF_BAD_ADDR = /наименование\s+(?:грузо)?(?:отправител|получател)/i;   // так выглядят неверные адреса, сохранённые прежней версией
 // Юридические и почтовые адреса сторон (реквизиты) — это не погрузка и не выгрузка, их не отмечаем.
 const PDF_ADDR_SKIP_RE = /(?:юр(?:\.|идическ\w*)?\s*(?:\/\s*почт\w*\.?\s*)?адрес|почтов\w*\s*адрес|адрес\s+регистрации|адрес\s+места\s+нахождения|(?:зарегистрирован|прописан)\w*\s+по\s+адресу|адрес\s+проживания)/gi;
 const PDF_ADDR_GO_RE = /(?:Адрес|Место)\s+(?:по|за|раз|вы)?(?:грузки|доставки)/gi;
@@ -10173,7 +10172,7 @@ function findAddrMatches(str, ctx){
   // ctx: соседние строки скана (до и после) — юридический адрес часто разбит на несколько строк; на отметку они не влияют, только на проверку «юр. адрес»
   const cPre = ctx && ctx.pre ? ctx.pre + ' ' : '', cPost = ctx && ctx.post ? ' ' + ctx.post : '';
   const full = (cPre || cPost) ? cPre + str + cPost : str;
-  [PDF_ADDR_RE_A, PDF_ADDR_RE_B].forEach(re => {
+  [PDF_ADDR_RE_A, PDF_ADDR_RE_B, PDF_ADDR_RE_C].forEach(re => {
     re.lastIndex = 0; let m;
     while((m = re.exec(str))){
       let a = m.index, b = m.index + m[0].length;
@@ -10198,28 +10197,23 @@ function pdfNoteCities(n){
     return (a && b) ? { from: a, to: b } : null;
   }catch(e){ return null; }
 }
-// Адрес без «ул.»: всё, что написано после подписи «Адрес погрузки:» / «Адрес разгрузки:» в той же строке.
-const PDF_LABEL_RE = /(?:Адрес|Место)\s+(погрузки|загрузки|разгрузки|выгрузки|доставки)\s*(?:\(адрес\))?\s*[:,]?\s*(?:и\s+его\s+адрес\s*|контакт\s*)?/gi;   // «Адрес погрузки:» и «Место погрузки:» (в бланках бывает и так)
-function findLabelAddrs(str){
-  const out = []; PDF_LABEL_RE.lastIndex = 0; let m;
-  while((m = PDF_LABEL_RE.exec(str))){
-    const a = m.index + m[0].length;
-    let rest = str.slice(a);
-    if(/^(?:Адрес|Место|Дата|Способ|Контакт|Тип|по\s+согласованию|в\s+пределах|:)/i.test(rest)) continue;
-    if(/^\/|^(?:не\s+)?совпада/i.test(rest)) continue;   // «место погрузки/разгрузки совпадает с путём…» — это текст условий, а не адрес   // следом другая подпись или текст условий — адреса тут нет
-    const cut = rest.search(/\s[А-ЯЁ][а-яё]+(?:\s[а-яё]+)?\s*:|\s\+?[78][\s\d()\-]{9,}|\s\/\s/);
-    if(cut >= 0) rest = rest.slice(0, cut);
-    const trimmed = rest.replace(/[\s,.;]+$/, '');
-    if(trimmed.length < 3 || trimmed.length > 90 || !/[А-Яа-яЁё]/.test(trimmed)) continue;
-    out.push({ a, b: a + trimmed.length, kind: /^(?:загрузки|погрузки)$/i.test(m[1]) ? 'from' : 'to', text: trimmed });
+// Запрос для адреса без «ул.»: если город не написан рядом, берём его из строки выше («…г. Набережные Челны,» и ниже «Моторная 38»),
+// а если и там нет — из маршрута заявки (в строке есть слово «погрузка» или «разгрузка»). У адресов с «ул.» всё как было.
+function pdfAddrFull(str, a, b, prev, cities){
+  const q = pdfAddrQuery(str, a, b), own = str.slice(a, b).replace(/\s+/g, ' ').trim();
+  if(q !== own || new RegExp('(?:^|\\s)(?:' + PDF_ADDR_PREFIX + '|' + PDF_ADDR_SUFFIX + ')(?![А-Яа-яё])').test(own)) return q;
+  if(prev && !str.slice(0, a).trim()){
+    const p = String(prev).trim() + ' ', q2 = pdfAddrQuery(p + own, p.length, p.length + own.length);
+    if(q2 !== own) return q2;
   }
-  return out;
-}
-function pdfLabelQuery(item, cities){
-  const cs = cities !== undefined ? cities : pdfV.cities;
-  const c = cs ? cs[item.kind] : '';
-  if(!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(item.text) || item.text.toLowerCase().indexOf(c.toLowerCase()) >= 0) return item.text.replace(/\s+/g, ' ');
-  return c + ', ' + item.text.replace(/\s+/g, ' ');
+  if(!cities) return q;
+  const near = str.slice(Math.max(0, a - 50), a).toLowerCase();
+  const own2 = [cities.from, cities.to].find(c => c && near.indexOf(String(c).toLowerCase()) >= 0);   // город маршрута написан прямо перед адресом
+  if(own2) return own2 + ', ' + q;
+  let kind = '', m; const re = /(по|за|раз|вы)грузк/gi, pre = str.slice(0, a);
+  while((m = re.exec(pre))) kind = /^(?:по|за)$/i.test(m[1]) ? 'from' : 'to';
+  const c = kind ? cities[kind] : '';
+  return !c || own.toLowerCase().indexOf(String(c).toLowerCase()) >= 0 ? q : c + ', ' + q;
 }
 // Что отправить в Навигатор: «город, улица, дом». Город берётся только если он явно написан перед улицей («г. Уфа,», «Уфа г.,», «• Уфа,»).
 // Номер дома перенесён на следующую строку («…улица Анатолия Локотченко,» и ниже «4»): достаём его из той же ячейки таблицы.
@@ -10325,8 +10319,7 @@ async function pdfVMarkPhones(page, vp, token){
     const phoneR = pdfPhoneRanges(str);
     phoneR.forEach(([a, b]) => markRange(a, b, pdfTelOf(str.slice(a, b)), ''));
     const addrR = findAddrMatches(str).filter(([a, b]) => !phoneR.some(r => a < r[1] && b > r[0]));
-    addrR.forEach(([a, b]) => { const q = pdfAddrQuery(str, a, b), wn = pdfWrapNum(lines, li, ln, str, map, a, b); markRange(a, b, '', 'pdf-ad', wn ? q + ', ' + wn : q); });
-    findLabelAddrs(str).forEach(it => { if(!addrR.some(r => it.a < r[1] && it.b > r[0]) && !phoneR.some(r => it.a < r[1] && it.b > r[0])) markRange(it.a, it.b, '', 'pdf-ad', pdfLabelQuery(it)); });
+    addrR.forEach(([a, b]) => { const q = pdfAddrFull(str, a, b, '', pdfV.cities), wn = pdfWrapNum(lines, li, ln, str, map, a, b); markRange(a, b, '', 'pdf-ad', wn ? q + ', ' + wn : q); });
     adrdStrs.push(str);
   });
   if(token === pdfV.token){
@@ -10906,8 +10899,8 @@ function pdfVDrawBoxes(boxes){
   hl.appendChild(frag);
 }
 // Разбор результата распознавания в рамки (полоски): телефоны и адреса. k — во сколько раз растянуть координаты;
-// lq — как получить запрос для адреса по подписи («Адрес/Место погрузки:»). Общий для просмотра и для чтения при загрузке.
-function pdfScanBoxes(r, k, lq, boxes){
+// cities — города маршрута заявки. Общий для просмотра и для чтения при загрузке.
+function pdfScanBoxes(r, k, cities, boxes){
   const allLines = (r && r.data && r.data.lines) || [];
   const lineTxt = allLines.map(ln => (ln.words || []).map(w => String(w.text || '')).join(' '));   // текст строк — только для проверки «юридический адрес» по соседним строкам
   allLines.forEach((line, li) => {
@@ -10933,9 +10926,65 @@ function pdfScanBoxes(r, k, lq, boxes){
       for(let i = a; i < b; i++){ const bb = map[i]; if(!bb) continue; x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1); }
       if(x1 > x0) boxes.push({ x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k, addr: q });
     };
-    addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrQuery(str, a, b)));
-    findLabelAddrs(str).forEach(it => { if(!addrSp.some(r => it.a < r[1] && it.b > r[0]) && !phoneSp.some(r => it.a < r[1] && it.b > r[0])) pushBox(it.a, it.b, lq(it)); });
+    addrSp.forEach(([a, b]) => pushBox(a, b, pdfAddrFull(str, a, b, li ? lineTxt[li - 1] : '', cities)));
   });
+}
+// Таблица на скане: подпись слева стоит посередине строки, а адрес справа в две строки — распознавание смешивает колонки и теряет адрес.
+// Поэтому правые колонки таблиц читаются ещё раз отдельно. Колонки ищем по вертикальным линиям (наклон листа допускается), слова в таблице не важны.
+function pdfColumns(d, w, h){
+  const min = Math.round(h * 0.045);   // короче — это буква, печать или рамка подписи
+  let len = new Uint16Array(w), top = new Uint16Array(w), gap = new Uint8Array(w), tx = new Uint16Array(w);
+  const segs = [];
+  const close = (x, y, L, t, x0) => {
+    if(L < min) return;
+    const o = segs.find(q => Math.abs(q.xb - x) <= 6 && Math.abs(q.yb - y) <= 12);   // линия толщиной в несколько точек — одна линия
+    if(o){ if(L > o.L){ o.L = L; o.yt = t; o.xt = x0; } o.xb = Math.max(o.xb, x); o.yb = Math.max(o.yb, y); }
+    else segs.push({ xb: x, yb: y, yt: t, xt: x0, L });
+  };
+  for(let y = 0; y <= h; y++){
+    const L2 = new Uint16Array(w), T2 = new Uint16Array(w), G2 = new Uint8Array(w), X2 = new Uint16Array(w), used = new Uint8Array(w);
+    if(y < h) for(let x = 1; x < w - 1; x++){
+      let f = x; if(len[x - 1] > len[f]) f = x - 1; if(len[x + 1] > len[f]) f = x + 1;
+      const i = (y * w + x) * 4, dark = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 < 170;
+      if(dark){
+        if(len[f]){ L2[x] = len[f] + 1; T2[x] = top[f]; X2[x] = tx[f]; used[f] = 1; } else { L2[x] = 1; T2[x] = y; X2[x] = x; }
+      }else if(len[x] >= 20 && gap[x] < 3){ L2[x] = len[x]; T2[x] = top[x]; X2[x] = tx[x]; G2[x] = gap[x] + 1; used[x] = 1; }   // мелкий разрыв линии на скане
+    }
+    for(let x = 1; x < w - 1; x++) if(len[x] >= min && !used[x]) close(x, y - 1, len[x], top[x], tx[x]);
+    len = L2; top = T2; gap = G2; tx = X2;
+  }
+  // полоса справа от линии: до следующей линии той же таблицы; самая правая линия — край таблицы, за ней ничего нет
+  const out = [];
+  segs.forEach(q => {
+    const near = segs.filter(o => o !== q && Math.min(o.yb, q.yb) - Math.max(o.yt, q.yt) > (q.yb - q.yt) * 0.5);
+    const left = near.some(o => o.xb < q.xb - w * 0.05), right = near.filter(o => o.xb > q.xb + w * 0.05).sort((a, b) => a.xb - b.xb)[0];
+    if(!left) return;
+    const x1 = right ? Math.min(right.xt, right.xb) - 3 : w - 1;
+    if(!right && w - q.xb < w * 0.2) return;
+    if(x1 - q.xb < w * 0.15) return;
+    out.push({ xt: q.xt, xb: q.xb, y0: Math.max(0, q.yt - 4), y1: Math.min(h, q.yb + 4), x1 });
+  });
+  return out.sort((a, b) => (b.y1 - b.y0) * (b.x1 - b.xb) - (a.y1 - a.y0) * (a.x1 - a.xb)).slice(0, 3);
+}
+async function pdfColBoxes(worker, url, k, cities, boxes){
+  const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+  const cols = pdfColumns(cx.getImageData(0, 0, w, h).data, w, h);
+  cv.width = cv.height = 0;
+  for(const c of cols){
+    const x0 = Math.min(c.xt, c.xb), cw = c.x1 - x0, ch = c.y1 - c.y0, M = 20;
+    const cc = document.createElement('canvas'); cc.width = cw + M * 2; cc.height = ch + M * 2;
+    const g = cc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cc.width, cc.height);
+    g.drawImage(img, x0, c.y0, cw, ch, M, M, cw, ch);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(M + c.xt - x0 + 5, 0); g.lineTo(M + c.xt - x0 + 5, M); g.lineTo(M + c.xb - x0 + 5, M + ch); g.lineTo(0, M + ch); g.closePath(); g.fill();   // сама линия и всё левее — белым
+    const u = cc.toDataURL('image/png'); cc.width = cc.height = 0;
+    const got = []; pdfScanBoxes(await worker.recognize(u), 1, cities, got);
+    got.map(b => Object.assign({}, b, { x0: (b.x0 - M + x0) * k, x1: (b.x1 - M + x0) * k, y0: (b.y0 - M + c.y0) * k, y1: (b.y1 - M + c.y0) * k }))
+       .forEach(b => { boxes.forEach(o => { if(o.addr && b.addr && b.addr.length > o.addr.length && b.addr.endsWith(o.addr) && pdfBoxOverlap(o, b)) o.addr = b.addr; });   // тот же адрес, но здесь виден и город
+         if(!boxes.some(o => pdfBoxOverlap(o, b))) boxes.push(b); });
+  }
 }
 async function pdfVMarkPhonesScan(page, vp, token){
   const entry = pdfV.entries[pdfV.idx] || {};
@@ -10944,7 +10993,9 @@ async function pdfVMarkPhonesScan(page, vp, token){
   const saved = entry.idx && entry.idx.b && entry.idx.b[String(pdfV.page)];
   if(Array.isArray(saved)){   // пустой список тоже запоминается: страница просмотрена, телефонов и адресов на ней нет
     const bx = saved.map(o => ({ x0: o.x0 * vp.width, y0: o.y0 * vp.width, x1: o.x1 * vp.width, y1: o.y1 * vp.width, tel: o.t || undefined, addr: o.q || undefined }));
-    pdfScanHl.set(key, bx); pdfVDrawBoxes(bx); return;
+    const good = bx.filter(b => !(b.addr && PDF_BAD_ADDR.test(b.addr)));
+    if(good.length === bx.length || !window.Tesseract){ pdfScanHl.set(key, good); pdfVDrawBoxes(good); return; }
+    if(!pdfScanHl.has(key)) pdfVDrawBoxes(good);   // прежняя версия сохранила подпись таблицы вместо адреса — читаем страницу заново
   }
   if(pdfScanHl.has(key)){ pdfVDrawBoxes(pdfScanHl.get(key)); return; }
   if(!window.Tesseract) return;
@@ -10969,7 +11020,7 @@ async function pdfVMarkPhonesScan(page, vp, token){
     if(token !== pdfV.token) return;
     const boxes = [];
     const pageNo = pdfV.page, fileId = entry.id, w = vp.width;      // запоминаем сразу: просмотр могут закрыть или перелистнуть
-    const eat = (r, boxes) => pdfScanBoxes(r, k, pdfLabelQuery, boxes);
+    const eat = (r, boxes) => pdfScanBoxes(r, k, pdfV.cities, boxes);
     eat(r, boxes);
     try{ adrdRecord(fileId, pageNo, 'view-ocr', ((r && r.data && r.data.lines) || []).map(l => l && l.text), pdfV.cities); }catch(e){}
     pdfScanHl.set(key, boxes);
@@ -10984,6 +11035,7 @@ async function pdfVMarkPhonesScan(page, vp, token){
         if(add.length){ add.forEach(b => boxes.push(b)); pdfScanHl.set(key, boxes); if(token === pdfV.token) pdfVDrawBoxes(boxes); }
       }catch(e){ full = false; }
     }
+    try{ const n0 = boxes.length; await pdfColBoxes(worker, url, k, pdfV.cities, boxes); if(boxes.length > n0 && token === pdfV.token) pdfVDrawBoxes(boxes); }catch(e){}
     // оба прогона прошли — сохраняем полоски в файл заявки: в следующий раз они появятся сразу
     if(full && fileId != null && (boxes.length || (r && r.data && (r.data.lines || []).length))) pdfIdxSaveBoxes(fileId, pageNo, boxes, w, 'view');   // пустой результат запоминаем, только если текст на странице вообще распознался
   }catch(e){ /* нет распознавания — просто без отметок */ }
@@ -11031,7 +11083,6 @@ function adrdAnalyze(lines){
     try{
       const ph = pdfPhoneRanges(str);
       ranges = findAddrMatches(str).filter(([a, b]) => !ph.some(r => a < r[1] && b > r[0]));
-      findLabelAddrs(str).forEach(it => { if(!ranges.some(r => it.a < r[1] && it.b > r[0]) && !ph.some(r => it.a < r[1] && it.b > r[0])) ranges.push([it.a, it.b]); });
     }catch(e){}
     ranges.forEach(([a, b]) => { const t = adrdClean(str.slice(a, b)); if(t && marked.indexOf(t) < 0 && marked.length < 40) marked.push(t); });
     const covered = (i) => ranges.some(r => i >= r[0] && i < r[1]);
@@ -11128,13 +11179,7 @@ function pdfIdxCollect(str, phoneSp, cities, out){
   const addAdr = (q) => { q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 120); if(q.length >= 5 && out.a.indexOf(q) < 0 && out.a.length < 12) out.a.push(q); };
   phoneSp.forEach(r => addTel(r[2]));
   const addrSp = findAddrMatches(str).filter(([a, b]) => !phoneSp.some(r => a < r[1] && b > r[0]));
-  addrSp.forEach(([a, b]) => addAdr(pdfAddrQuery(str, a, b)));
-  findLabelAddrs(str).forEach(it => {
-    if(addrSp.some(r => it.a < r[1] && it.b > r[0]) || phoneSp.some(r => it.a < r[1] && it.b > r[0])) return;
-    const c = cities ? cities[it.kind] : '';
-    const t = it.text.replace(/\s+/g, ' ');
-    addAdr((!c || /(?:^|[\s,])(?:г\.?|город)\s*[А-ЯЁ]/.test(it.text) || t.toLowerCase().indexOf(c.toLowerCase()) >= 0) ? t : c + ', ' + t);
-  });
+  addrSp.forEach(([a, b]) => addAdr(pdfAddrFull(str, a, b, '', cities)));
 }
 function pdfIdxNoteOf(id){
   if(editingNote && (editingNote.pdfFiles || []).some(f => f && f.id === id)) return editingNote;
@@ -11178,6 +11223,7 @@ function pdfIdxSaveBoxes(id, pageNo, boxes, w, src){
     const ok = pdfIdxPatch(id, (idx) => {
       idx = idx || { v: 2, s: 'ocr', t: [], a: [] };
       idx.v = 2; idx.b = idx.b || {}; idx.b[String(pageNo)] = nb;
+      idx.a = (idx.a || []).filter(q => !PDF_BAD_ADDR.test(q));
       nb.forEach(o => {
         if(o.t && idx.t.indexOf(o.t) < 0 && idx.t.length < 12) idx.t.push(o.t);
         if(o.q && o.q.length >= 5 && idx.a.indexOf(o.q) < 0 && idx.a.length < 12) idx.a.push(o.q);
@@ -11201,13 +11247,13 @@ async function pdfIdxScanPage(page, cities, out, pageNo, fileId){
   cv.width = cv.height = 0;
   const worker = await getOcrWorker();
   if(!worker) return false;
-  const lq = (it) => pdfLabelQuery(it, cities || null);
   const boxes = [];
   const r1 = await worker.recognize(url);
   const hadLines = !!(r1 && r1.data && (r1.data.lines || []).length);
   try{ adrdRecord(fileId, pageNo, 'ocr', ((r1 && r1.data && r1.data.lines) || []).map(l => l && l.text), cities); }catch(e){}
-  pdfScanBoxes(r1, 1, lq, boxes);
-  if(url2){ try{ const b2 = []; pdfScanBoxes(await worker.recognize(url2), 1, lq, b2); b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b))).forEach(b => boxes.push(b)); }catch(e){ } }
+  pdfScanBoxes(r1, 1, cities, boxes);
+  if(url2){ try{ const b2 = []; pdfScanBoxes(await worker.recognize(url2), 1, cities, b2); b2.filter(b => !boxes.some(o => pdfBoxOverlap(o, b))).forEach(b => boxes.push(b)); }catch(e){ } }
+  try{ await pdfColBoxes(worker, url, 1, cities, boxes); }catch(e){}
   const nb = pdfIdxBoxesNorm(boxes, cw);
   if(nb.length || hadLines){ out.b = out.b || {}; out.b[String(pageNo)] = nb; }
   nb.forEach(o => {
