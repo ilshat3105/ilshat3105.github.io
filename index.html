@@ -10991,7 +10991,7 @@ async function pdfColBoxes(worker, url, k, cities, boxes){
     got.map(b => Object.assign({}, b, { x0: (b.x0 - M + x0) * k, x1: (b.x1 - M + x0) * k, y0: (b.y0 - M + c.y0) * k, y1: (b.y1 - M + c.y0) * k }))
        .forEach(b => {
          // адрес, прочитанный в своей колонке, точнее: он заменяет то, что обычное чтение нашло на этом же месте
-         if(b.addr) for(let i = boxes.length - 1; i >= 0; i--) if(boxes[i].addr && !boxes[i].col && pdfBoxOverlap(boxes[i], b)) boxes.splice(i, 1);
+         if(b.addr) for(let i = boxes.length - 1; i >= 0; i--) if(boxes[i].addr && !boxes[i].col && pdfBoxOverlap(boxes[i], b)){ if(boxes[i].addr.endsWith(', ' + b.addr)) b.addr = boxes[i].addr; boxes.splice(i, 1); }   // город, найденный обычным чтением, сохраняем
          if(!boxes.some(o => pdfBoxOverlap(o, b))){ b.col = 1; boxes.push(b); }
        });
   }
