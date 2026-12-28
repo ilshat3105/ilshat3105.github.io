@@ -1895,7 +1895,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 04:10 (срок оплаты в «Выполненных»)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 04:15 (срок оплаты в «Выполненных», без срока по умолчанию)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5304,7 +5304,7 @@ function getPaymentColorClass(n){
   const over = n.paidAmount && n.amount && n.paidAmount > n.amount;
   return over ? 'over' : '';
 }
-// Просрочена ли оплата: срок (указанный или по умолчанию 15 раб.дней от создания)
+// Просрочена ли оплата: срок, поставленный вручную (без даты — никогда)
 
 // прошёл, а заявка ещё не оплачена полностью.
 function isOverdue(n){
@@ -5748,7 +5748,7 @@ function firmRelCardsHtml(list){
 // Нажатие на неё открывает окно срока оплаты; у оплаченных заявок плашка не нажимается.
 function payPillHtml(n, status){
   if(status === 'full') return '<span class="inc-status full">Оплачено</span>';
-  const base = status === 'partial' ? 'Частично' : 'Не оплачено', own = n.dueAt, late = !!own && isOverdue(n);   // без поставленной даты — всегда «срок?»
+  const base = status === 'partial' ? 'Частично' : 'Не оплачено', own = n.dueAt, late = isOverdue(n);   // без поставленной даты — всегда «срок?»
   const cls = late ? 'late' : (own ? status : 'ask');
   return '<span class="inc-status ' + cls + '" data-duepick="' + n.id + '" role="button">' + (late ? 'Просрочено' : base) + ' · ' + (own ? (late ? '' : 'до ') + formatDueDate(own) : 'срок?') + '</span>';
 }
@@ -13551,14 +13551,9 @@ function addRussianWorkingDaysFrom(fromDate, days){
 function addRussianWorkingDays(days){
   return addRussianWorkingDaysFrom(new Date(), days);
 }
-const DEFAULT_DUE_WORK_DAYS = 15;
-// Если срок оплаты не указан вручную, считаем его по умолчанию — 15 рабочих дней
-// от даты создания заявки. Так ни одна заявка не потеряется и не "зависнет" молча
-// без напоминания, даже если про срок забыли изначально.
+// Срок оплаты — только тот, что поставлен вручную. Без даты срока нет, и просроченной заявка не считается.
 function getEffectiveDueAt(n){
-  if(n.dueAt) return n.dueAt;
-  if(!n.createdAt) return null;
-  return addRussianWorkingDaysFrom(new Date(n.createdAt), DEFAULT_DUE_WORK_DAYS).getTime();
+  return n.dueAt || null;
 }
 // Показывает короткую дату: "31 авг" (без года, чтобы не перегружать бейдж).
 function formatDueDate(ts){
