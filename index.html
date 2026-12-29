@@ -444,7 +444,6 @@
     border-radius:20px;padding:4px 10px;width:fit-content;cursor:pointer;}
   .ed-reminder-badge.overdue{background:var(--danger);}
   .ed-reminder-badge .x{opacity:.85;font-weight:800;margin-left:2px;}
-  .ed-reminder-badge .alarm{opacity:.9;margin-left:2px;}
   .note .reminder-tag{position:absolute;top:10px;right:12px;font-size:10.5px;font-weight:700;
     color:#fff;background:var(--warning);border-radius:10px;padding:2px 7px;display:flex;align-items:center;gap:3px;}
   .note .reminder-tag.overdue{background:var(--danger);}
@@ -835,6 +834,13 @@
   #dueBox .du-d{display:flex;justify-content:center;gap:8px;padding-top:8px;}
   #dueBox .du-d i{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.35;}
   #dueBox:not(.time) .du-d i:first-child,#dueBox.time .du-d i:last-child{background:#2563eb;opacity:1;}
+  /* это же окно для колокольчика в заявке: поле «Заметка» вместо списка оплат */
+  #dueNote{display:none;width:calc(100% - 40px);margin:0 20px 4px;height:48px;border:0;outline:none;border-radius:14px;background:var(--concrete);color:var(--ink);padding:0 16px;font-size:17px;font-family:inherit;box-sizing:border-box;}
+  #dueNote::placeholder{color:var(--muted);opacity:1;}
+  #dueBox.bell #dueNote{display:block;}
+  #dueBox.bell .du-h{border-bottom:0;}
+  #dueBox.bell .du-l{display:none;}
+  #dueBox.bell .du-t{height:318px;}
   #dueBox .du-l{margin:4px 20px 0;padding-top:10px;border-top:1px solid var(--line);height:104px;overflow-y:auto;}
   #dueBox .du-l small{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:3px;}
   #dueBox .du-l p{margin:0;min-height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;}
@@ -1916,7 +1922,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 05:12 (заметки наклонным шрифтом)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-29 05:36 (колокольчик: дата, время и заметка в одном окне)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -2011,6 +2017,7 @@
 
 <div id="dueOverlay"><div id="dueBox" role="dialog" aria-label="Срок оплаты">
   <div class="du-h"><small id="dueCap">Оплата до</small><b id="dueTitle"></b></div>
+  <input type="text" id="dueNote" placeholder="Заметка" maxlength="200" autocomplete="off" enterkeyhint="done">
   <div class="du-cal">
   <div class="du-m"><button type="button" id="duePrev" aria-label="Предыдущий месяц">‹</button><span id="dueMonth"></span><button type="button" id="dueNext" aria-label="Следующий месяц">›</button></div>
   <div class="du-g" id="dueGrid"></div>
@@ -2170,7 +2177,6 @@
       <button class="icon-btn" id="reminderBtn" title="Напоминание">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
-      <input type="datetime-local" id="reminderInput" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;">
       <button class="icon-btn" id="colorBtn">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
@@ -13467,13 +13473,10 @@ function updateReminderBadge(){
   badge.className = 'ed-reminder-badge' + (overdue ? ' overdue' : '');
   badge.innerHTML = '🔔 ' + formatReminderDate(editingNote.reminderAt) +
     (editingNote.reminderText ? ' — ' + escapeHtml(editingNote.reminderText) : '') +
-    ' <span class="alarm" id="edReminderAlarm" title="Поставить настоящий будильник на телефоне">📱</span>' +
     ' <span class="x" id="edReminderClear">×</span>';
   badge.style.display = 'inline-flex';
 }
-// Клик по крестику — снять напоминание. Клик по значку телефона — поставить
-// настоящий будильник в приложении "Часы" (сработает, даже если "Мой Рейс" закрыт).
-// Клик по остальной части бейджа — открыть пикер даты/времени заново, чтобы поправить.
+// Клик по крестику — снять напоминание, по остальной части бейджа — открыть окно и поправить.
 document.getElementById('edReminderBadge').addEventListener('click', (e) => {
   if(e.target.id === 'edReminderClear'){
     editingNote.reminderAt = null;
@@ -13482,50 +13485,38 @@ document.getElementById('edReminderBadge').addEventListener('click', (e) => {
     pushHistory();
     return;
   }
-  if(e.target.id === 'edReminderAlarm'){
-    setPhoneAlarm(editingNote.reminderAt, editingNote.title || editingNote.text || 'Мой Рейс');
-    return;
-  }
   openReminderPicker();
 });
+// Окно то же, что у срока оплаты (duePick), с полем «Заметка». Новое напоминание — сразу через час. Приходит в Max.
 function openReminderPicker(){
-  const input = document.getElementById('reminderInput');
-  if(editingNote.reminderAt){
-    const d = new Date(editingNote.reminderAt);
-    const pad = (n) => String(n).padStart(2,'0');
-    input.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  } else {
-    // по умолчанию предлагаем сегодняшнюю дату и текущее время — остаётся выбрать нужное
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2,'0');
-    input.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
-  if(input.showPicker){ try{ input.showPicker(); return; }catch(e){} }
-  input.click();
+  if(!editingNote) return;
+  const r = editingNote.reminderAt, STEP = 300000;
+  const d = new Date(r && r > Date.now() ? r : Math.ceil((Date.now() + 3600000) / STEP) * STEP);
+  duePick.bell = true; duePick.id = null;
+  duePick.sel = dueYmd(d.getTime()); duePick.y = d.getFullYear(); duePick.m = d.getMonth();
+  duePick.hm = d.getHours() * 60 + d.getMinutes();
+  document.getElementById('dueCap').textContent = 'Напомнить';
+  document.getElementById('dueNote').value = editingNote.reminderText || '';
+  document.getElementById('dueBox').className = 'bell';
+  document.getElementById('dueDel').style.visibility = r ? '' : 'hidden';
+  duePickDraw();
+  document.getElementById('dueOverlay').classList.add('show');
 }
-document.getElementById('reminderBtn').addEventListener('click', openReminderPicker);
-document.getElementById('reminderInput').addEventListener('change', (e) => {
-  if(!e.target.value) return;
-  editingNote.reminderAt = new Date(e.target.value).getTime();
+function bellSave(on){
+  if(!editingNote){ duePickClose(); return; }
+  if(on){
+    duePickReadTime();
+    const p = duePick.sel.split('-').map(Number), at = new Date(p[0], p[1] - 1, p[2], Math.floor(duePick.hm / 60), duePick.hm % 60).getTime();
+    if(at <= Date.now()){ showToast('Это время уже прошло', 2500); return; }
+    editingNote.reminderAt = at;
+    editingNote.reminderText = document.getElementById('dueNote').value.trim();
+  } else { editingNote.reminderAt = null; editingNote.reminderText = ''; }
+  duePickClose();
   updateReminderBadge();
   pushHistory();
-  // Сразу же предлагаем поставить настоящий будильник — чтобы не забыть нажать
-  // на значок 📱 отдельно. Пометка в приложении сама по себе не звонит.
-  setPhoneAlarm(editingNote.reminderAt, editingNote.title || editingNote.text || 'Мой Рейс');
-});
-// Ставит настоящий будильник в приложении "Часы" на телефоне — сработает, даже
-// если само приложение "Мой Рейс" закрыто. Открывается через системную ссылку
-// intent:, которую понимает штатное приложение будильника Android.
-function setPhoneAlarm(ts, message){
-  const d = new Date(ts);
-  const shortMsg = (message || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Мой Рейс';
-  const intentUrl = 'intent://#Intent;action=android.intent.action.SET_ALARM;' +
-    'i.android.intent.extra.alarm.HOUR=' + d.getHours() + ';' +
-    'i.android.intent.extra.alarm.MINUTES=' + d.getMinutes() + ';' +
-    'S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(shortMsg) + ';' +
-    'B.android.intent.extra.alarm.SKIP_UI=false;end';
-  window.location.href = intentUrl;
 }
+document.getElementById('reminderBtn').addEventListener('click', openReminderPicker);
+document.getElementById('dueNote').addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
 
 // ==================== СРОК ОПЛАТЫ ====================
 // Праздники РФ по ст. 112 ТК РФ — фиксированные даты (месяц, день), повторяются каждый год.
@@ -15091,15 +15082,16 @@ function incFinishSwipe(e){
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
 // ---- Окно «Оплата до»: календарь. Точки — дни, когда уже ждём оплату; под календарём — от кого и сколько в выбранный день ----
-const duePick = { id: null, sel: null, y: 0, m: 0, hm: null, common: 720 };   // hm — своё время напоминания (минуты от полуночи по часам телефона), null — общее из «Уведомлений в Max»
+const duePick = { id: null, sel: null, y: 0, m: 0, hm: null, common: 720, bell: false };   // hm — своё время напоминания (минуты от полуночи по часам телефона), null — общее из «Уведомлений в Max»
 const DUE_MON = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 function duePickOpen(id){
   const n = notes.find(x => String(x.id) === String(id)); if(!n) return;
   const d = new Date(n.dueAt || Date.now());
   document.getElementById('dueCap').textContent = 'Оплата до';
+  duePick.bell = false;
   duePick.id = String(n.id); duePick.sel = n.dueAt ? dueYmd(n.dueAt) : null; duePick.y = d.getFullYear(); duePick.m = d.getMonth();
   duePick.hm = dueHmOf(n);
-  document.getElementById('dueBox').classList.remove('time');
+  document.getElementById('dueBox').className = '';
   // общее время (по умолчанию 12:00) нужно, чтобы барабаны открылись на нём
   try{ if(currentUID) db.collection('users').doc(currentUID).collection('maxLink').doc('state').get().then(st => { const h = st.exists ? Number(st.data().payHour) : NaN; if(h >= 6 && h <= 20) duePick.common = h * 60; }).catch(() => {}); }catch(e){}
   document.getElementById('dueDel').style.visibility = n.dueAt ? '' : 'hidden';
@@ -15123,6 +15115,7 @@ function dueWheel(id, count, step, copies){
     if(was >= 0) [-1, 0, 1].forEach(d => { const r = rows[was + 2 + d]; if(r) r.className = ''; });
     [-1, 0, 1].forEach(d => { const r = rows[k + 2 + d]; if(r) r.className = d ? 'n' : 'on'; });
     was = k; w.i = k % count;
+    if(w.on) w.on();
   };
   w.set = (k) => { el.scrollTop = (mid + k) * DUE_ROW; paint(); };
   el.addEventListener('scroll', () => { paint(); w.moved = true; clearTimeout(t); t = setTimeout(() => { if(el.clientHeight && Math.abs(was - mid) > count) w.set(w.i); }, 220); }, { passive: true });
@@ -15135,26 +15128,31 @@ function duePickTime(on){
   if(on){
     if(!duePick.sel) return;
     box.classList.add('time');
-    if(!dueWh){ dueWh = dueWheel('dueH', 24, 1, 7); dueWm = dueWheel('dueM', 12, 5, 13); }
+    if(!dueWh){ dueWh = dueWheel('dueH', 24, 1, 7); dueWm = dueWheel('dueM', 12, 5, 13); dueWh.on = dueWm.on = () => { if(duePick.bell && !duePick.setting){ duePickReadTime(); duePickTitle(); } }; }
     const v = duePick.hm == null ? duePick.common : duePick.hm;
-    dueWh.set(Math.floor(v / 60)); dueWm.set(Math.floor((v % 60) / 5));
+    duePick.setting = true; dueWh.set(Math.floor(v / 60)); dueWm.set(Math.floor((v % 60) / 5)); duePick.setting = false;
   } else { duePickReadTime(); box.classList.remove('time'); }
-  document.getElementById('dueCap').textContent = on ? 'Напомнить' : 'Оплата до';
+  document.getElementById('dueCap').textContent = on || duePick.bell ? 'Напомнить' : 'Оплата до';
 }
 function duePickReadTime(){   // не трогал или оставил общее время — своё не записываем
   if(!document.getElementById('dueBox').classList.contains('time')) return;
   const v = dueWh.i * 60 + dueWm.i * 5;
-  duePick.hm = v === duePick.common ? null : v;
+  duePick.hm = !duePick.bell && v === duePick.common ? null : v;
 }
 function duePickClose(){ document.getElementById('dueOverlay').classList.remove('show'); duePick.id = null; }
+function duePickTitle(){   // у колокольчика рядом с датой видно и время
+  const t = duePick.sel ? duePick.sel.split('-').map(Number) : null, td = t ? new Date(t[0], t[1] - 1, t[2]) : null, v = duePick.hm;
+  document.getElementById('dueTitle').textContent = !td ? 'Выберите день' : ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][td.getDay()] + ', ' + formatDueDate(td.getTime()) +
+    (duePick.bell ? ' · ' + String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0') : '');
+}
 function duePickDraw(){
   const today = dueYmd(Date.now()), byDay = {}, now = new Date();
-  notes.forEach(n => {
+  if(!duePick.bell) notes.forEach(n => {
     if(!n || n.trashed || n.archived || n.stage === 'superseded' || !n.dueAt || String(n.id) === duePick.id || getPaymentStatus(n) === 'full') return;
     const k = dueYmd(n.dueAt); (byDay[k] = byDay[k] || []).push(n);
   });
   const t = duePick.sel ? duePick.sel.split('-').map(Number) : null, td = t ? new Date(t[0], t[1] - 1, t[2]) : null;
-  document.getElementById('dueTitle').textContent = td ? ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][td.getDay()] + ', ' + formatDueDate(td.getTime()) : 'Выберите день';
+  duePickTitle();
   document.getElementById('dueMonth').textContent = DUE_MON[duePick.m] + ' ' + duePick.y;
   document.getElementById('duePrev').disabled = duePick.y * 12 + duePick.m <= now.getFullYear() * 12 + now.getMonth();
   document.getElementById('dueOk').disabled = document.getElementById('dueGoTime').disabled = !duePick.sel;
@@ -15196,6 +15194,7 @@ document.getElementById('dueOverlay').addEventListener('click', (e) => {
     const d = new Date(duePick.y, duePick.m + (e.target.id === 'dueNext' ? 1 : -1), 1);
     duePick.y = d.getFullYear(); duePick.m = d.getMonth(); duePickDraw(); return;
   }
+  if(duePick.bell && (e.target.id === 'dueOk' || e.target.id === 'dueDel')){ bellSave(e.target.id === 'dueOk'); return; }
   if(e.target.id === 'dueOk' && duePick.sel) duePickSave(duePick.sel);
   else if(e.target.id === 'dueDel') duePickSave(null);
 });
