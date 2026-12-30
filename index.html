@@ -389,6 +389,7 @@
   .drawer{position:absolute;top:0;left:0;bottom:0;width:250px;background:var(--surface);z-index:31;
     transform:translateX(-100%);transition:transform .2s ease;padding:16px 0;}
   .drawer.show{transform:translateX(0);}
+  .drawer:not(.show){box-shadow:none !important;}   /* спрятанное меню не бросает тень на левый край экрана */
   .drawer .brand{font-size:17px;font-weight:600;padding:8px 20px 18px;}
   .drawer button{display:flex;align-items:center;gap:18px;width:100%;background:none;border:none;
     text-align:left;padding:11px 20px;font-size:14px;color:var(--ink);cursor:pointer;border-radius:0 20px 20px 0;}
@@ -1678,6 +1679,8 @@
   .phone:not([data-theme="dark"]) header,.phone:not([data-theme="dark"]) .pstrip{background:#e9edf3;}
   .phone:not([data-theme="dark"]) .pstrip{border-bottom:1px solid #d3d9e3;padding-bottom:9px;}
   .phone:not([data-theme="dark"]) .pstrip-bar{background:#d3dae6;}
+  /* строка месяца — справка, а не кнопка: бледнее и без жирного, чтобы палец не тянулся к ней вместо статусов */
+  .phone:not([data-theme="dark"]) .pstrip-row,.phone:not([data-theme="dark"]) .pstrip-mon,.phone:not([data-theme="dark"]) .pstrip-sum,.phone:not([data-theme="dark"]) .pstrip-sum b,.phone:not([data-theme="dark"]) .pstrip-days,.phone:not([data-theme="dark"]) .pstrip-arr{font-weight:400;color:#6B7482;}
   .phone:not([data-theme="dark"]) .search{background:#f6f8fb;}
 
   #cargoToggle.cargo-toggle{position:static;display:flex;gap:0;margin:0;padding:0;background:var(--surface);box-shadow:none;border:none;border-bottom:1px solid var(--line);flex-shrink:0;}
@@ -1717,14 +1720,16 @@
   .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="delivered"]{--tln:#6B7482;}
   .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="new"]{--tln:#1B8040;}
   .phone:not([data-theme="dark"]) #cargoToggle.cargo-toggle{background:#E9EDF3;border-bottom-color:#C3CCD8;}   /* тот же светлый цвет, что у шапки и строки с часами */
-  #cargoToggle.cargo-toggle{justify-content:space-between;padding:4px 10px;}
+  #cargoToggle.cargo-toggle{justify-content:space-between;padding:9px 10px 4px;}
   #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{height:44px;min-height:44px;padding:0;border:0;font-size:clamp(11.5px,3.7vw,15.3px);font-weight:500;text-transform:uppercase;letter-spacing:0;justify-content:center;}
   #cargoToggle:has(.cw) .cargo-btn,#cargoToggle:has(.cw) .cargo-btn.active{height:48px;min-height:48px;padding-bottom:18px;}   /* есть тонны хоть под одним словом — все слова на одной линии */
   #cargoToggle .cargo-btn{color:#3F4B5E;z-index:0;}
   .phone[data-theme="dark"] #cargoToggle .cargo-btn{color:var(--muted);}
   #cargoToggle .cargo-btn.active,.phone[data-theme="dark"] #cargoToggle .cargo-btn.active{color:var(--ink);z-index:1;}
   #cargoToggle .cargo-btn .cw,#cargoToggle .cargo-btn.active .cw{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:15px;line-height:17px;font-weight:700;text-transform:none;color:var(--ink);}
-  #cargoToggle .cargo-btn::before,#cargoToggle .cargo-btn.active::before{display:none;}
+  /* невидимая зона нажатия: вся высота полосы и промежутки между словами */
+  #cargoToggle .cargo-btn::before,#cargoToggle .cargo-btn.active::before{content:"";display:block;position:absolute;left:-12px;right:-12px;top:-9px;bottom:-4px;width:auto;height:auto;margin:0;background:none;-webkit-mask:none;mask:none;}
+  #cargoToggle .cargo-btn:last-child::before,#cargoToggle .cargo-btn.active:last-child::before{right:-10px;}
   #cargoToggle .cargo-btn.active::after{content:"";display:block;position:absolute;left:0;right:0;top:auto;bottom:-4px;width:auto;height:2.3px;border-radius:2px 2px 0 0;background:var(--tln);}
 
   #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
@@ -1970,7 +1975,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 18:37 (светлый верх, крупные статусы и тонны)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 19:04 (статусы легче нажимать, нет тени слева)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
