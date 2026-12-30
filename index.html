@@ -1707,12 +1707,12 @@
   #cargoToggle .cargo-btn::before{display:inline-block;content:"";position:static;width:16px;height:16px;margin:0;flex:none;background:currentColor;-webkit-mask:var(--tic) center/contain no-repeat;mask:var(--tic) center/contain no-repeat;}
   #cargoToggle .cargo-btn.active::after{left:8px;right:8px;width:auto;margin:0;height:3px;bottom:0;border-radius:2px;background:var(--tcol);-webkit-mask:none;mask:none;}
   @media (max-width:385px){ #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{font-size:13px;padding:0 5px 12px;gap:3px;} #cargoToggle .cargo-btn::before{width:14px;height:14px;} }
-  /* Версия 29.12: крупные слова без значков и линии; нажатая вкладка — в скруглённом прямоугольнике цвета своей ленты (у всех одна высота), тонны — под словом */
-  #cargoToggle .cargo-btn{--tbg:#2f343b;--tbd:#4a4f57;}
-  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="proc"]{--tbg:#FFF9E6;--tbd:#E9CF7C;}
-  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="new"]{--tbg:#EAF7ED;--tbd:#A5D6B2;}
-  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="going"]{--tbg:#EAF3FD;--tbd:#A9C7EE;}
-  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="delivered"]{--tbg:#E5E9F0;--tbd:#BFC7D3;}
+  /* Версия 29.12: крупные слова без значков и линии; под открытой вкладкой — полоска цвета статуса (--tln) вплотную к ленте, тонны — под словом */
+  #cargoToggle .cargo-btn{--tln:#8b94a3;}
+  #cargoToggle .cargo-btn[data-cargo="proc"]{--tln:#E3A90B;}
+  #cargoToggle .cargo-btn[data-cargo="new"]{--tln:#2FA45A;}
+  #cargoToggle .cargo-btn[data-cargo="going"]{--tln:#2F7DF0;}
+  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="delivered"]{--tln:#6B7482;}
   #cargoToggle.cargo-toggle{justify-content:space-between;padding:4px 11px;}
   #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{height:44px;min-height:44px;padding:0 2px;border:0;font-size:clamp(12.5px,3.88vw,16px);letter-spacing:-.15px;justify-content:center;}
   #cargoToggle .cargo-btn:has(.cw),#cargoToggle .cargo-btn.active:has(.cw){padding-bottom:12px;}
@@ -1720,8 +1720,8 @@
   .phone[data-theme="dark"] #cargoToggle .cargo-btn{color:var(--muted);}
   #cargoToggle .cargo-btn.active,.phone[data-theme="dark"] #cargoToggle .cargo-btn.active{color:var(--ink);z-index:1;}
   #cargoToggle .cargo-btn .cw,#cargoToggle .cargo-btn.active .cw{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:12px;line-height:13px;font-weight:700;color:inherit;}
-  #cargoToggle .cargo-btn::before,#cargoToggle .cargo-btn.active::after{display:none;}
-  #cargoToggle .cargo-btn.active::before{display:block;position:absolute;z-index:-1;left:-7px;right:-7px;top:2px;bottom:2px;width:auto;height:auto;border-radius:13px;border:1px solid var(--tbd);background:var(--tbg);-webkit-mask:none;mask:none;}
+  #cargoToggle .cargo-btn::before,#cargoToggle .cargo-btn.active::before{display:none;}
+  #cargoToggle .cargo-btn.active::after{content:"";display:block;position:absolute;left:0;right:0;top:auto;bottom:-4px;width:auto;height:4px;border-radius:4px 4px 0 0;background:var(--tln);}
 
   #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
   #topTabs .top-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 4px 6px;border-radius:16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#6e788a;}
@@ -1739,7 +1739,7 @@
   .cargo-fold svg{pointer-events:none;}
   .phone[data-theme="dark"] .cargo-fold{color:#B6BDC8;}
   .phone.kbd .cargo-fold{display:none !important;}
-  /* Бледный цвет статуса — вокруг заявок и полоской под последней (10px, как между заявками), ниже белый фон; «Доставлено» — серый на весь экран. Только «Грузы», светлая тема. Те же цвета — у нажатой вкладки (--tbg) */
+  /* Бледный цвет статуса — вокруг заявок и полоской под последней (10px, как между заявками), ниже белый фон; «Доставлено» — серый на весь экран. Только «Грузы», светлая тема. */
   .phone:not([data-theme="dark"]) #main[data-ctab="proc"]{background:#fff;}
   .phone:not([data-theme="dark"]) #main[data-ctab="proc"] > #content:has(.note){background:#FFF9E6;}
   .phone:not([data-theme="dark"]) #main[data-ctab="new"]{background:#fff;}
@@ -1957,7 +1957,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 16:46 (цвет до последней заявки, цветные значки статусов)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 17:01 (полоска цвета статуса под вкладкой)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
