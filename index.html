@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" id="themeColorMeta" content="#e9edf3">
 <title>В рейсе</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -1714,15 +1715,17 @@
   #cargoToggle .cargo-btn[data-cargo="new"]{--tln:#2FA45A;}
   #cargoToggle .cargo-btn[data-cargo="going"]{--tln:#2F7DF0;}
   .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="delivered"]{--tln:#6B7482;}
-  #cargoToggle.cargo-toggle{justify-content:space-between;padding:4px 11px;}
-  #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{height:44px;min-height:44px;padding:0 2px;border:0;font-size:clamp(12.5px,3.88vw,16px);letter-spacing:-.15px;justify-content:center;}
-  #cargoToggle .cargo-btn:has(.cw),#cargoToggle .cargo-btn.active:has(.cw){padding-bottom:12px;}
-  #cargoToggle .cargo-btn{color:#5B6472;z-index:0;}
+  .phone:not([data-theme="dark"]) #cargoToggle .cargo-btn[data-cargo="new"]{--tln:#1B8040;}
+  .phone:not([data-theme="dark"]) #cargoToggle.cargo-toggle{background:#E9EDF3;border-bottom-color:#C3CCD8;}   /* тот же светлый цвет, что у шапки и строки с часами */
+  #cargoToggle.cargo-toggle{justify-content:space-between;padding:4px 10px;}
+  #cargoToggle .cargo-btn,#cargoToggle .cargo-btn.active{height:44px;min-height:44px;padding:0;border:0;font-size:clamp(11.5px,3.7vw,15.3px);font-weight:500;text-transform:uppercase;letter-spacing:0;justify-content:center;}
+  #cargoToggle:has(.cw) .cargo-btn,#cargoToggle:has(.cw) .cargo-btn.active{height:48px;min-height:48px;padding-bottom:18px;}   /* есть тонны хоть под одним словом — все слова на одной линии */
+  #cargoToggle .cargo-btn{color:#3F4B5E;z-index:0;}
   .phone[data-theme="dark"] #cargoToggle .cargo-btn{color:var(--muted);}
   #cargoToggle .cargo-btn.active,.phone[data-theme="dark"] #cargoToggle .cargo-btn.active{color:var(--ink);z-index:1;}
-  #cargoToggle .cargo-btn .cw,#cargoToggle .cargo-btn.active .cw{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:12px;line-height:13px;font-weight:700;color:inherit;}
+  #cargoToggle .cargo-btn .cw,#cargoToggle .cargo-btn.active .cw{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:15px;line-height:17px;font-weight:700;text-transform:none;color:var(--ink);}
   #cargoToggle .cargo-btn::before,#cargoToggle .cargo-btn.active::before{display:none;}
-  #cargoToggle .cargo-btn.active::after{content:"";display:block;position:absolute;left:14%;right:14%;top:auto;bottom:-4px;width:auto;height:3px;border-radius:3px 3px 0 0;background:var(--tln);}
+  #cargoToggle .cargo-btn.active::after{content:"";display:block;position:absolute;left:0;right:0;top:auto;bottom:-4px;width:auto;height:2.3px;border-radius:2px 2px 0 0;background:var(--tln);}
 
   #topTabs.top-tabs{display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#eef1f5;border-top:1px solid #cfd6e0;border-bottom:0;box-shadow:none;flex-shrink:0;}
   #topTabs .top-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 4px 6px;border-radius:16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#6e788a;}
@@ -1967,7 +1970,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 18:01 (нижнее меню не уходит за край)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 18:37 (светлый верх, крупные статусы и тонны)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -21463,6 +21466,8 @@ if(isNativeApp()) setupNativeBackButton();
 // вообще нет, там управляет сама ОС/браузер. Требует плагин
 // @capacitor/status-bar — см. инструкцию по сборке.
 function syncNativeStatusBar(isDark){
+  // сайт и установленное с сайта приложение: светлая тема — цвет шапки, тёмная — прежний синий
+  const tcm = document.getElementById('themeColorMeta'); if(tcm) tcm.setAttribute('content', isDark ? '#3d5a80' : '#e9edf3');
   if(!isNativeApp()) return;
   const StatusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
   if(!StatusBar) return;
@@ -21470,7 +21475,7 @@ function syncNativeStatusBar(isDark){
   // Цвета ниже — ориентировочные (под общую сине-серую палитру приложения).
   // Точный цвет стоит свести с theme_color в manifest.json, чтобы строка
   // состояния совпадала с тем, что уже видно при установке как PWA.
-  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#ffffff' }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: isDark ? '#17191c' : '#e9edf3' }).catch(() => {});
 }
 document.getElementById('themeToggleBtn')?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -21485,7 +21490,7 @@ document.getElementById('themeToggleBtn')?.addEventListener('click', (e) => {
   }
   syncNativeStatusBar(!isDark);
 });
-if(isNativeApp()) syncNativeStatusBar(document.querySelector('.phone').getAttribute('data-theme') === 'dark');
+syncNativeStatusBar(document.querySelector('.phone').getAttribute('data-theme') === 'dark');
 
 document.getElementById('logoutBtn')?.addEventListener('click', (e) => {
   e.stopPropagation();
