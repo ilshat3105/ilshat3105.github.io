@@ -1872,8 +1872,8 @@
   <div class="cargo-toggle" id="cargoToggle" style="display:none;">
     <button type="button" class="cargo-btn" data-cargo="proc">В процессе</button>
     <button type="button" class="cargo-btn" data-cargo="new">Новые</button>
-    <button type="button" class="cargo-btn active" data-cargo="going">Загружено</button>
-    <button type="button" class="cargo-btn" data-cargo="delivered">Выполненные</button>
+    <button type="button" class="cargo-btn active" data-cargo="going">Загружен</button>
+    <button type="button" class="cargo-btn" data-cargo="delivered">Доставлен</button>
   </div>
 
   <main id="main">
@@ -1946,7 +1946,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 07:50 (вкладки одной высоты, фон ленты на весь экран)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 07:59 (статусы «Загружен» и «Доставлен», вкладки одной высоты)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -2132,7 +2132,7 @@
     <div class="editor-fields">
       <div class="ed-numrow"><div class="ed-num" id="edNum" style="display:none;"></div><button type="button" class="ed-copy" id="edCopyBtn" aria-label="Копировать заявку"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></button></div>
       <div class="ed-reminder-badge" id="edReminderBadge" style="display:none;"></div>
-      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Загружено»</button>
+      <button type="button" class="ed-undeliver" id="edUndeliverBtn">↩ Вернуть в «Загружен»</button>
     </div>
     <div class="editor-body">
       <textarea class="body" id="bodyInput" placeholder="Заметка..."></textarea>
@@ -5777,7 +5777,7 @@ function firmPanelOpenHtml(n){
 function firmRelCardsHtml(list){
   return list.map(n => {
     const status = getPaymentStatus(n);
-    const statusLabel = n.archived ? 'В архиве' : 'Загружено';
+    const statusLabel = n.archived ? 'В архиве' : 'Загружен';
     const route = n.title || (n.text || '').split('\n')[0].replace(/^Груз:\s*/, '') || 'Без названия';
     const amountLine = !n.amount ? '<span style="font-size:12.5px;font-weight:600;color:var(--muted);">Сумма не указана</span>'
       : status === 'partial' ? `${formatAmount(n.paidAmount || 0)} из ${formatAmount(n.amount)}` : formatAmount(n.amount);
@@ -5812,7 +5812,7 @@ function firmPanelHtml(list){
   return '<div class="firm-panel">' + list.map(x => {
     let ttl = '';
     try{ ttl = x.title ? (cargoOrderOk(x.text) ? cargoRouteClean(x.title) : x.title) : ''; }catch(e){ ttl = x.title || ''; }
-    const st = x.delivered ? 'Доставлено' : (x.archived ? 'В архиве' : 'Загружено');
+    const st = x.delivered ? 'Доставлен' : (x.archived ? 'В архиве' : 'Загружен');
     return '<div class="firm-row" data-firmgo="' + x.id + '"><div class="firm-row-top"><span>' + (x.number ? '№' + escapeHtml(String(x.number)) : '') + (x.createdAt ? ' · ' + escapeHtml(formatNoteDate(x.createdAt)) : '') + '</span><span>' + st + '</span></div>'
       + '<div class="firm-row-main"><b>' + escapeHtml(ttl || 'Заявка') + '</b>' + (x.amount ? '<b>' + escapeHtml(String(formatAmount(x.amount))) + '</b>' : '') + '</div></div>';
   }).join('') + '</div>';
@@ -6392,7 +6392,7 @@ function swpEnsure(g, dir){
     : (n.delivered
         ? [null, { cls: 'zg', ic: '✓', t: 'Снять «доставлен»', th: g.T1 }]
         // длинный свайп влево: доставлен + оплачен остаток (дата поступления — сегодня)
-        : [null, { cls: 'zg', ic: '✓', t: 'Груз доставлен', th: g.T1 }, { cls: 'zp', ic: '₽', t: 'Доставлено и оплачено', th: g.T3 }]);
+        : [null, { cls: 'zg', ic: '✓', t: 'Груз доставлен', th: g.T1 }, { cls: 'zp', ic: '₽', t: 'Доставлен и оплачен', th: g.T3 }]);
 }
 function swpUpdate(g, dx){
   swpEnsure(g, dx < 0 ? -1 : 1);
@@ -6624,7 +6624,7 @@ function swipeDeliverAndPay(n){
       addPayment(n, rest, null, now); // пересчитывает статус на «Оплачено»
       restPid = newPid();
       n.payments[n.payments.length - 1].pid = restPid;
-      msg = 'Доставлено и оплачено: ' + formatAmount(rest);
+      msg = 'Доставлен и оплачен: ' + formatAmount(rest);
     } else {
       msg = 'Груз доставлен. Уже оплачен полностью — платёж не добавлен';
     }
@@ -6934,7 +6934,7 @@ function finishCardGesture(e){
       n.editedAt = Date.now();
       saveState();
       renderContent();
-      showToast(n.delivered ? 'Груз доставлен — перенесён в «Выполненные»' : 'Груз возвращён в «Загружено»');
+      showToast(n.delivered ? 'Груз доставлен — перенесён в «Доставлен»' : 'Груз возвращён в «Загружен»');
     }
     return;
   }
@@ -14301,7 +14301,7 @@ document.getElementById('edUndeliverBtn').addEventListener('click', () => {
   editingNote.delivered = false;
   editingNote.deliveredAt = null;
   closeEditor(true);
-  showToast('Груз возвращён в «Загружено»');
+  showToast('Груз возвращён в «Загружен»');
 });
 // Кнопка «Сохранить» в редакторе и «Сохранить» в вопросе при «Назад» — одна и та же функция.
 // Запись «В процессе» + прикреплён файл заявки (картинка или PDF; платёжки не в счёт) — после «Сохранить» запись станет «Новой»: спрашиваем заранее
@@ -14480,7 +14480,7 @@ function cargoTonsOf(text){
 }
 // ---- Статус заявки: Создан → Доставляется → Доставлено ----
 // Хранится одним полем stage ('created' | 'going') у заявки; «Доставлено» — по-прежнему delivered. У старых заявок поля нет — они «Доставляется».
-const STAGES = [{ k: 'created', t: 'Новая' }, { k: 'going', t: 'Загружено' }, { k: 'delivered', t: 'Доставлено' }, { k: 'paid', t: 'Доставлено и оплачено' }];
+const STAGES = [{ k: 'created', t: 'Новая' }, { k: 'going', t: 'Загружен', a: 'Загрузился' }, { k: 'delivered', t: 'Доставлен', a: 'Доставил' }, { k: 'paid', t: 'Доставлен и оплачен', a: 'Доставил, оплачено' }];
 function noteStageOf(n){ return n.delivered ? 'delivered' : (n.stage === 'created' ? 'created' : 'going'); }
 const STAGE_ICONS = {
   created: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 9h1M9 13h6M9 17h6"/>',
@@ -14523,7 +14523,7 @@ function stageSet(id, st){
   n.editedAt = Date.now();
   saveState();
   renderContent();
-  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Выполненные»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
+  showToast(st === 'delivered' ? 'Груз доставлен — перенесён в «Доставлен»' : 'Статус: ' + (STAGES.find(x => x.k === st) || {}).t);
 }
 const MARK_TAG_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V21"/></svg>';
 function markHelpShow(){
@@ -14543,7 +14543,7 @@ function stageMenuOpen(id, anchor){
   const cur = noteStageOf(n);
   const el = document.createElement('div');
   el.id = 'stageMenu'; el.className = 'stage-menu';
-  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span class="mk-l">' + stageMenuIcon(x.k) + '<span>' + x.t + '</span></span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
+  el.innerHTML = STAGES.map(x => '<button type="button" class="stage-row' + (x.k === cur && !isMark(n) ? ' cur' : '') + '" data-stageset="' + x.k + '"><span class="mk-l">' + stageMenuIcon(x.k) + '<span>' + (x.a || x.t) + '</span></span>' + (x.k === cur && !isMark(n) ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>').join('');
   el.innerHTML += '<div class="stage-row mark-row' + (isMark(n) ? ' cur' : '') + '" role="button" data-stageset="mark"><span class="mk-l">' + MARK_TAG_SVG + '<span>В процессе</span></span><button type="button" class="mark-q" data-markhelp="1" aria-label="Что значит «В процессе»">?</button></div>';
   (document.getElementById('toast').parentNode || document.body).appendChild(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
@@ -14694,7 +14694,7 @@ function cargoTabsUpdate(){
     const html = label + (w ? ' <span class="cw">' + w + '</span>' : '');
     if(b.getAttribute('data-h') !== html){ b.innerHTML = html; b.setAttribute('data-h', html); }
   };
-  set('proc', 'В процессе', ''); set('new', 'Новые', nw); set('going', 'Загружено', gw); set('delivered', 'Выполненные', '');
+  set('proc', 'В процессе', ''); set('new', 'Новые', nw); set('going', 'Загружен', gw); set('delivered', 'Доставлен', '');
 }
 // «Свернуть все»: в ленте остаются маршрут с суммой и вес с грузом. Только показ: заявки, порядок и синхронизация не затрагиваются.
 // Выбор помнит этот телефон (localStorage), в облако не уходит.
@@ -14757,7 +14757,7 @@ function cargoApplyLayout(){
   document.getElementById('content').style.display = del ? 'none' : 'block';
   document.getElementById('incomeSection').style.display = del ? 'block' : 'none';
   document.getElementById('globalFab').style.display = del ? 'none' : 'flex';
-  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: выполненные' : (cargoTab === 'proc' ? 'Поиск: в процессе' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружено'))) : 'Поиск';
+  document.getElementById('searchInput').placeholder = main ? (del ? 'Поиск: доставлен' : (cargoTab === 'proc' ? 'Поиск: в процессе' : (cargoTab === 'new' ? 'Поиск: новые' : 'Поиск: загружен'))) : 'Поиск';
 }
 document.getElementById('monthStartBanner').addEventListener('click', (e) => {
   if(e.target.closest && e.target.closest('#monthStartBannerX')){
@@ -15069,7 +15069,7 @@ incListEl.addEventListener('touchstart', (e) => {
   if(!n || !n.delivered) return;
   const t = e.touches[0];
   incGesture = { id, card, startX: t.clientX, startY: t.clientY, dx: 0, mode: 'pending',
-    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Загружено»', th: 0 }] };
+    override: [null, { cls: 'zb', ic: '↩', t: 'Вернуть в «Загружен»', th: 0 }] };
 }, { passive: true });
 incListEl.addEventListener('touchmove', (e) => {
   const g = incGesture; if(!g) return;
@@ -15102,7 +15102,7 @@ function incFinishSwipe(e){
   rn.editedAt = Date.now();
   saveState();
   renderIncome();
-  showToast('Груз возвращён в «Загружено»');
+  showToast('Груз возвращён в «Загружен»');
 }
 incListEl.addEventListener('touchend', incFinishSwipe);
 incListEl.addEventListener('touchcancel', incFinishSwipe);
