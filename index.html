@@ -1505,6 +1505,7 @@
   @media (max-width:520px){
     body{padding:0;background:var(--bg);}
     .phone{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;}
+    html.app-h .phone,html.app-h #editorOverlay,html.app-h #remOverlay{max-height:var(--app-h);}   /* только при сбое высоты экрана, см. --app-h в коде */
   }
 
 
@@ -1966,7 +1967,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 17:36 (углы карточек меньше, нижняя полоска тоньше)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2026-12-30 18:01 (нижнее меню не уходит за край)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -23078,6 +23079,37 @@ function monthNameOf(key){
   const [y, m] = key.split('-').map(Number);
   return MONTHS_FULL[m - 1];
 }
+
+// Нижнее меню уезжало за край: в установленном приложении Chrome иногда прибавляет к высоте экрана 56 точек
+// (высота адресной строки, которой здесь нет). Помним наибольшую настоящую высоту и такую прибавку не берём.
+(function(){
+  try{
+    const app = ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true;
+    if(!app || typeof ResizeObserver === 'undefined' || !(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) return;
+    const root = document.documentElement, probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100dvh;visibility:hidden;pointer-events:none;';
+    document.body.appendChild(probe);
+    let w = 0, good = 0;
+    const fit = () => {
+      const h = probe.getBoundingClientRect().height, nw = window.innerWidth;
+      if(!h) return;
+      if(nw !== w){ w = nw; good = 0; }   // поворот экрана — считаем заново
+      const extra = good ? h - good : 0, fix = extra >= 54 && extra <= 58;
+      if(!fix && h > good) good = h;
+      const was = window.__appH || 0;
+      window.__appH = fix ? good : 0;
+      if(fix) root.style.setProperty('--app-h', good + 'px'); else root.style.removeProperty('--app-h');
+      root.classList.toggle('app-h', fix);
+      if(was !== window.__appH){
+        try{ const vv = window.visualViewport; SD.ev('dev.apph', 'info', fix ? 'Лишняя высота экрана убрана' : 'Высота экрана снова обычная', { dvh: Math.round(h), good: Math.round(good), ih: window.innerHeight, oh: window.outerHeight, vv: vv ? Math.round(vv.height) : 0 }, { src: 'device' }); }catch(_){}
+      }
+    };
+    new ResizeObserver(fit).observe(probe);
+    fit();
+    window.addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', fit);
+  }catch(_){}
+})();
 
 // Подстраивает высоту редактора под реальную видимую область экрана —
 // когда открывается клавиатура, окно уменьшается, и нижняя панель остаётся видна сразу,
