@@ -1973,7 +1973,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 18:40 (защита заявок, этап А: отпечатки)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 21:10 (защита заявок, этап А1: отправка)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -13969,6 +13969,98 @@ function sgbBaseKnown(id){
   const e = sgbBase.get(String(id));
   return e && e[0] === lastSyncedNotes.get(String(id)) ? e : null;
 }
+// ---- Отправка и приём: что считать подтверждённым ----
+// sgbSeen — счётчик приёма по id: растёт, когда из облака пришло что-то новое про заявку (другая версия, удаление).
+// Отправка запоминает его значение; если к ответу оно другое, порядок на сервере неизвестен.
+// sgbUnsure — заявки с неясным результатом отправки: не считаются синхронизированными и целиком повторно не отправляются,
+// пока не прочитана версия с сервера (sgbReconcile). Только в памяти: после перезапуска сверку делает первый снимок.
+// sgbEchoSkipped — версии, показанные Firestore как ещё не подтверждённые (и поэтому пропущенные подпиской).
+const SGB_UNSURE_MAX_MS = 60000;
+let sgbSendGen = -1, sgbUnsureTimer = null, sgbReconciling = false;
+const sgbSeen = new Map(), sgbUnsure = new Map(), sgbEchoSkipped = new Set();
+function sgbSendLoad(){
+  if(sgbSendGen === authGeneration) return;
+  sgbSendGen = authGeneration;
+  sgbSeen.clear(); sgbUnsure.clear(); sgbEchoSkipped.clear(); sgbReconciling = false;
+  if(sgbUnsureTimer){ clearTimeout(sgbUnsureTimer); sgbUnsureTimer = null; }
+}
+function sgbSeenGet(id){ sgbSendLoad(); return sgbSeen.get(String(id)) || 0; }
+function sgbSeenBump(id){ sgbSendLoad(); id = String(id); sgbSeen.set(id, (sgbSeen.get(id) || 0) + 1); }
+function sgbSeenVersion(id, et, fp){ const b = sgbBaseKnown(id); if(!(b && b[0] === et && b[1] === fp)) sgbSeenBump(id); }
+function sgbUnsureAdd(id, sent){ sgbSendLoad(); sgbUnsure.set(String(id), { sent: sent || null, tries: 0 }); sgbReconcileSoon(0); }
+function sgbIsUnsure(id){ sgbSendLoad(); return sgbUnsure.has(String(id)); }
+function sgbReconcileSoon(ms){
+  if(sgbUnsureTimer || sgbReconciling) return;
+  sgbUnsureTimer = setTimeout(() => { sgbUnsureTimer = null; sgbReconcile(); }, ms);
+}
+// Сервер отказал и точно ничего не записал. Любая другая ошибка — результат неизвестен.
+function sgbSendRefused(e){
+  return ['permission-denied', 'unauthenticated', 'invalid-argument', 'failed-precondition', 'not-found', 'resource-exhausted'].indexOf(String(e && e.code || '').replace(/^firestore\//, '')) !== -1;
+}
+// Ответ сервера на отправленную заявку. Если за время отправки из облака пришло другое — принятое не откатываем.
+function sgbSendConfirmed(op){
+  if(sgbSeenGet(op.id) === op.seen){ lastSyncedNotes.set(op.id, op.et); sgbRecordBase(op.id, op.et, op.fp, true); return; }
+  const b = sgbBaseKnown(op.id);
+  if(b && b[0] === op.et && b[1] === op.fp) return;   // пришла наша же версия — всё сошлось
+  sgbUnsureAdd(op.id, { et: op.et, fp: op.fp });
+}
+// Читает с сервера заявки с неясным результатом и решает по фактическому содержимому. Ничего не отправляет сама.
+async function sgbReconcile(){
+  sgbSendLoad();
+  if(sgbReconciling || !currentUID || !sgbUnsure.size) return;
+  sgbReconciling = true;
+  const uid = currentUID, gen = authGeneration, ids = Array.from(sgbUnsure.keys());
+  const same = () => currentUID === uid && authGeneration === gen;
+  let released = 0;
+  try{
+    for(let i = 0; i < ids.length && same(); i += 20){
+      const done = await Promise.all(ids.slice(i, i + 20).map(id => sgbReconcileOne(id, uid, same).catch(() => false)));
+      if(same()) released += done.filter(Boolean).length;
+    }
+  } finally { if(same()) sgbReconciling = false; }
+  if(!same()) return;
+  if(released){
+    persistSyncedNotesMap();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){}
+    renderContent();
+    scheduleCloudSave();   // обычная отправка сама решит, осталось ли что отправлять
+  }
+  if(sgbUnsure.size){
+    let t = Infinity; sgbUnsure.forEach(u => { t = Math.min(t, u.tries); });
+    sgbReconcileSoon(Math.min(SGB_UNSURE_MAX_MS, 2000 * Math.pow(2, Math.min(t, 6))));
+  }
+}
+async function sgbReconcileOne(id, uid, same){   // true — разобрались, заявка снова идёт обычным путём
+  const u = sgbUnsure.get(id);
+  if(!u) return false;
+  u.tries++;
+  if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)){ sgbUnsure.delete(id); return true; }   // дальше версию проверит транзакция
+  const seen = sgbSeenGet(id);
+  const snap = await sgbWithTimeout(db.collection('users').doc(uid).collection('notes').doc(id).get({ source: 'server' }), SGB_OP_TIMEOUT_MS);
+  if(!same() || sgbUnsure.get(id) !== u) return false;
+  if((snap.metadata && snap.metadata.hasPendingWrites) || sgbSeenGet(id) !== seen) return false;   // ответ не окончательный или уже устарел
+  const release = () => { sgbUnsure.delete(id); return true; };
+  const idx = notes.findIndex(n => String(n.id) === id);
+  if(!snap.exists || idx === -1) return release();   // удаление — дело подписки; затирать на сервере нечего
+  const d = snap.data(), et = d.editedAt || d.createdAt || 0, fp = sgbFp(d), local = notes[idx];
+  const why = sgbUnsentReason(id, local, d), b = sgbBaseKnown(id);
+  const known = ap => { lastSyncedNotes.set(id, et); sgbRecordBase(id, et, fp, true, ap); };
+  if(!why && sgbFp(local) !== fp){
+    // Здесь уже принята другая облачная версия, а на сервере осталась наша отправка поверх неё: принятую сохраняем в копию.
+    const r0 = await sgbBackup({ reason: 'reconcile.replaced', noteId: id, num: local.number, notes: [{ role: 'local', note: local }], skipKeys: new Set(sgbFileRefs(d).map(k => k.kind + ':' + k.id)) });
+    const n0 = notes.find(n => String(n.id) === id);
+    if(!same() || sgbUnsure.get(id) !== u || !r0.ok || sgbSeenGet(id) !== seen || n0 !== local || sgbUnsentReason(id, local, d)) return false;
+  }
+  if(!why){ fillMissingPhotosFromLocal(d, local); notes[notes.indexOf(local)] = d; known(sgbFp(d)); return release(); }   // здесь нет ничего неотправленного
+  if(u.sent && u.sent.et === et && u.sent.fp === fp){ known(); return release(); }   // на сервере ровно то, что мы отправили
+  if(b && b[0] === et && b[1] === fp) return release();   // сервер не менялся: нашу отправку он не записал, отправим обычным путём
+  if(et >= (local.editedAt || local.createdAt || 0)){ sgbUnsure.delete(id); sgbDeferReplace(id, d, et, 'reconcile', why, true); return true; }
+  // здесь более новая правка, а на сервере чужая версия: сначала копия чужой
+  const r = await sgbBackup({ reason: 'reconcile.theirs', noteId: id, num: d.number, notes: [{ role: 'theirs', note: d }] });
+  if(!same() || sgbUnsure.get(id) !== u || !r.ok || sgbSeenGet(id) !== seen) return false;
+  known();
+  return release();
+}
 // Подтверждённый снимок: дописываем базу тем заявкам, у которых её нет (содержимое раньше пришло из кэша телефона).
 // Заявки не меняются и никуда не отправляются.
 function sgbBaseFromConfirmed(docs){
@@ -13979,7 +14071,17 @@ function sgbBaseFromConfirmed(docs){
         if(!job.confirmed){ const x = d.data(); if((x.editedAt || x.createdAt || 0) === job.incomingEt && sgbFp(x) === job.fp) job.confirmed = true; }
         return;
       }
-      if(notesPendingVersionCheck.has(id) || sgbBaseKnown(id)) return;
+      if(notesPendingVersionCheck.has(id)) return;
+      if(sgbEchoSkipped.delete(id) && !cloudSaveInFlight){
+        // Отправку прошлого запуска Firestore довёл сам: событие «изменилось» по ней уже не придёт.
+        const x = d.data(), et = x.editedAt || x.createdAt || 0, n = notes.find(k => String(k.id) === id);
+        if(n && lastSyncedNotes.get(id) !== et){
+          if((n.editedAt || n.createdAt || 0) === et && sgbFp(n) === sgbFp(x)){ lastSyncedNotes.set(id, et); sgbRecordBase(id, et, sgbFp(x), true); }
+          else sgbUnsureAdd(id);
+          return;
+        }
+      }
+      if(sgbBaseKnown(id)) return;
       const x = d.data(), et = x.editedAt || x.createdAt || 0;
       if(lastSyncedNotes.get(id) === et) sgbRecordBase(id, et, sgbFp(x), true);
     });
@@ -14662,6 +14764,7 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       const finishApply = () => {
         const li = notes.findIndex(n => String(n.id) === id);
         if(li === -1) notes.unshift(finalNote); else notes[li] = finalNote;
+        sgbSeenBump(id);
         lastSyncedNotes.set(id, newEt);
         sgbRecordBase(id, newEt, sentFp, true);
         persistSyncedNotesMap();
@@ -14772,9 +14875,11 @@ function handleVersionConflict(note, expectedServerEditedAt, err, liveUI){
     { const pe = notesPendingVersionCheck.get(id); editorDropDraftFiles([note, pe && pe.draft, idx !== -1 ? notes[idx] : null], serverExists === false ? null : serverData); }
     if(serverExists === false){
       if(idx !== -1) notes.splice(idx, 1);
+      sgbSeenBump(id);
       lastSyncedNotes.delete(id);
     } else {
       if(idx === -1) notes.unshift(serverData); else notes[idx] = serverData;
+      sgbSeenBump(id);
       lastSyncedNotes.set(id, serverEt);
       sgbRecordBase(id, serverEt, sgbFp(serverData), true);
     }
@@ -14832,9 +14937,11 @@ function presentSyncConflictChoice(note){
     if(!serverExists || serverData) editorDropDraftFiles([note, entry && entry.draft, idx !== -1 ? notes[idx] : null], serverExists ? serverData : null);
     if(!serverExists){
       if(idx !== -1) notes.splice(idx, 1);
+      sgbSeenBump(id);
       lastSyncedNotes.delete(id);
     } else if(serverData){
       if(idx === -1) notes.unshift(serverData); else notes[idx] = serverData;
+      sgbSeenBump(id);
       lastSyncedNotes.set(id, serverEt);
       sgbRecordBase(id, serverEt, sgbFp(serverData), false);
     } else if(idx !== -1){
@@ -20523,15 +20630,19 @@ function flushCloudSave(){
     // заявку.
     if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return;
     if(sgbHeld(id)) return;   // копия не сохранилась, замена отменена — устаревшую локальную заявку целиком поверх облака не отправляем
+    if(sgbIsUnsure(id)) return;   // результат прошлой отправки неясен: сначала сверка с сервером
     const et = n.editedAt || n.createdAt || 0;
     if(lastSyncedNotes.get(id) !== et){
-      ops.push({ ref: notesRef.doc(id), action: 'set', data: sanitizeNoteForCloud(n), id, et, kind: 'note', fp: sgbFp(n) });
+      // Отдельная копия: и отправка, и отпечаток — из неё. Правка живой заявки после этого места в эту отправку не попадёт.
+      const data = JSON.parse(JSON.stringify(sanitizeNoteForCloud(n)));
+      ops.push({ ref: notesRef.doc(id), action: 'set', data, id, et, kind: 'note', fp: sgbFp(data), seen: sgbSeenGet(id) });
     }
   });
   const localNoteIds = new Set(notes.filter(n => n && n.id != null).map(n => String(n.id)));
   lastSyncedNotes.forEach((et, id) => {
     // та же причина, что и выше — не трогаем, пока не подтверждено
     if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return;
+    if(sgbIsUnsure(id)) return;
     if(!localNoteIds.has(id)) ops.push({ ref: notesRef.doc(id), action: 'delete', id, kind: 'note' });
   });
 
@@ -20564,7 +20675,7 @@ function flushCloudSave(){
     // Отправлять реально нечего (например, это просто эхо уже известных
     // данных) — раньше в такой ситуации всё равно уходил лишний запрос,
     // из-за чего и была бесконечная "Отправка…". Теперь запроса просто нет.
-    setCloudSyncStatus('synced');
+    setCloudSyncStatus(sgbUnsure.size ? 'pending' : 'synced');
     return Promise.resolve();
   }
 
@@ -20583,8 +20694,14 @@ function flushCloudSave(){
       // если аккаунт сменился прямо между двумя батчами одной и той же
       // отправки — не досылаем остаток в уже чужой документ.
       if(currentUID !== uid || authGeneration !== gen) return Promise.resolve();
-      const batch = db.batch();
+      const batch = db.batch(), sent = [];
       chunk.forEach(op => {
+        if(op.kind === 'note' && op.action === 'set'){
+          // Пока шли предыдущие пачки, из облака пришло другое или заявку взяла проверка версии — старый снимок поверх не шлём.
+          const id = op.id;
+          if(sgbSeenGet(id) !== op.seen || sgbHeld(id) || notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)){ cloudSaveAgainNeeded = true; return; }
+          sent.push(op);
+        }
         if(op.action === 'set') batch.set(op.ref, op.data);
         else batch.delete(op.ref);
       });
@@ -20595,18 +20712,26 @@ function flushCloudSave(){
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }), { merge: true });
       }
-      return batch.commit();
+      // Каждая пачка подтверждается сама: сбой следующей не отменяет то, что сервер уже записал.
+      return batch.commit().then(() => {
+        if(currentUID !== uid || authGeneration !== gen) return;
+        sent.forEach(op => { sgbSendConfirmed(op); op.acked = true; });
+        if(sent.length) persistSyncedNotesMap();
+      }, e => {
+        if(currentUID === uid && authGeneration === gen && !sgbSendRefused(e)) sent.forEach(op => sgbUnsureAdd(op.id, { et: op.et, fp: op.fp }));
+        throw e;
+      });
     });
   });
 
   const runPromise = chain.then(() => {
       if(currentUID !== uid || authGeneration !== gen) return; // см. комментарий выше
       cloudLastErrorCode = '';
-      setCloudSyncStatus('synced');
+      setCloudSyncStatus(sgbUnsure.size ? 'pending' : 'synced');
       let notePendingDeleteConfirmed = false;
       ops.forEach(op => {
         const map = op.kind === 'note' ? lastSyncedNotes : lastSyncedExpenses;
-        if(op.action === 'set'){ map.set(op.id, op.et); if(op.kind === 'note') sgbRecordBase(op.id, op.et, op.fp, true); }
+        if(op.action === 'set'){ if(op.kind !== 'note') map.set(op.id, op.et); }   // заявки подтверждены по пачкам выше
         else {
           map.delete(op.id);
           // batch.commit() выше успешно завершился — значит DELETE этой заявки
@@ -20622,7 +20747,7 @@ function flushCloudSave(){
         // ВРЕМЕННАЯ диагностика (см. photoUploadStage): эта заявка реально
         // подтвердилась сервером — если в ней есть фото, чья цепочка ещё
         // отслеживается, отмечаем последний шаг.
-        if(op.kind === 'note' && op.action === 'set' && op.data && Array.isArray(op.data.photoIds)){
+        if(op.kind === 'note' && op.action === 'set' && op.acked && op.data && Array.isArray(op.data.photoIds)){
           op.data.photoIds.forEach(pid => {
             if(pid && photoUploadStage.has(pid)) setPhotoStage(pid, 'firestore-save-confirmed');
           });
@@ -21495,8 +21620,10 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     const sgConfirmed = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
     diagSafe(() => { const c = { added: 0, modified: 0, removed: 0 }; snapshot.docChanges().forEach(x => { c[x.type]++; }); if(c.added + c.modified + c.removed > 0 || (snapshot.size === 0 && notes.length > 0)) DIAG.log('firestore.snapshot', (snapshot.size === 0 && notes.length > 0) ? 'warn' : 'info', 'firebase:onSnapshot', { msg: 'Снимок заявок из Firestore: документов ' + snapshot.size + ', изменений +' + c.added + ' ~' + c.modified + ' -' + c.removed + (snapshot.size === 0 && notes.length > 0 ? ' (облачных заявок 0, а локально ' + notes.length + ')' : ''), d: { size: snapshot.size, changes: c, fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites, localCount: notes.length } }); });
     snapshot.docChanges().forEach(change => {
-      if(change.doc.metadata.hasPendingWrites) return; // это наша же ещё не подтверждённая запись
+      if(change.doc.metadata.hasPendingWrites){ sgbSendLoad(); sgbEchoSkipped.add(String(change.doc.id)); return; } // это наша же ещё не подтверждённая запись
       const id = change.doc.id;
+      sgbEchoSkipped.delete(id);
+      if(change.type === 'removed') sgbSeenBump(id);
       if(notesPendingVersionCheck.has(id)){
         // Эта заявка ждёт подтверждения версии отдельной транзакцией
         // (commitNoteWithServerCheck) — обычная подписка НЕ применяет
@@ -21548,6 +21675,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
       const incoming = change.doc.data();
       const incomingEt = incoming.editedAt || incoming.createdAt || 0;
       const sgFp = sgbFp(incoming);   // до того, как в заявку допишут местные ссылки на фото
+      sgbSeenVersion(id, incomingEt, sgFp);
       const idx = notes.findIndex(n => String(n.id) === id);
       if(idx === -1 && pendingDeletedNoteIds.indexOf(id) !== -1){
         // Эта заявка окончательно удалена НА ЭТОМ устройстве (см. purgeOldTrash),
@@ -21626,6 +21754,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
           const id = String(n.id);
           if(cloudIds.has(id)) return true; // всё ещё есть на сервере
           if(!knownNoteIdsAtStart.has(id)) return true; // никогда раньше не видели в облаке — новая локальная, не трогаем
+          sgbSeenBump(id);
           lastSyncedNotes.delete(id); // была в облаке, теперь нет — удалена
           return false;
         });
@@ -24122,7 +24251,9 @@ function refreshFromCloudOnResume(){
       const id = docSnap.id;
       const incoming = docSnap.data();
       const incomingEt = incoming.editedAt || incoming.createdAt || 0;
+      if(docSnap.metadata && docSnap.metadata.hasPendingWrites) return;   // наша же запись, сервер её ещё не подтвердил
       const sgFp = sgbFp(incoming);
+      sgbSeenVersion(id, incomingEt, sgFp);
       if(notesPendingVersionCheck.has(id)){
         // Та же защита, что и в живой подписке (subscribeCloud()) — не
         // применяем входящую версию, пока заявка ждёт подтверждения через
@@ -24188,6 +24319,7 @@ function refreshFromCloudOnResume(){
         return;
       }
       if(!serverNoteIds.has(id)){
+        sgbSeenBump(id);
         const idxDel = notes.findIndex(n => String(n.id) === id);
         diagSafe(() => { const ln = idxDel !== -1 ? notes[idxDel] : null; const ke = lastSyncedNotes.get(id); const le = ln ? (ln.editedAt || ln.createdAt || 0) : null; DIAG.mark('cloud.reload.compare', 'firebase'); const rop = ln ? null : DIAG.restoreExpected(id); if(rop){ const gg = DIAG.S.gone.get(id); DIAG.log('cloud.removed.expected', 'info', 'firebase:полная загрузка/возврат в приложение', { id, num: gg && gg.last ? gg.last.num : null, now: true, msg: 'При полной загрузке заявки нет на сервере: это заявка, заменённая при восстановлении резервной копии (ожидаемо)', d: { opId: rop, serverCount: serverNoteIds.size } }); return; } DIAG.log('firestore.removed', 'warn', 'firebase:полная загрузка/возврат в приложение', { id, num: ln ? ln.number : null, now: true, msg: 'При полной загрузке заявки с сервера нет (а раньше была синхронизирована). Причина отсутствия в облаке неизвестна.', d: { inLocalNotes: idxDel !== -1, localEditedAt: le, knownCloudEditedAt: ke == null ? null : ke, localNewerSoKept: ln ? (ke != null && le > ke) : null, serverCount: serverNoteIds.size, local: ln ? DIAG.sum(ln) : null } }); });
         // Та же защита, что и в живой подписке: не стираем локальную правку,
