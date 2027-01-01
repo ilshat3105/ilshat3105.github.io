@@ -1122,7 +1122,11 @@
   .svc-ptbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px;}
   .svc-ptstate{font-size:14px;font-weight:700;color:var(--muted);}
   .svc-ptstate.ready{color:#1e7e34;}
-  .svc-ptinput{width:100%;box-sizing:border-box;border:1.5px solid var(--accent);border-radius:10px;padding:7px 10px;font-size:15px;font-family:'Inter',sans-serif;outline:none;background:var(--surface);color:var(--ink);}
+  .svc-rowinput{display:block;width:100%;box-sizing:border-box;border:none;outline:none;padding:0;margin:0;resize:none;overflow:hidden;background:transparent;
+    font-family:inherit;font-size:14.5px;line-height:inherit;color:var(--ink);}
+  .svc-row.svc-editing{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+  .svc-row.svc-editing .svc-into + .svc-handle{display:none;}
+  .svc-into{background:none;border:none;color:var(--muted);padding:10px 6px;margin:-4px 0;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
   .svc-card.svc-card-done::before{content:'';position:absolute;inset:0;border-radius:inherit;
     background:var(--success);opacity:.06;pointer-events:none;}
   .svc-card.svc-card-done::after{content:'';position:absolute;inset:-1px;border-radius:inherit;
@@ -1977,7 +1981,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 21:45 (Автосервис: жесты, выполненные удаляются через месяц)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 21:55 (Автосервис: запись прямо в списке)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -16262,6 +16266,7 @@ let carSyncErrorCode = '';
 let carLocalSaveFailed = false;   // отдельный локальный ключ не записался (quota и т.п.)
 let carLocalReadyUID = null;      // для какого UID отдельный ключ уже прочитан и слит — до этого в него не пишем
 let carSlowFlag = false, carSlowTimer = null; // отправка зависла (нет связи) — показываем «не синхронизировано»
+const SVC_INTO_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const SVC_HANDLE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVC_RM_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const NAV_BACK_HTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
@@ -16717,36 +16722,61 @@ function svcGroupsHtml(f){
   if(done.length) html += `<div class="svc-group-title">Выполнено · ${done.length}${isPt ? '' : '<span class="svc-group-note"> · удаляются через месяц</span>'}</div><div class="svc-group" data-svc-container="done">${done.map(rowHtml).join('')}</div>`;
   return html;
 }
-// Правка названия пункта «Перед рейсом» на месте: Enter или уход из поля — сохранить, Esc — отмена, пустое — без изменений.
-function svcPtStartEdit(box){
-  if(!box || box.querySelector('input')) return;
-  const itemId = box.getAttribute('data-svc-ptedit');
-  const f = svcFolderById(svcOpenFolderId);
-  const it = f && svcIsPretrip(f) ? f.items.find(i => i.id === itemId) : null;
-  if(!it) return;
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.className = 'svc-ptinput'; inp.value = it.text || '';
-  inp.maxLength = 200; inp.setAttribute('enterkeyhint', 'done'); inp.autocomplete = 'off';
-  box.textContent = ''; box.appendChild(inp);
-  let finished = false;
-  const finish = (save) => {
-    if(finished) return; finished = true;
-    const ff = svcFolderById(svcOpenFolderId);
-    const cur = ff && ff.items.find(i => i.id === itemId);
-    const val = inp.value.trim();
-    if(save && cur && val && val !== cur.text){
-      cur.text = val; svcTouch(ff); svcSave();
-    }
-    svcRerenderGroups();
-  };
+// Запись прямо в строке списка (ТО и «Перед рейсом»): нажал на текст — пишешь, курсор в конце. Enter или уход из поля — сохранить,
+// Esc — отмена, пустое — без изменений. У пункта ТО на время правки вместо точек стоит стрелка: она открывает заметку внутри.
+let svcRowEdit = null;   // { folderId, itemId, inp, row, box }
+function svcRowCommit(){   // записать введённое, не закрывая поле
+  const e = svcRowEdit;
+  if(!e) return;
+  const f = svcFolderById(e.folderId), cur = f && f.items.find(i => i.id === e.itemId);
+  const val = e.inp.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+  if(cur && val && val !== cur.text){ cur.text = val; svcTouch(f); svcSave(); }
+}
+function svcRowFinish(save){
+  const e = svcRowEdit;
+  if(!e) return;
+  if(save) svcRowCommit();
+  svcRowEdit = null;
+  const f = svcFolderById(e.folderId), cur = f && f.items.find(i => i.id === e.itemId);
+  // Возвращаем только эту строку: соседняя, на которую сейчас нажимают, остаётся на месте.
+  const t = document.createElement('span');
+  t.className = 'svc-rt'; t.textContent = (cur && cur.text) || '\u00a0';
+  if(e.inp.parentNode) e.inp.parentNode.replaceChild(t, e.inp);
+  e.row.classList.remove('svc-editing');
+  const a = e.row.querySelector('.svc-into'); if(a) a.remove();
+}
+function svcRowStartEdit(box){
+  const row = box && box.closest('[data-svc-item]'), old = box && box.querySelector('.svc-rt');
+  const f = svcFolderById(svcOpenFolderId), it = f && row && f.items.find(i => i.id === row.getAttribute('data-svc-item'));
+  if(!it || !old) return;
+  svcRowFinish(true);
+  const inp = document.createElement('textarea');
+  inp.className = 'svc-rowinput'; inp.rows = 1; inp.value = it.text || '';
+  inp.setAttribute('enterkeyhint', 'done'); inp.autocomplete = 'off';
+  if(svcIsPretrip(f)) inp.maxLength = 200;
+  box.replaceChild(inp, old);
+  row.classList.add('svc-editing');
+  if(!svcIsPretrip(f)){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'svc-into'; b.setAttribute('aria-label', 'Открыть заметку'); b.innerHTML = SVC_INTO_SVG;
+    b.addEventListener('pointerdown', (ev) => ev.preventDefault());   // поле не теряет фокус раньше нажатия
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); svcRowFinish(true); openSvcDetail(it.id); });
+    row.insertBefore(b, row.querySelector('.svc-handle'));
+  }
+  svcRowEdit = { folderId: f.id, itemId: it.id, inp, row, box };
+  const size = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 'px'; };
+  inp.addEventListener('input', size);
   inp.addEventListener('keydown', (ev) => {
-    if(ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
-    else if(ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+    if(ev.key === 'Enter'){ ev.preventDefault(); inp.blur(); }
+    else if(ev.key === 'Escape'){ ev.preventDefault(); svcRowFinish(false); }
   });
-  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('blur', () => { if(svcRowEdit && svcRowEdit.inp === inp) svcRowFinish(true); });
+  size();
   inp.focus();
   try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
+  setTimeout(() => { if(svcRowEdit && svcRowEdit.inp === inp) row.scrollIntoView({ block: 'nearest' }); }, 350);   // клавиатура уже открылась
 }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') svcRowCommit(); });
 function svcPretripBarHtml(f){
   const total = f.items.length, done = f.items.filter(i => i.done).length;
   const ready = total > 0 && done >= total;
@@ -16803,6 +16833,7 @@ function svcFolderHtml(f){
 function svcRerenderGroups(){
   const f = svcFolderById(svcOpenFolderId);
   const box = document.getElementById('svcGroups');
+  svcRowFinish(true);
   if(!f || !box){ renderService(); return; }
   box.innerHTML = svcGroupsHtml(f);
   const ptBar = document.getElementById('svcPtBar');
@@ -16972,6 +17003,7 @@ function svcSetSyncError(code){
   if(currentSection === 'service') svcRenderSyncNote();
 }
 function renderService(){
+  svcRowFinish(true);   // экран меняется — введённое в строке не теряем
   const body = document.getElementById('svcBody');
   if(!body) return;
   if(svcPhotoQueue.length) svcpqRun();
@@ -17001,7 +17033,7 @@ function svcRerenderIfVisible(){
   svcDetailOnRemote();
   carDetailOnRemote();
   const ae = document.activeElement;
-  const typing = ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#serviceSection');
+  const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('#serviceSection');
   if(svcDrag || svcSwipe || typing){ svcRenderPending = true; return; }
   svcRenderPending = false;
   renderService();
@@ -17175,9 +17207,13 @@ svcSectionEl.addEventListener('click', (e) => {
   if(e.target.closest('[data-svc-delete]')){ svcConfirmDeleteFolder(); return; }
   if(e.target.closest('#svcNewItemBtn')){ svcDoAddItem(); return; }
   const ptEdit = e.target.closest('[data-svc-ptedit]');
-  if(ptEdit){ svcPtStartEdit(ptEdit); return; }
+  if(ptEdit){ svcRowStartEdit(ptEdit); return; }
   const det = e.target.closest('[data-svc-detail]');
-  if(det){ openSvcDetail(det.getAttribute('data-svc-detail')); return; }
+  if(det){
+    if(e.target.closest('.svc-ind')){ svcRowFinish(true); openSvcDetail(det.getAttribute('data-svc-detail')); }   // значок фото/ссылки — сразу внутрь
+    else svcRowStartEdit(det);
+    return;
+  }
   const open = e.target.closest('[data-svc-open]');
   if(open) svcOpenFolder(open.getAttribute('data-svc-open'), open.getAttribute('data-svc-flash'));
 });
@@ -17211,7 +17247,7 @@ svcSectionEl.addEventListener('focusout', (e) => {
   if(svcRenderPending){
     setTimeout(() => {
       const ae = document.activeElement;
-      const typing = ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#serviceSection');
+      const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('#serviceSection');
       if(svcRenderPending && !svcDrag && !typing){ svcRenderPending = false; renderService(); }
     }, 0);
   }
@@ -17225,7 +17261,7 @@ svcSectionEl.addEventListener('touchstart', (e) => {
   if(svcSwipe){ if(svcSwipe.on) svcSwipeEnd(false); else svcSwipe = null; }
   if(e.touches.length !== 1 || svcDrag || svcMoveCur() || !e.target.closest) return;
   const row = e.target.closest('#svcGroups [data-svc-item]');
-  if(!row || e.target.closest('.svc-handle') || e.target.closest('.svc-ptinput')) return;
+  if(!row || e.target.closest('.svc-handle') || row.classList.contains('svc-editing')) return;
   const f = svcFolderById(svcOpenFolderId), it = f && f.items.find(i => i.id === row.getAttribute('data-svc-item'));
   if(!it) return;
   svcSwipe = { card: row, id: it.id, folderId: f.id, done: !!it.done, x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
