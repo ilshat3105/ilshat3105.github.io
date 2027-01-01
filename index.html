@@ -1124,6 +1124,7 @@
   .svc-ptstate.ready{color:#1e7e34;}
   .svc-rowinput{display:block;width:100%;box-sizing:border-box;border:none;outline:none;padding:0;margin:0;resize:none;overflow:hidden;background:transparent;
     font-family:inherit;font-size:14.5px;line-height:inherit;color:var(--ink);}
+  .svc-row.svc-row-to{padding-left:16px;}
   .svc-row.svc-editing{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
   .svc-row.svc-editing .svc-into + .svc-handle{display:none;}
   .svc-into{background:none;border:none;color:var(--muted);padding:10px 6px;margin:-4px 0;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
@@ -1159,6 +1160,15 @@
   [data-svc-row]{transition:transform .15s ease;}
   [data-svc-row].svc-dragging{position:relative;z-index:5;transition:none !important;
     box-shadow:0 14px 30px rgba(0,0,0,.28);filter:brightness(.97);}
+  .svc-tabs{display:flex;gap:4px;background:#e4e9f1;border-radius:12px;padding:4px;margin:0 0 12px;}
+  .svc-tab{flex:1 1 0;min-width:0;height:42px;border:none;border-radius:9px;background:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;
+    font-family:'Inter',sans-serif;font-size:15px;font-weight:700;color:#64748b;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .svc-tab.on{background:#fff;color:#2563eb;box-shadow:0 1px 3px rgba(15,23,42,.14);}
+  .svc-tab-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .svc-tab-n{font-weight:600;opacity:.75;flex-shrink:0;}
+  .phone[data-theme="dark"] .svc-tabs{background:rgba(255,255,255,.07);}
+  .phone[data-theme="dark"] .svc-tab{color:var(--muted);}
+  .phone[data-theme="dark"] .svc-tab.on{background:rgba(255,255,255,.13);color:#8ab4f8;}
   .svc-head{display:flex;align-items:center;gap:2px;margin:0 0 12px;}
   .svc-iconbtn{background:none;border:none;color:var(--muted);padding:8px;cursor:pointer;display:flex;
     align-items:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
@@ -1981,7 +1991,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 21:55 (Автосервис: запись прямо в списке)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 22:20 (Автосервис: завершить свайпом, без квадратиков)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -16711,8 +16721,7 @@ function svcGroupsHtml(f){
       <div class="svc-rowtext"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
     </div>`;
     }
-    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
-      <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
+    return `<div class="svc-row svc-row-to cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <div class="svc-rowtext" data-svc-detail="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
     </div>`;
@@ -16737,6 +16746,7 @@ function svcRowFinish(save){
   if(!e) return;
   if(save) svcRowCommit();
   svcRowEdit = null;
+  if(document.activeElement === e.inp) e.inp.blur();   // поле должно само сообщить об уходе: по этому возвращается нижнее меню
   const f = svcFolderById(e.folderId), cur = f && f.items.find(i => i.id === e.itemId);
   // Возвращаем только эту строку: соседняя, на которую сейчас нажимают, остаётся на месте.
   const t = document.createElement('span');
@@ -16770,7 +16780,7 @@ function svcRowStartEdit(box){
     if(ev.key === 'Enter'){ ev.preventDefault(); inp.blur(); }
     else if(ev.key === 'Escape'){ ev.preventDefault(); svcRowFinish(false); }
   });
-  inp.addEventListener('blur', () => { if(svcRowEdit && svcRowEdit.inp === inp) svcRowFinish(true); });
+  inp.addEventListener('focusout', () => { if(svcRowEdit && svcRowEdit.inp === inp) svcRowFinish(true); });
   size();
   inp.focus();
   try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
@@ -16784,6 +16794,17 @@ function svcPretripBarHtml(f){
       <span class="svc-ptstate${ready ? ' ready' : ''}">${ready ? '✓ ' : ''}${done}/${total} выполнено</span>
     </div>`;
 }
+// Вкладки «Перед рейсом» и ТО над списком. «Перед рейсом» один на всё время; вторая вкладка — ТО, которое открывали последним,
+// а если такого нет — первое в списке.
+let svcTabToId = null;
+function svcTabTo(){ return serviceFolders.find(f => !svcIsPretrip(f) && String(f.id) === svcTabToId) || svcSortedFolders()[0] || null; }
+function svcTabsInner(f){
+  const to = svcIsPretrip(f) ? svcTabTo() : f, pt = svcPretrip();
+  const left = x => x ? x.items.filter(i => !i.done).length : SVC_PRETRIP_DEFAULTS.length;
+  const tab = (id, title, x, on) => `<button class="svc-tab${on ? ' on' : ''}" type="button" ${on ? 'aria-current="true"' : `data-svc-tab="${escapeHtml(String(id))}"`}><span class="svc-tab-t">${escapeHtml(title)}</span><span class="svc-tab-n">${left(x) || (x && x.items.length ? '✓' : '0')}</span></button>`;
+  return tab(SVC_PRETRIP_ID, 'Перед рейсом', pt, svcIsPretrip(f)) + tab(to.id, svcFolderTitle(to), to, !svcIsPretrip(f));
+}
+function svcTabsHtml(f){ return svcMoveCur() || !svcTabTo() ? '' : `<div class="svc-tabs" id="svcTabs">${svcTabsInner(f)}</div>`; }
 function svcFolderHtml(f){
   if(svcIsPretrip(f)){
     const pmv = svcMoveCur();
@@ -16794,7 +16815,7 @@ function svcFolderHtml(f){
       <div class="svc-htitle">${escapeHtml(svcFolderTitle(f))}</div>
       ${pmv ? '' : '<button class="svc-textbtn" data-svc-movestart type="button">Перенести</button>'}
     </div>
-    <div id="svcPtBar">${svcPretripBarHtml(f)}</div>
+    ${svcTabsHtml(f) || `<div id="svcPtBar">${svcPretripBarHtml(f)}</div>`}
     ${pmv ? '' : `<div class="svc-add">
       <input id="svcNewItem" placeholder="Новый пункт" autocomplete="off" enterkeyhint="done">
       <button id="svcNewItemBtn" type="button" aria-label="Добавить пункт">+</button>
@@ -16818,6 +16839,7 @@ function svcFolderHtml(f){
       <button class="svc-iconbtn" data-svc-editmeta type="button" aria-label="Изменить номер и пробег">${SVC_EDIT_SVG}</button>
       <button class="svc-iconbtn danger" data-svc-delete type="button" aria-label="Удалить папку">${SVC_TRASH_SVG}</button>`}
     </div>
+    ${svcTabsHtml(f)}
     ${mv ? '' : `<div class="svc-add">
       <input id="svcNewItem" placeholder="Новый пункт" autocomplete="off" enterkeyhint="done">
       <button id="svcNewItemBtn" type="button" aria-label="Добавить пункт">+</button>
@@ -16836,6 +16858,8 @@ function svcRerenderGroups(){
   svcRowFinish(true);
   if(!f || !box){ renderService(); return; }
   box.innerHTML = svcGroupsHtml(f);
+  const tabs = document.getElementById('svcTabs');
+  if(tabs) tabs.innerHTML = svcTabsInner(f);
   const ptBar = document.getElementById('svcPtBar');
   if(ptBar && svcIsPretrip(f)) ptBar.innerHTML = svcPretripBarHtml(f);
   svcMoveRefreshBar();
@@ -17045,6 +17069,7 @@ function svcOpenFolder(id, flashItemId){
   svcMove = null;
   svcPurgeDone();
   svcOpenFolderId = String(id);
+  if(svcOpenFolderId !== SVC_PRETRIP_ID) svcTabToId = svcOpenFolderId;
   svcFlashItemId = flashItemId || null;
   searchQuery = '';
   document.getElementById('searchInput').value = '';
@@ -17165,6 +17190,8 @@ svcSectionEl.addEventListener('click', (e) => {
   if(carOpenBtn){ carOpenList(); return; }
   const carEntryBtn = e.target.closest('[data-car-entry]');
   if(carEntryBtn){ carOpenDetail(carEntryBtn.getAttribute('data-car-entry')); return; }
+  const tabB = e.target.closest('[data-svc-tab]');
+  if(tabB){ svcOpenFolder(tabB.getAttribute('data-svc-tab')); return; }
   if(e.target.closest('[data-svc-back]')){ svcRequestCloseFolder(); return; }
   // ---- перенос пунктов в другое ТО ----
   if(e.target.closest('[data-svc-movestart]')){
@@ -17275,7 +17302,15 @@ svcSectionEl.addEventListener('touchmove', (e) => {
     if(Math.abs(dx) <= Math.abs(dy) * 1.5 || (dx > 0 && g.done) || !e.cancelable){ svcSwipe = null; return; }   // прокрутка; выполненный наверх не ставим
     g.on = true;
     const th = Math.max(64, (g.card.offsetWidth || 300) * 0.22);
-    g.override = [null, dx > 0 ? { cls: 'zb', ic: '↑', t: 'Наверх', th } : { cls: 'z2', ic: '🗑', t: 'Удалить', th }];
+    const sf = svcFolderById(g.folderId), del = { cls: 'z2', ic: '🗑', t: 'Удалить', th };
+    // В ТО квадратика нет: влево — «Завершить» (у выполненного «Вернуть»), глубже — «Удалить». В «Перед рейсом» — галочка, влево сразу «Удалить».
+    g.finish = dx < 0 && !!sf && !svcIsPretrip(sf);
+    g.override = dx > 0 ? [null, { cls: 'zb', ic: '↑', t: 'Наверх', th }]
+      : !g.finish ? [null, del]
+      : [null, g.done ? { cls: 'zb', ic: '↩', t: 'Вернуть', th } : { cls: 'zg', ic: '✓', t: 'Завершить', th }, Object.assign(del, { th: (g.card.offsetWidth || 300) * 0.5 })];
+    // Из «Перед рейсом» движение подальше — пункт переезжает в ТО (обратно из ТО такого движения нет).
+    const to = dx > 0 && sf && svcIsPretrip(sf) ? svcTabTo() : null;
+    if(to){ g.toId = String(to.id); g.override.push({ cls: 'zp', ic: '→', t: 'В ' + svcFolderTitle(to), th: (g.card.offsetWidth || 300) * 0.5 }); }
     g.card.classList.add('svc-swiping');
   }
   e.preventDefault();
@@ -17288,6 +17323,24 @@ svcSectionEl.addEventListener('touchcancel', () => svcSwipeEnd(false));
 svcSectionEl.addEventListener('click', (e) => {
   if(Date.now() - svcSwipedAt < 400 && e.target.closest && e.target.closest('#svcGroups')){ e.preventDefault(); e.stopPropagation(); }
 }, true);
+function svcSwipeToFolder(src, idx, toId){
+  const dst = svcFolderById(toId), it = src.items[idx];
+  if(!dst || !it) return;
+  const pinned = it.pinned, res = svcMoveItems(src.id, dst, [it.id]);
+  if(!res.ok){ showToast(res.message, 3500); return; }
+  svcItemToTop(dst, it.id);   // в ТО — сверху, чтобы сразу было видно
+  svcSave();
+  const uid = currentUID;
+  showToast('Теперь в ' + svcFolderTitle(dst), 6000, { label: 'Отменить', fn: () => {
+    const a = currentUID === uid ? svcFolderById(src.id) : null, b = a && svcFolderById(toId), cur = b && b.items.find(x => x.id === it.id);
+    if(!cur || cur.done || a.items.some(x => x.id === it.id)) return;   // пункт уже изменили — ничего не трогаем
+    a.items.splice(Math.min(idx, a.items.filter(x => !x.done).length), 0, cur);
+    if(pinned) cur.pinned = true;
+    b.items = b.items.filter(x => x !== cur);
+    svcTouch(a); svcTouch(b); svcSave();
+    svcRerenderIfVisible();
+  } });
+}
 function svcSwipeEnd(apply){
   const g = svcSwipe;
   svcSwipe = null;
@@ -17301,6 +17354,13 @@ function svcSwipeEnd(apply){
   }
   svcFlushLocalSave();
   const redraw = () => { svcRerenderGroups(); if(svcRenderPending) svcRerenderIfVisible(); };   // пока двигали, могли прийти изменения из облака
+  if(g.finish && g.zone === 1){
+    svcSetItemDone(f, g.id, !g.done);
+    svcSave();
+    redraw();
+    return;
+  }
+  if(g.dir > 0 && g.zone === 2){ svcSwipeToFolder(f, idx, g.toId); redraw(); return; }
   if(g.dir > 0){
     if(svcItemToTop(f, g.id)) svcSave();
     redraw();
