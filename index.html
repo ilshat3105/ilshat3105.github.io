@@ -1973,7 +1973,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-01 21:10 (защита заявок, этап А1: отправка)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-02 21:40 (защита заявок, этап Б–Г: удаление)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -5112,45 +5112,10 @@ const TRASH_AUTO_DELETE_DAYS = 30;
 // пока пользователь не удалит/восстановит вручную (лучше сохранить лишнее, чем
 // стереть важное по ошибке).
 function purgeOldTrash(){
-  // currentUID ещё не определён (например, самый первый renderContent() при
-  // загрузке страницы — он вызывается раньше, чем успевает сработать
-  // асинхронный auth.onAuthStateChanged). Откладываем окончательное удаление
-  // до момента, когда аккаунт точно известен — иначе queueNoteIdForDeletion()
-  // ниже добавит ID в очередь, которую НЕКУДА сохранить (она обязательно
-  // привязана к UID), и при входе эта запись в очереди потеряется, пока сама
-  // заявка уже безвозвратно удалена локально. Несколько лишних секунд в
-  // корзине до входа ничем не грозят — заявка остаётся на месте и будет
-  // обработана при следующем рендере, уже с известным currentUID.
-  if(!currentUID) return false;
-  const cutoff = Date.now() - TRASH_AUTO_DELETE_DAYS * 24 * 60 * 60 * 1000;
-  const before = notes.length;
-  // Заявка, которую автоматически удаляют из корзины насовсем (прошло 30
-  // дней), могла содержать фото — они лежат в Firebase Storage отдельно от
-  // самой заявки и просто исчезновение заявки из notes их не трогает.
-  // Без этого фото навсегда оставались бы висеть в хранилище бесполезным
-  // мусором, даже когда сама заявка давно и безвозвратно удалена.
-  notes.forEach(n => {
-    if(n.trashed && n.trashedAt && n.trashedAt < cutoff){
-      if(Array.isArray(n.photoIds)) n.photoIds.forEach(pid => deletePhotoFromStorage(pid));
-      if(Array.isArray(n.pdfFiles)) n.pdfFiles.forEach(f => deletePdfFromStorage(f && f.id));
-      // Здесь — и только здесь — заявка по-настоящему (окончательно) удаляется,
-      // а не просто помещается в корзину. Запоминаем её ID как "ожидает
-      // подтверждённого удаления в Firestore", чтобы документ, который сервер
-      // ещё какое-то время может продолжать присылать (DELETE туда мог не
-      // долететь), не вставился обратно — см. subscribeCloud() и
-      // refreshFromCloudOnResume().
-      if(n.id != null) queueNoteIdForDeletion(n.id);
-      // Удаление побеждает: если эта же заявка ещё и ждала подтверждения
-      // версии транзакцией (notesPendingVersionCheck — см. commitNoteWithServerCheck),
-      // снимаем её оттуда — защищать версию правки, которую сам пользователь
-      // только что решил удалить, больше не нужно. Без этого запись могла бы
-      // зависнуть сразу в обеих очередях одновременно.
-      if(n.id != null) clearPendingVersionCheck(n.id);
-    }
-  });
-  diagSafe(() => { const gone = notes.filter(n => n.trashed && n.trashedAt && n.trashedAt < cutoff); if(gone.length){ DIAG.mark('purge.trash', 'local'); DIAG.log('purge.trash', 'warn', 'local:purgeOldTrash', { now: true, msg: 'Автоочистка корзины: из notes будет удалено заявок ' + gone.length, d: { items: gone.slice(0, 15).map(n => [String(n.id), n.number, n.trashedAt]) } }); } });
-  notes = notes.filter(n => !(n.trashed && n.trashedAt && n.trashedAt < cutoff));
-  return notes.length !== before;
+  // При отрисовке ничего не удаляем: телефон мог долго быть выключен, а заявку за это время вернули из корзины на другом.
+  // Просроченное удаляет sgbPurgeRun() — по одной заявке, транзакцией, проверив её состояние в облаке.
+  sgbPurgeSoon();
+  return false;
 }
 function renumberNotes(){
   const counters = {};
@@ -8114,7 +8079,24 @@ function savePendingPhotoDeletes(){
   if(!currentUID) return;
   try{ localStorage.setItem(pendingPhotoDeleteKey(currentUID), JSON.stringify(pendingPhotoDeletePaths)); }catch(e){}
 }
+// Можно ли физически удалить файл сейчас: 'yes' | 'used' (на него ссылаются данные — удалять нельзя) | 'wait'.
+function storageDeleteVerdict(path){
+  if(initialCloudBaselineReady !== true) return 'wait';   // пока список заявок не сверен с сервером, «не используется» проверить нельзя
+  const m = /\/photos\/(svc_)?([^\/]+)\.[^.\/]+$/.exec(String(path));
+  if(!m) return 'yes';
+  if(m[1] && (!serviceBaselineReady || !carBaselineReady)) return 'wait';
+  if(sgbCopyNeeds(m[2]) !== false) return 'wait';
+  if(svcpqUsedIds(true).has(m[2])) return 'used';
+  return svcpqUsedIds().has(m[2]) ? 'wait' : 'yes';   // открыт в редакторе — решим после закрытия
+}
 function attemptStorageDelete(path){
+  const verdict = storageDeleteVerdict(path);
+  if(verdict === 'used'){
+    pendingPhotoDeletePaths = pendingPhotoDeletePaths.filter(p => p !== path);
+    savePendingPhotoDeletes();
+    return;
+  }
+  if(verdict === 'wait'){ storageDeleteLater(); return; }
   storage.ref(path).delete()
     .then(() => {
       pendingPhotoDeletePaths = pendingPhotoDeletePaths.filter(p => p !== path);
@@ -8133,8 +8115,15 @@ function attemptStorageDelete(path){
       // retryPendingPhotoDeletes() повторит попытку позже.
     });
 }
+let storageDeleteTimer = null, storageDeleteTries = 0;
+function storageDeleteLater(){   // редактор закроется, копии прочитаются — попробуем ещё; дальше — при связи и следующем запуске
+  if(storageDeleteTimer || storageDeleteTries >= 5) return;
+  storageDeleteTries++;
+  storageDeleteTimer = setTimeout(() => { storageDeleteTimer = null; if(currentUID) pendingPhotoDeletePaths.slice().forEach(attemptStorageDelete); }, 3000);
+}
 function queueStorageDeletePath(path){
   if(!path) return;
+  storageDeleteTries = 0;
   if(pendingPhotoDeletePaths.indexOf(path) === -1){
     pendingPhotoDeletePaths.push(path);
     savePendingPhotoDeletes();
@@ -8213,7 +8202,7 @@ function svcpqAddNotePhoto(photoId){
   svcPhotoQueue.push({ photoId: String(photoId), path, deletedAt: now, deleteAfter: now + SVC_PHOTO_GRACE_MS });
   svcpqSave();
 }
-function svcpqUsedIds(){
+function svcpqUsedIds(noEditor){
   const used = new Set();
   serviceFolders.forEach(f => (f.items || []).forEach(it => (it.photos || []).forEach(p => { if(p && p.id != null) used.add(String(p.id)); })));
   serviceCarNotes.forEach(e => (e.photos || []).forEach(p => { if(p && p.id != null) used.add(String(p.id)); }));
@@ -8226,6 +8215,7 @@ function svcpqUsedIds(){
   notes.forEach(addNoteFiles);
   // не подтверждённые сервером черновики и версия «с сервера» из диалога конфликта тоже могут ссылаться на файл
   try{ notesPendingVersionCheck.forEach(e => { addNoteFiles(e && e.draft); addNoteFiles(e && e.serverSeen && e.serverSeen.data); }); }catch(_){}
+  if(noEditor) return used;
   try{ if(editingNote){ addNoteFiles(editingNote); editorSeenFiles.forEach(k => used.add(String(k.id))); } }catch(_){}   // открытый редактор: его файлы не трогаем
   return used;
 }
@@ -8241,6 +8231,7 @@ function svcpqRun(){
   let pendingUnknown = false;
   try{ notesPendingVersionCheck.forEach(e => { if(!e || !e.serverSeen) pendingUnknown = true; }); }catch(_){ pendingUnknown = true; }
   if(pendingUnknown) return;
+  if(sgbCopyNeeds('') === null) return;   // список неполных копий ещё не прочитан
   const used = svcpqUsedIds();
   const before = svcPhotoQueue.length;
   svcPhotoQueue = svcPhotoQueue.filter(e => !used.has(String(e.photoId))); // фото вернулось — не удаляем
@@ -8248,6 +8239,7 @@ function svcpqRun(){
   const now = Date.now();
   svcPhotoQueue.filter(e => e.deleteAfter <= now).forEach(e => {
     if(svcpqInFlight.has(e.path)) return;
+    if(sgbCopyNeeds(e.photoId)) return;   // файла не хватает копии на этом телефоне — не стираем, остаётся в очереди
     svcpqInFlight.add(e.path);
     const uid = currentUID;
     const drop = () => {
@@ -8275,20 +8267,19 @@ function svcpqRun(){
 function pendingDeleteNoteKey(uid){ return 'vreyse_pendingDeleteNotes_' + uid; }
 let pendingDeletedNoteIds = [];
 function loadPendingDeletedNoteIdsForUID(uid){
-  try{ pendingDeletedNoteIds = JSON.parse(localStorage.getItem(pendingDeleteNoteKey(uid)) || '[]'); }
-  catch(e){ pendingDeletedNoteIds = []; }
+  // Прежние версии ставили сюда заявки, вычищенные из корзины БЕЗ проверки облака. Список больше не исполняем: заявка, которая
+  // в облаке ещё есть, вернётся первым снимком, и просроченную корзину проверит sgbPurgeRun().
+  pendingDeletedNoteIds = [];
+  try{
+    const old = localStorage.getItem(pendingDeleteNoteKey(uid));
+    if(old){ diagSafe(() => DIAG.log('purge.oldqueue', 'info', 'local', { now: true, msg: 'Старая очередь удаления заявок снята, решит сверка с облаком', d: { ids: JSON.parse(old).slice(0, 20) } })); localStorage.removeItem(pendingDeleteNoteKey(uid)); }
+  }catch(e){}
 }
 function savePendingDeletedNoteIds(){
   if(!currentUID) return;
   try{ localStorage.setItem(pendingDeleteNoteKey(currentUID), JSON.stringify(pendingDeletedNoteIds)); }catch(e){}
 }
-function queueNoteIdForDeletion(id){
-  id = String(id);
-  diagSafe(() => { const ln = notes.find(n => String(n.id) === id); DIAG.log('note.delete.permanent', 'warn', 'local:queueNoteIdForDeletion', { id, num: ln ? ln.number : null, now: true, msg: 'Заявка ставится в очередь окончательного удаления (будет удалена в облаке)', d: { local: ln ? DIAG.sum(ln) : (DIAG.S.gone.get(id) || null) } }); });
-  if(pendingDeletedNoteIds.indexOf(id) === -1){
-    pendingDeletedNoteIds.push(id);
-    savePendingDeletedNoteIds();
-  }
+function queueNoteIdForDeletion(){ // больше не используется: заявку из облака удаляют только sgbPurgeRun() и sgbDelPlanRun()
 }
 
 // Защита открытого редактора от гонки с синхронизацией (аудит, пункт №3,
@@ -8320,7 +8311,8 @@ function loadPendingVersionCheckForUID(uid){
           notesPendingVersionCheck.set(String(e.id), {
             expectedServerEditedAt: e.expectedServerEditedAt != null ? e.expectedServerEditedAt : null,
             draft: e.draft,
-            serverSeen: e.serverSeen || null
+            serverSeen: e.serverSeen || null,
+            del: e.del || null
           });
         }
       });
@@ -8331,7 +8323,7 @@ function savePendingVersionCheck(){
   if(!currentUID) return;
   try{
     const arr = Array.from(notesPendingVersionCheck.entries()).map(([id, v]) => ({
-      id, expectedServerEditedAt: v.expectedServerEditedAt, draft: v.draft, serverSeen: v.serverSeen || null
+      id, expectedServerEditedAt: v.expectedServerEditedAt, draft: v.draft, serverSeen: v.serverSeen || null, del: v.del || null
     }));
     localStorage.setItem(pendingVersionCheckKey(currentUID), JSON.stringify(arr));
   } catch(e){}
@@ -14243,12 +14235,13 @@ async function sgbBackup(opts){
     }
     await sgbWithTimeout(sgbTx('readwrite', st => st.put(rec)), SGB_OP_TIMEOUT_MS);
     const got = await sgbWithTimeout(sgbTx('readonly', st => st.get(rec.id)), SGB_OP_TIMEOUT_MS);
-    if(await sgbVerify(rec, got)) return { ok: true, id: rec.id, where: 'idb', rec };
+    if(await sgbVerify(rec, got)){ sgbMissingNote(rec); return { ok: true, id: rec.id, where: 'idb', rec }; }
     why = 'сверка не совпала';
     try{ await sgbWithTimeout(sgbTx('readwrite', st => st.delete(rec.id)), SGB_OP_TIMEOUT_MS); }catch(e3){}   // не оставляем неполную запись
   }catch(e){ why = String(e && (e.name || e.message) || e); }
   try{
     sgbLsWrite(rec);
+    sgbMissingNote(rec);
     return { ok: true, id: rec.id, where: 'ls', rec };
   }catch(e2){ return { ok: false, why: why + '; запасной путь: ' + (e2 && (e2.name || e2.message) || e2) }; }
 }
@@ -14382,6 +14375,264 @@ async function sgbReleaseHeld(id, source){
   }catch(e){} finally { sgbRunning.delete(id); }
 }
 
+// ===== Удаление заявок =====
+// sgbCacheSkipped — версия из кэша телефона с меньшей меткой, sgbGoneLater — «нет в кэше»: оба ждут подтверждённого снимка.
+const sgbCacheSkipped = new Set(), sgbGoneLater = new Set(), sgbDelJobs = new Map();
+function sgbIsBase(id, et, fp){ const b = sgbBaseKnown(id); return !!b && b[0] === et && b[1] === fp; }
+// Сервер подтвердил, что заявки в облаке больше нет. true — на экране что-то изменилось.
+//  • здесь нет правок и заявка уже была в корзине — убираем;
+//  • здесь нет правок, но заявка была рабочей (её мог стереть телефон со старой версией) или база неизвестна — убираем после копии;
+//  • здесь есть неотправленная правка или незагруженный файл — заявка ждёт решения в корзине, в облако сама не возвращается.
+function sgbIncomingDeleted(id){
+  id = String(id);
+  sgbDeferred.delete(id);
+  const n = notes.find(x => String(x.id) === id);
+  if(!n){ lastSyncedNotes.delete(id); return false; }
+  const pe = notesPendingVersionCheck.get(id);
+  if(pe){ if(notesUnderTransaction.has(id)) return false; sgbDelConflict(id, 'pending'); return true; }
+  if(sgbDelJobs.has(id)) return false;
+  const why = sgbUnsentReason(id, n, null);
+  if(why && why !== 'base-unknown'){ sgbDelConflict(id, why); return true; }
+  if(!why && n.trashed){ sgbDropNote(id); return true; }
+  sgbHoldAdd(id);
+  const job = { why: why || 'active', tries: 0 };
+  sgbDelJobs.set(id, job);
+  sgbDeleteAfterCopy(id, job);
+  return false;
+}
+function sgbDropNote(id){ notes = notes.filter(x => String(x.id) !== id); lastSyncedNotes.delete(id); sgbHoldDel(id); }
+function sgbPersistNotes(){ persistSyncedNotesMap(); try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){} }
+async function sgbDeleteAfterCopy(id, job){
+  const uid = currentUID, gen = authGeneration, same = () => currentUID === uid && authGeneration === gen && sgbDelJobs.get(id) === job;
+  const n = notes.find(x => String(x.id) === id);
+  if(!n){ sgbDelJobs.delete(id); sgbHoldDel(id); return; }
+  const fp0 = sgbFp(n), et0 = n.editedAt;
+  // Файлы из облака это действие не стирает, поэтому недоступный по ссылке файл копию не отменяет — она пометится неполной.
+  const r = await sgbBackup({ reason: 'deleted.' + job.why, noteId: id, num: n.number, notes: [{ role: 'local', note: n }],
+    skipKeys: new Set(sgbFileRefs(n).filter(k => k.url).map(k => k.kind + ':' + k.id)) }).catch(() => ({ ok: false, why: 'ошибка' }));
+  if(!same()) return;
+  const n2 = notes.find(x => String(x.id) === id);
+  if(n2 && (n2 !== n || sgbFp(n2) !== fp0 || n2.editedAt !== et0)){   // пока копировали, заявку изменили здесь — решаем заново
+    sgbDelJobs.delete(id);
+    if(sgbIncomingDeleted(id)){ sgbPersistNotes(); renderContent(); }
+    return;
+  }
+  if(!r.ok){
+    sgbLog('fail', n, { why: r.why, reason: 'deleted' });
+    job.tries++;
+    setTimeout(() => { if(same()) sgbDeleteAfterCopy(id, job); }, Math.min(300000, 15000 * Math.pow(2, Math.min(job.tries - 1, 5))));
+    return;
+  }
+  sgbLog('ok', n, { backup: r.id, where: r.where, reason: 'deleted.' + job.why });
+  sgbDelJobs.delete(id);
+  sgbDropNote(id);
+  sgbPersistNotes();
+  renderContent();
+}
+// Удалили там — изменили здесь. Заявка остаётся на этом телефоне в корзине с пометкой «Требует решения»; отправка, повторы и
+// автоочистка её не трогают. Открытие показывает прежний вопрос: «Да» — новая заявка, «Нет» — убрать (копия остаётся).
+function sgbDelConflict(id, why){
+  const n = notes.find(x => String(x.id) === id);
+  if(!n) return;
+  let e = notesPendingVersionCheck.get(id);
+  if(!e) e = { expectedServerEditedAt: lastSyncedNotes.get(id) != null ? lastSyncedNotes.get(id) : null, draft: Object.assign({}, n), serverSeen: null };
+  e.serverSeen = { exists: false, editedAt: null, data: null };
+  const first = !e.del;
+  if(first) e.del = { tr: !!n.trashed, at: n.trashedAt || null, saved: false };
+  notesPendingVersionCheck.set(id, e);
+  savePendingVersionCheck();   // сначала очередь, потом заявка: без записи в очереди она выглядела бы обычной правкой
+  n.syncConflict = true;
+  n.trashed = true;
+  if(!n.trashedAt) n.trashedAt = Date.now();
+  lastSyncedNotes.delete(id);
+  sgbHoldDel(id);
+  sgbPersistNotes();
+  if(first){
+    diagSafe(() => DIAG.log('sync.conflict.deleted', 'warn', 'sgb', { id: n.id, num: n.number, now: true, msg: 'Заявка удалена на другом телефоне, здесь есть правка: ждёт решения в корзине', d: { why } }));
+    try{ showToast('Заявку удалили на другом телефоне. Ваша правка в «Корзине»', 5000); }catch(_){}
+    sgbDelCopies();
+  }
+}
+// Заявка снова появилась в облаке: возвращаем её на прежнее место, дальше — обычный конфликт версий.
+function sgbDelUnmark(id){
+  const e = notesPendingVersionCheck.get(id), n = notes.find(x => String(x.id) === id);
+  if(!e || !e.del) return;
+  if(n){ n.trashed = e.del.tr; if(e.del.at) n.trashedAt = e.del.at; else delete n.trashedAt; }
+  e.del = null;
+  savePendingVersionCheck();
+}
+let sgbDelCopiesTimer = null, sgbDelCopiesBusy = false, sgbDelCopiesTries = 0;
+async function sgbDelCopies(){   // проверенная копия правки с вложениями; не вышло — повторяем, сама заявка всё это время на месте
+  if(sgbDelCopiesBusy || !currentUID) return;
+  sgbDelCopiesBusy = true;
+  const uid = currentUID, gen = authGeneration;
+  let left = false;
+  try{
+    for(const [id, e] of Array.from(notesPendingVersionCheck.entries())){
+      if(!e.del || e.del.saved) continue;
+      const n = notes.find(x => String(x.id) === id) || e.draft;
+      const own = Object.assign({}, n, { trashed: e.del.tr, trashedAt: e.del.at });
+      const r = await sgbBackup({ reason: 'deleted.edit', noteId: id, num: n.number, notes: [{ role: 'local', note: own }] }).catch(() => ({ ok: false }));
+      if(currentUID !== uid || authGeneration !== gen) return;
+      if(r.ok){ if(e.del) e.del.saved = true; savePendingVersionCheck(); sgbLog('ok', n, { backup: r.id, where: r.where, reason: 'deleted.edit' }); }
+      else { left = true; sgbLog('fail', n, { why: r.why, reason: 'deleted.edit' }); }
+    }
+  } finally { sgbDelCopiesBusy = false; }
+  if(!left){ sgbDelCopiesTries = 0; return; }
+  if(!sgbDelCopiesTimer) sgbDelCopiesTimer = setTimeout(() => { sgbDelCopiesTimer = null; sgbDelCopies(); }, Math.min(300000, 15000 * Math.pow(2, Math.min(sgbDelCopiesTries++, 5))));
+}
+// Ответ «Да» у удалённой заявки: наша версия становится новой рабочей заявкой, прежняя запись уходит совсем.
+function sgbDeletedKeepAsNew(note, id){
+  clearPendingVersionCheck(id);
+  notes = notes.filter(x => String(x.id) !== id);
+  sgbSeenBump(id);
+  lastSyncedNotes.delete(id);
+  sgbHoldDel(id);
+  note = Object.assign({}, note, { syncConflict: false, trashed: false });
+  delete note.trashedAt;
+  note.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
+  note.createdAt = Date.now();
+  commitEditingNoteLocally(note, -1);
+}
+// ---- просроченная корзина ----
+const SGB_PURGE_EVERY_MS = 10 * 60 * 1000;
+let sgbPurgeAt = 0, sgbPurgeBusy = false, sgbPurgeGen = -1;
+function sgbPurgeSoon(now){
+  if(sgbPurgeGen !== authGeneration){ sgbPurgeGen = authGeneration; sgbPurgeAt = 0; }
+  if(!currentUID || initialCloudBaselineReady !== true || !cloudWritesAllowedThisSession || sgbPurgeBusy) return;
+  if(!now && Date.now() - sgbPurgeAt < SGB_PURGE_EVERY_MS) return;
+  sgbPurgeAt = Date.now();
+  setTimeout(() => { sgbPurgeRun().catch(() => {}); }, 0);
+}
+function sgbPurgeable(n, cutoff){
+  if(!n || n.id == null || !n.trashed || !n.trashedAt || !(n.trashedAt < cutoff)) return false;
+  const id = String(n.id);
+  if(n.syncConflict || sgbHeld(id) || sgbIsUnsure(id) || sgbDeferred.has(id) || sgbDelJobs.has(id)) return false;
+  if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return false;
+  if(editingNote && String(editingNote.id) === id) return false;
+  return !!sgbBaseKnown(id) && !sgbUnsentReason(id, n, null);   // подтверждено сервером и здесь ничего не меняли
+}
+async function sgbPurgeRun(){
+  if(sgbPurgeBusy || !currentUID) return;
+  sgbPurgeBusy = true;
+  const uid = currentUID, gen = authGeneration, same = () => currentUID === uid && authGeneration === gen;
+  let changed = false;
+  try{
+    const cutoff = Date.now() - TRASH_AUTO_DELETE_DAYS * 24 * 60 * 60 * 1000;
+    for(const id of notes.filter(n => sgbPurgeable(n, cutoff)).map(n => String(n.id))){
+      if(cloudSaveInFlight) await cloudSaveInFlight.catch(() => {});
+      if(!same()) return;
+      const n = notes.find(x => String(x.id) === id), base = sgbBaseKnown(id);
+      if(!sgbPurgeable(n, cutoff)) continue;
+      const res = await sgbTxDelete(uid, id, base, d => d.trashed === true && d.trashedAt > 0 && d.trashedAt < cutoff);
+      if(!same()) return;
+      if(res.error) return;   // нет связи — всё остаётся в корзине до следующего раза
+      if(!res.gone){ sgbUnsureAdd(id); continue; }   // в облаке другая версия: её примет сверка, удаления нет
+      changed = true;
+      sgbSeenBump(id);
+      const n2 = notes.find(x => String(x.id) === id);
+      if(n2 && sgbUnsentReason(id, n2, null)) sgbDelConflict(id, 'edited-while-purging');
+      else {
+        sgbDropNote(id);
+        if(res.data) editorQueueFilesGrace(editorNoteFileKeys(res.data));   // файлы — через 30-дневную очередь с проверкой
+      }
+      diagSafe(() => DIAG.log('purge.trash', 'warn', 'sgb', { id, now: true, msg: 'Заявка удалена из корзины насовсем (старше 30 дней, проверено в облаке)' }));
+    }
+  } finally {
+    sgbPurgeBusy = false;
+    if(changed && same()){ sgbPersistNotes(); renderContent(); }
+  }
+}
+// Удаляет документ, только если в облаке ровно та версия, которую мы знаем, и выполнено условие ok(data).
+// { gone:true, data } — документа больше нет; { gone:false, data } — в облаке другое, не тронуто; { error }.
+async function sgbTxDelete(uid, id, base, ok){
+  const ref = db.collection('users').doc(uid).collection('notes').doc(id);
+  try{
+    return await sgbWithTimeout(db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if(!snap.exists) return { gone: true, data: null };
+      const d = snap.data();
+      if(!base || (d.editedAt || d.createdAt || 0) !== base[0] || sgbFp(d) !== base[1] || (ok && !ok(d))) return { gone: false, data: d };
+      tx.delete(ref);
+      return { gone: true, data: d };
+    }), 20000);
+  }catch(e){ return { error: e }; }
+}
+// ---- замена данных копией (восстановление, загрузка файла): явный список заявок, которых в копии нет ----
+const SGB_DELPLAN_PREFIX = 'vreyse_sgbDelPlan_';
+let sgbDelPlanUid = null, sgbDelPlan = new Map(), sgbDelPlanBusy = false, sgbDelPlanTimer = null, sgbDelPlanTries = 0;   // id -> база или 0
+function sgbDelPlanLoad(){
+  if(sgbDelPlanUid === currentUID) return;
+  sgbDelPlanUid = currentUID; sgbDelPlan = new Map();
+  if(currentUID) try{ const o = JSON.parse(localStorage.getItem(SGB_DELPLAN_PREFIX + currentUID) || '{}'); Object.keys(o).forEach(id => sgbDelPlan.set(id, Array.isArray(o[id]) ? o[id] : 0)); }catch(e){}
+}
+function sgbDelPlanSave(){ try{ const k = SGB_DELPLAN_PREFIX + sgbDelPlanUid; if(!sgbDelPlan.size) localStorage.removeItem(k); else { const o = {}; sgbDelPlan.forEach((b, id) => { o[id] = b; }); localStorage.setItem(k, JSON.stringify(o)); } }catch(e){} }
+function sgbDelPlanHas(id){ sgbDelPlanLoad(); return sgbDelPlan.has(String(id)); }
+function sgbDelPlanSize(){ sgbDelPlanLoad(); return sgbDelPlan.size; }
+function sgbDelPlanAdd(ids){   // вызывается сразу после замены notes
+  sgbDelPlanLoad();
+  if(!sgbDelPlanUid) return;
+  const have = new Set(notes.filter(n => n && n.id != null).map(n => String(n.id)));
+  sgbDelPlan.forEach((b, id) => { if(have.has(id)) sgbDelPlan.delete(id); });
+  ids.forEach(id => { if(!have.has(id) && !notesPendingVersionCheck.has(id)) sgbDelPlan.set(id, sgbBaseKnown(id) || 0); });
+  sgbDelPlanSave();
+  setTimeout(sgbDelPlanRun, 0);
+}
+async function sgbDelPlanRun(){
+  sgbDelPlanLoad();
+  if(sgbDelPlanBusy || !sgbDelPlan.size || !currentUID || initialCloudBaselineReady !== true || !cloudWritesAllowedThisSession) return;
+  sgbDelPlanBusy = true;
+  const uid = currentUID, gen = authGeneration, same = () => currentUID === uid && authGeneration === gen;
+  let back = false, failed = false;
+  try{
+    if(cloudSaveInFlight) await cloudSaveInFlight.catch(() => {});
+    const ids = Array.from(sgbDelPlan.keys());
+    for(let i = 0; i < ids.length && same(); i += 10){
+      await Promise.all(ids.slice(i, i + 10).map(async id => {
+        const base = sgbDelPlan.get(id);
+        if(notes.some(n => String(n.id) === id)){ sgbDelPlan.delete(id); return; }
+        const res = await sgbTxDelete(uid, id, base || null, null);
+        if(!same() || sgbDelPlan.get(id) !== base) return;
+        if(res.error){ failed = true; return; }
+        sgbDelPlan.delete(id);
+        sgbSeenBump(id);
+        if(res.gone){ lastSyncedNotes.delete(id); return; }
+        // В облаке версия, которой этот телефон не видел: не удаляем, возвращаем в список.
+        const et = res.data.editedAt || res.data.createdAt || 0;
+        if(!notes.some(n => String(n.id) === id)){ const at = notes.findIndex(n => (n.createdAt || 0) < (res.data.createdAt || 0)); if(at === -1) notes.push(res.data); else notes.splice(at, 0, res.data); back = true; }
+        lastSyncedNotes.set(id, et);
+        sgbRecordBase(id, et, sgbFp(res.data), true);
+      }));
+      if(same()) sgbDelPlanSave();
+    }
+  } finally { sgbDelPlanBusy = false; }
+  if(!same()) return;
+  sgbPersistNotes();
+  if(back) renderContent();
+  if(!failed){ sgbDelPlanTries = 0; scheduleCloudSave(); return; }
+  if(!sgbDelPlanTimer) sgbDelPlanTimer = setTimeout(() => { sgbDelPlanTimer = null; sgbDelPlanRun(); }, Math.min(60000, 3000 * Math.pow(2, Math.min(sgbDelPlanTries++, 5))));
+}
+// ---- файлы, которых не хватает неполным копиям этого телефона ----
+let sgbMissingSet = null, sgbMissingBusy = false;
+function sgbCopyNeeds(id){   // true — файл нужен копии; false — нет; null — копии ещё не прочитаны
+  if(!sgbMissingSet){
+    if(!sgbMissingBusy){
+      sgbMissingBusy = true;
+      sgbWithTimeout(sgbTx('readonly', st => st.getAll()), SGB_OP_TIMEOUT_MS).then(all => {
+        const set = new Set();
+        const add = rec => (rec && rec.missing || []).forEach(k => set.add(String(k).replace(/^[^:]*:/, '')));
+        (all || []).forEach(add);
+        sgbLsIndex().forEach(x => { try{ add(JSON.parse(localStorage.getItem(SGB_LS_PREFIX + x) || 'null')); }catch(e){} });
+        sgbMissingSet = set; sgbMissingBusy = false;
+        if(currentUID) retryPendingPhotoDeletes();
+      }).catch(() => { sgbMissingBusy = false; });   // не прочитались — файлы пока не удаляем
+    }
+    return null;
+  }
+  return sgbMissingSet.has(String(id));
+}
+function sgbMissingNote(rec){ if(sgbMissingSet) (rec && rec.missing || []).forEach(k => sgbMissingSet.add(String(k).replace(/^[^:]*:/, ''))); }
+
 // ===== Экран «Копии заявок» (меню → «Копии заявок»; строка видна только если копии этого аккаунта есть) =====
 // «Вернуть как новую заявку» открывает копию в редакторе КАК НОВУЮ заявку (метка «В процессе»: не считается в тоннах и
 // сумме, в тексте строка «КОПИЯ …»). Облачная заявка не трогается; пока не нажато «Сохранить», ничего не создаётся и
@@ -14397,6 +14648,9 @@ function sgbReasonLabel(r){
   if(/^(conflict|editor)\.yes/.test(r)) return 'версия с другого телефона, ответ «Да»';
   if(/^incoming:/.test(r)) return 'пришла версия с другого телефона';
   if(/^tx\./.test(r)) return 'правка на карточке';
+  if(/^deleted\.edit/.test(r)) return 'удалена на другом телефоне, здесь была правка';
+  if(/^deleted\./.test(r)) return 'удалена на другом телефоне';
+  if(/^reconcile\./.test(r)) return 'версия с другого телефона';
   return 'проверка перед отправкой';
 }
 function sgbMissingOf(rec){   // файлы заявки, чьих байтов в копии нет ([ 'PDF заявка.pdf', 'фото 2' ])
@@ -14847,6 +15101,7 @@ function handleVersionConflict(note, expectedServerEditedAt, err, liveUI){
       entry.serverSeen = { exists: serverExists, editedAt: serverEt, data: serverData };
       savePendingVersionCheck();
     }
+    if(serverExists === false){ sgbDelConflict(id, 'tx'); renderContent(); return; }
     flagSyncConflict(id);
     return;
   }
@@ -14855,10 +15110,7 @@ function handleVersionConflict(note, expectedServerEditedAt, err, liveUI){
     : 'Эта заявка изменилась на другом телефоне, пока сохранялась ваша правка. Сохранить вашу версию поверх свежей? Свежие данные будут потеряны.';
   const sgbAsk = () => showConfirm(msg, () => {
     if(serverExists === false){
-      note.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
-      note.createdAt = Date.now();
-      clearPendingVersionCheck(id);
-      commitEditingNoteLocally(note, -1);
+      sgbDeletedKeepAsNew(note, id);
     } else {
       sgbOverwriteKeepingTheirs(note, serverData, serverEt, expectedServerEditedAt, 'conflict.yes');
     }
@@ -14899,7 +15151,7 @@ function retryPendingVersionChecks(){
   if(!currentUID || !cloudWritesAllowedThisSession || !notesPendingVersionCheck.size) return;
   Array.from(notesPendingVersionCheck.keys()).forEach(id => {
     const entry = notesPendingVersionCheck.get(id);
-    if(!entry) return;
+    if(!entry || entry.del) return;   // удалена на другом телефоне: ждёт решения пользователя, сама в облако не уходит
     const liveIdx = notes.findIndex(n => String(n.id) === id);
     const currentDraft = liveIdx !== -1 ? notes[liveIdx] : entry.draft;
     commitNoteWithServerCheck(currentDraft, entry.expectedServerEditedAt, false);
@@ -14920,10 +15172,7 @@ function presentSyncConflictChoice(note){
     : 'Эта заявка изменилась на другом телефоне, пока ждала подтверждения. Сохранить вашу версию поверх свежей? Свежие данные будут потеряны.';
   const sgbAsk = () => showConfirm(msg, () => {
     if(!serverExists){
-      note.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
-      note.createdAt = Date.now();
-      clearPendingVersionCheck(id);
-      commitEditingNoteLocally(note, -1);
+      sgbDeletedKeepAsNew(note, id);
     } else {
       sgbOverwriteKeepingTheirs(note, serverData, serverEt, entry ? entry.expectedServerEditedAt : serverEt, 'conflict.yes');
     }
@@ -20629,6 +20878,7 @@ function flushCloudSave(){
     // исключать, иначе именно в этом окне обычный batch ещё может захватить
     // заявку.
     if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return;
+    if(n.syncConflict && n.trashed && !lastSyncedNotes.has(id)) return;   // удалена на другом телефоне, решения ещё нет
     if(sgbHeld(id)) return;   // копия не сохранилась, замена отменена — устаревшую локальную заявку целиком поверх облака не отправляем
     if(sgbIsUnsure(id)) return;   // результат прошлой отправки неясен: сначала сверка с сервером
     const et = n.editedAt || n.createdAt || 0;
@@ -20638,13 +20888,8 @@ function flushCloudSave(){
       ops.push({ ref: notesRef.doc(id), action: 'set', data, id, et, kind: 'note', fp: sgbFp(data), seen: sgbSeenGet(id) });
     }
   });
-  const localNoteIds = new Set(notes.filter(n => n && n.id != null).map(n => String(n.id)));
-  lastSyncedNotes.forEach((et, id) => {
-    // та же причина, что и выше — не трогаем, пока не подтверждено
-    if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)) return;
-    if(sgbIsUnsure(id)) return;
-    if(!localNoteIds.has(id)) ops.push({ ref: notesRef.doc(id), action: 'delete', id, kind: 'note' });
-  });
+  // Заявку из облака обычная отправка не удаляет никогда: «её нет на этом телефоне» — не причина. Удаляют только
+  // sgbPurgeRun() (просроченная корзина) и sgbDelPlanRun() (замена данных копией) — с проверкой версии.
 
   expenses.forEach(x => {
     if(!x || x.id == null) return;
@@ -20675,7 +20920,7 @@ function flushCloudSave(){
     // Отправлять реально нечего (например, это просто эхо уже известных
     // данных) — раньше в такой ситуации всё равно уходил лишний запрос,
     // из-за чего и была бесконечная "Отправка…". Теперь запроса просто нет.
-    setCloudSyncStatus(sgbUnsure.size ? 'pending' : 'synced');
+    setCloudSyncStatus(sgbUnsure.size || sgbDelPlanSize() ? 'pending' : 'synced');
     return Promise.resolve();
   }
 
@@ -20727,7 +20972,7 @@ function flushCloudSave(){
   const runPromise = chain.then(() => {
       if(currentUID !== uid || authGeneration !== gen) return; // см. комментарий выше
       cloudLastErrorCode = '';
-      setCloudSyncStatus(sgbUnsure.size ? 'pending' : 'synced');
+      setCloudSyncStatus(sgbUnsure.size || sgbDelPlanSize() ? 'pending' : 'synced');
       let notePendingDeleteConfirmed = false;
       ops.forEach(op => {
         const map = op.kind === 'note' ? lastSyncedNotes : lastSyncedExpenses;
@@ -21589,6 +21834,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     retryPendingPhotoUploads();
     retryPendingPhotoDeletes();
     retryPendingVersionChecks();
+    sgbDelPlanRun(); sgbDelCopies(); sgbPurgeSoon(true);
   }
   cloudUnsubscribes.push(userRef.onSnapshot(doc => {
     if(doc.metadata.hasPendingWrites) return; // эхо нашей же ещё не подтверждённой записи
@@ -21619,11 +21865,18 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     let touched = false;
     const sgConfirmed = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
     diagSafe(() => { const c = { added: 0, modified: 0, removed: 0 }; snapshot.docChanges().forEach(x => { c[x.type]++; }); if(c.added + c.modified + c.removed > 0 || (snapshot.size === 0 && notes.length > 0)) DIAG.log('firestore.snapshot', (snapshot.size === 0 && notes.length > 0) ? 'warn' : 'info', 'firebase:onSnapshot', { msg: 'Снимок заявок из Firestore: документов ' + snapshot.size + ', изменений +' + c.added + ' ~' + c.modified + ' -' + c.removed + (snapshot.size === 0 && notes.length > 0 ? ' (облачных заявок 0, а локально ' + notes.length + ')' : ''), d: { size: snapshot.size, changes: c, fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites, localCount: notes.length } }); });
-    snapshot.docChanges().forEach(change => {
+    // Версии, которые кэш телефона показал раньше сервера и мы отложили: подтверждённый снимок их решает, даже если событий по ним нет.
+    const noteChanges = snapshot.docChanges().slice();
+    if(sgConfirmed && sgbCacheSkipped.size){
+      const seenNow = new Set(noteChanges.map(c => String(c.doc.id)));
+      snapshot.docs.forEach(d => { if(sgbCacheSkipped.has(String(d.id)) && !seenNow.has(String(d.id))) noteChanges.push({ type: 'modified', doc: d }); });
+      sgbCacheSkipped.clear();
+    }
+    noteChanges.forEach(change => {
       if(change.doc.metadata.hasPendingWrites){ sgbSendLoad(); sgbEchoSkipped.add(String(change.doc.id)); return; } // это наша же ещё не подтверждённая запись
       const id = change.doc.id;
       sgbEchoSkipped.delete(id);
-      if(change.type === 'removed') sgbSeenBump(id);
+      if(change.type === 'removed') sgbSeenBump(id); else sgbDelJobs.delete(id);
       if(notesPendingVersionCheck.has(id)){
         // Эта заявка ждёт подтверждения версии отдельной транзакцией
         // (commitNoteWithServerCheck) — обычная подписка НЕ применяет
@@ -21638,6 +21891,11 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
           ? { exists: false, editedAt: null, data: null }
           : { exists: true, editedAt: (incomingData.editedAt || incomingData.createdAt || 0), data: incomingData };
         savePendingVersionCheck();
+        if(change.type === 'removed'){ if(sgConfirmed && !notesUnderTransaction.has(id)){ sgbDelConflict(id, 'pending'); touched = true; return; } sgbGoneLater.add(id); }
+        else {
+          sgbGoneLater.delete(id);
+          if(entry.del){ sgbDelUnmark(id); touched = true; }
+        }
         const idxLocal = notes.findIndex(n => String(n.id) === id);
         if(idxLocal !== -1 && !notes[idxLocal].syncConflict &&
            (!entry.serverSeen.exists || entry.serverSeen.editedAt !== entry.expectedServerEditedAt)){
@@ -21650,34 +21908,17 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
       if(change.type === 'removed'){
         const idxDel = notes.findIndex(n => String(n.id) === id);
         diagSafe(() => { const ln = idxDel !== -1 ? notes[idxDel] : null; const ke = lastSyncedNotes.get(id); const le = ln ? (ln.editedAt || ln.createdAt || 0) : null; DIAG.mark('firestore.removed', 'firebase'); const rop = ln ? null : DIAG.restoreExpected(id); if(rop){ const gg = DIAG.S.gone.get(id); DIAG.log('cloud.removed.expected', 'info', 'firebase:onSnapshot', { id, num: gg && gg.last ? gg.last.num : null, now: true, msg: 'Облако подтвердило удаление заявки, заменённой при восстановлении резервной копии (ожидаемо)', d: { opId: rop, fromCache: snapshot.metadata.fromCache, docPending: change.doc.metadata.hasPendingWrites } }); return; } DIAG.log('firestore.removed', 'warn', 'firebase:onSnapshot', { id, num: ln ? ln.number : null, now: true, msg: 'Firestore прислал removed для заявки. Причина удаления в облаке неизвестна (другое устройство, этот телефон или правила Firestore).', d: { inLocalNotes: idxDel !== -1, localEditedAt: le, knownCloudEditedAt: ke == null ? null : ke, localNewerSoKept: ln ? (ke != null && le > ke) : null, fromCache: snapshot.metadata.fromCache, snapshotPending: snapshot.metadata.hasPendingWrites, docPending: change.doc.metadata.hasPendingWrites, local: ln ? DIAG.sum(ln) : (DIAG.S.gone.get(id) || null) } }); });
-        if(idxDel !== -1){
-          const localEt = notes[idxDel].editedAt || notes[idxDel].createdAt || 0;
-          const knownEt = lastSyncedNotes.get(id);
-          // Если на ЭТОМ телефоне есть правка новее того, что было в облаке в
-          // момент удаления, — значит, эта правка ещё не подтверждена и, скорее
-          // всего, произошла уже ПОСЛЕ удаления на другом телефоне (или ещё не
-          // успела уйти). Раньше код удалял такую заявку безусловно, стирая
-          // локальную правку. Теперь оставляем заявку локально и просто забываем
-          // её как "подтверждённо синхронизированную" — flushCloudSave() сам
-          // восстановит её в облаке при следующей отправке.
-          if(knownEt != null && localEt > knownEt){
-            lastSyncedNotes.delete(id);
-            touched = true;
-            return;
-          }
-        }
-        const before = notes.length;
-        notes = notes.filter(n => String(n.id) !== id);
-        lastSyncedNotes.delete(id);
-        if(notes.length !== before) touched = true;
+        if(!sgConfirmed){ sgbGoneLater.add(id); return; }   // кэш телефона — не доказательство удаления
+        if(sgbIncomingDeleted(id)) touched = true;
         return;
       }
+      sgbGoneLater.delete(id);
       const incoming = change.doc.data();
       const incomingEt = incoming.editedAt || incoming.createdAt || 0;
       const sgFp = sgbFp(incoming);   // до того, как в заявку допишут местные ссылки на фото
       sgbSeenVersion(id, incomingEt, sgFp);
       const idx = notes.findIndex(n => String(n.id) === id);
-      if(idx === -1 && pendingDeletedNoteIds.indexOf(id) !== -1){
+      if(idx === -1 && sgbDelPlanHas(id)){
         // Эта заявка окончательно удалена НА ЭТОМ устройстве (см. purgeOldTrash),
         // но сервер её всё ещё прислал — значит, наш DELETE туда ещё не
         // долетел/не подтвердился. НЕ вставляем её обратно. lastSyncedNotes
@@ -21710,8 +21951,15 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
           fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; sgbHoldDel(id);
         }
         else {
-          if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
-          if(sgbHeld(id)) sgbReleaseHeld(id, 'subscribeCloud');
+          // Метка облачной версии меньше нашей. Это либо наша правка ещё не ушла, либо часы одного из телефонов неверны.
+          if(!sgConfirmed){ sgbCacheSkipped.add(id); return; }   // кэш телефона мог отстать — решит подтверждённый снимок
+          const sgWhy = sgbUnsentReason(id, notes[idx], incoming);
+          if(!sgWhy){ fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; sgbHoldDel(id); }   // здесь правок нет: верим серверу
+          else {
+            if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+            if(!sgbIsBase(id, incomingEt, sgFp)){ sgbUnsureAdd(id); return; }   // в облаке чужая версия: сначала её копия, потом отправка нашей
+            if(sgbHeld(id)) sgbReleaseHeld(id, 'subscribeCloud');
+          }
         }
       }
       sgbDeferred.delete(id);   // более поздний снимок применён сразу — отложенную старую замену не выполняем
@@ -21748,35 +21996,14 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
       if(!notesBaselineReconciled){
         notesBaselineReconciled = true;
         diagSafe(() => { const rem = notes.filter(n => n && n.id != null && !cloudIds.has(String(n.id)) && knownNoteIdsAtStart.has(String(n.id))); DIAG.mark('sync.reconcile', 'firebase'); DIAG.log('sync.reconcile', rem.length ? 'warn' : 'info', 'firebase:первая сверка после запуска', { now: true, msg: 'Первая сверка с облаком: в облаке заявок ' + cloudIds.size + ', локально ' + notes.length + ', известных с прошлого запуска ' + knownNoteIdsAtStart.size + ', будет удалено локально: ' + rem.length, d: { cloud: cloudIds.size, local: notes.length, knownAtStart: knownNoteIdsAtStart.size, remove: rem.slice(0, 12).map(n => [String(n.id), n.number, DIAG.sum(n).t]), fromCache: snapshot.metadata.fromCache, pending: snapshot.metadata.hasPendingWrites } }); });
-        const before = notes.length;
-        notes = notes.filter(n => {
-          if(!n || n.id == null) return true;
-          const id = String(n.id);
-          if(cloudIds.has(id)) return true; // всё ещё есть на сервере
-          if(!knownNoteIdsAtStart.has(id)) return true; // никогда раньше не видели в облаке — новая локальная, не трогаем
+        // Той же проверкой, что и обычное удаление: неотправленная правка не исчезает.
+        notes.filter(n => n && n.id != null && !cloudIds.has(String(n.id)) && knownNoteIdsAtStart.has(String(n.id))).map(n => String(n.id)).forEach(id => {
           sgbSeenBump(id);
-          lastSyncedNotes.delete(id); // была в облаке, теперь нет — удалена
-          return false;
+          if(sgbIncomingDeleted(id)) touched = true;
         });
-        if(notes.length !== before) touched = true;
       }
+      if(sgbGoneLater.size){ Array.from(sgbGoneLater).forEach(id => { if(!cloudIds.has(id)){ sgbSeenBump(id); if(sgbIncomingDeleted(id)) touched = true; } }); sgbGoneLater.clear(); }
 
-      // Очистка "зависших" ID в очереди ожидания удаления (см.
-      // pendingDeletedNoteIds выше): если сервер уже подтверждённо не
-      // содержит документ — удаление фактически случилось, независимо от
-      // того, успел ли именно flushCloudSave() ЭТОГО телефона поймать момент
-      // успешного batch.commit() (например, приложение могли закрыть сразу
-      // после commit(), до того как успел отработать его .then()). Без этой
-      // очистки такой ID остался бы в localStorage навсегда.
-      // Делаем это на КАЖДОМ подтверждённом снимке, а не только на первом —
-      // отдельный, более дешёвый проход по маленькому списку.
-      if(pendingDeletedNoteIds.length){
-        const stillPending = pendingDeletedNoteIds.filter(id => cloudIds.has(id));
-        if(stillPending.length !== pendingDeletedNoteIds.length){
-          pendingDeletedNoteIds = stillPending;
-          savePendingDeletedNoteIds();
-        }
-      }
     }
 
     diagSafe(() => DIAG.diff('firestore.snapshot+reconcile', 'firebase'));
@@ -22569,7 +22796,9 @@ document.getElementById('backupsBtn')?.addEventListener('click', (e) => {
                   diagSafe(() => DIAG.restorePlan(opId, restoreData && restoreData.notes));
                   diagSafe(() => DIAG.replaceIntent('backup.restore.cloud', 'restore', restoreData && restoreData.notes, { backup: String(preRestoreKey), opId }));
                   const prevFuelBalances = fuelBalances;
+                  const cloudHad = Array.from(lastSyncedNotes.keys());
                   applyState(restoreData);
+                  sgbDelPlanAdd(cloudHad);
                   if(restoreData && restoreData.fuelBalances && typeof restoreData.fuelBalances === 'object' && !Array.isArray(restoreData.fuelBalances)) fuelReplaceAll(restoreData.fuelBalances, prevFuelBalances);
                   diagSafe(() => DIAG.restoreApplied(opId));
                   backupReconcileDeleteQueues();
@@ -23938,7 +24167,9 @@ function importDataFromFile(file){
         'Загрузить эту копию? Текущие данные в приложении будут заменены.',
         () => {
           diagSafe(() => DIAG.replaceIntent('import.file', 'restore', s.notes, { fileNotes: (s.notes || []).length }));
+          const cloudHad = initialCloudBaselineReady ? Array.from(lastSyncedNotes.keys()) : [];
           notes = s.notes || [];
+          sgbDelPlanAdd(cloudHad);
           idSeq = s.idSeq || 1;
           monthKey = s.monthKey || null;
           monthlyGoal = s.monthlyGoal || null;
@@ -24221,6 +24452,7 @@ function refreshFromCloudOnResume(){
   const userRef = db.collection('users').doc(currentUID);
   refreshServiceFoldersOnResume();
   refreshCarNotesOnResume();
+  const knownAtAsk = new Map(lastSyncedNotes);   // ответ мог устареть: «нет в ответе» верим только про то, что знали до запроса
   return Promise.all([
     userRef.get({ source: 'server' }),
     userRef.collection('notes').get({ source: 'server' }),
@@ -24261,6 +24493,7 @@ function refreshFromCloudOnResume(){
         const entry = notesPendingVersionCheck.get(id);
         entry.serverSeen = { exists: true, editedAt: incomingEt, data: incoming };
         savePendingVersionCheck();
+        if(entry.del){ sgbDelUnmark(id); touched = true; }
         const idxLocal = notes.findIndex(n => String(n.id) === id);
         if(idxLocal !== -1 && !notes[idxLocal].syncConflict && incomingEt !== entry.expectedServerEditedAt){
           diagSafe(() => DIAG.log('sync.conflict', 'warn', 'firebase', { id: notes[idxLocal].id, num: notes[idxLocal].number, now: true, msg: 'Заявка помечена конфликтом версий: версия на сервере отличается от ожидаемой' }));
@@ -24270,7 +24503,7 @@ function refreshFromCloudOnResume(){
         return;
       }
       const idx = notes.findIndex(n => String(n.id) === id);
-      if(idx === -1 && pendingDeletedNoteIds.indexOf(id) !== -1){
+      if(idx === -1 && sgbDelPlanHas(id)){
         // Та же защита, что и в живой подписке: заявка окончательно удалена
         // на этом устройстве, DELETE ещё не подтверждён — не вставляем обратно.
       }
@@ -24290,7 +24523,10 @@ function refreshFromCloudOnResume(){
           fillMissingPhotosFromLocal(incoming, notes[idx]); notes[idx] = incoming; touched = true; sgbHoldDel(id);
         }
         else {
+          // Метка меньше нашей. Этот ответ мог опоздать, поэтому сам по себе он ничего не меняет (см. subscribeCloud()).
+          if(!sgbUnsentReason(id, notes[idx], incoming)) return;
           if(absorbKnownPhotoUrls(notes[idx], incoming)){ touched = true; }
+          if(!sgbIsBase(id, incomingEt, sgFp)){ sgbUnsureAdd(id); return; }
           if(sgbHeld(id)) sgbReleaseHeld(id, 'refreshFromCloudOnResume');
         }
       }
@@ -24304,17 +24540,13 @@ function refreshFromCloudOnResume(){
     sgbBaseSave();
     const serverNoteIds = new Set(notesSnap.docs.map(d => d.id));
     Array.from(lastSyncedNotes.keys()).forEach(id => {
+      if(knownAtAsk.get(id) !== lastSyncedNotes.get(id)) return;
       if(notesPendingVersionCheck.has(id)){
         if(!serverNoteIds.has(id)){
           const entry = notesPendingVersionCheck.get(id);
           entry.serverSeen = { exists: false, editedAt: null, data: null };
           savePendingVersionCheck();
-          const idxLocal = notes.findIndex(n => String(n.id) === id);
-          if(idxLocal !== -1 && !notes[idxLocal].syncConflict){
-            diagSafe(() => DIAG.log('sync.conflict', 'warn', 'firebase', { id: notes[idxLocal].id, num: notes[idxLocal].number, now: true, msg: 'Заявка помечена конфликтом версий: версия на сервере отличается от ожидаемой' }));
-            notes[idxLocal].syncConflict = true;
-            touched = true;
-          }
+          if(!notesUnderTransaction.has(id)){ sgbDelConflict(id, 'pending'); touched = true; }
         }
         return;
       }
@@ -24322,21 +24554,10 @@ function refreshFromCloudOnResume(){
         sgbSeenBump(id);
         const idxDel = notes.findIndex(n => String(n.id) === id);
         diagSafe(() => { const ln = idxDel !== -1 ? notes[idxDel] : null; const ke = lastSyncedNotes.get(id); const le = ln ? (ln.editedAt || ln.createdAt || 0) : null; DIAG.mark('cloud.reload.compare', 'firebase'); const rop = ln ? null : DIAG.restoreExpected(id); if(rop){ const gg = DIAG.S.gone.get(id); DIAG.log('cloud.removed.expected', 'info', 'firebase:полная загрузка/возврат в приложение', { id, num: gg && gg.last ? gg.last.num : null, now: true, msg: 'При полной загрузке заявки нет на сервере: это заявка, заменённая при восстановлении резервной копии (ожидаемо)', d: { opId: rop, serverCount: serverNoteIds.size } }); return; } DIAG.log('firestore.removed', 'warn', 'firebase:полная загрузка/возврат в приложение', { id, num: ln ? ln.number : null, now: true, msg: 'При полной загрузке заявки с сервера нет (а раньше была синхронизирована). Причина отсутствия в облаке неизвестна.', d: { inLocalNotes: idxDel !== -1, localEditedAt: le, knownCloudEditedAt: ke == null ? null : ke, localNewerSoKept: ln ? (ke != null && le > ke) : null, serverCount: serverNoteIds.size, local: ln ? DIAG.sum(ln) : null } }); });
-        // Та же защита, что и в живой подписке: не стираем локальную правку,
-        // которая новее того, что мы в последний раз подтверждённо получали
-        // с сервера, — иначе можно потерять правку, сделанную прямо перед тем,
-        // как заявку удалили на другом телефоне.
-        if(idxDel !== -1){
-          const localEt = notes[idxDel].editedAt || notes[idxDel].createdAt || 0;
-          const knownEt = lastSyncedNotes.get(id);
-          if(knownEt != null && localEt > knownEt){ lastSyncedNotes.delete(id); touched = true; return; }
-        }
-        const before = notes.length;
-        notes = notes.filter(n => String(n.id) !== id);
-        lastSyncedNotes.delete(id);
-        if(notes.length !== before) touched = true;
+        if(sgbIncomingDeleted(id)) touched = true;
       }
     });
+    sgbDelPlanRun(); sgbPurgeSoon(true);
     expensesSnap.forEach(docSnap => {
       const id = docSnap.id;
       const incoming = docSnap.data();
