@@ -1122,7 +1122,12 @@
   .svc-ptbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px;}
   .svc-ptstate{font-size:14px;font-weight:700;color:var(--muted);}
   .svc-ptstate.ready{color:#1e7e34;}
-  .svc-ptinput{width:100%;box-sizing:border-box;border:1.5px solid var(--accent);border-radius:10px;padding:7px 10px;font-size:15px;font-family:'Inter',sans-serif;outline:none;background:var(--surface);color:var(--ink);}
+  .svc-rowinput{display:block;width:100%;box-sizing:border-box;border:none;outline:none;padding:0;margin:0;resize:none;overflow:hidden;background:transparent;
+    font-family:inherit;font-size:14.5px;line-height:inherit;color:var(--ink);}
+  .svc-row.svc-row-to{padding-left:16px;}
+  .svc-row.svc-editing{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+  .svc-row.svc-editing .svc-into + .svc-handle{display:none;}
+  .svc-into{background:none;border:none;color:var(--muted);padding:10px 6px;margin:-4px 0;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
   .svc-card.svc-card-done::before{content:'';position:absolute;inset:0;border-radius:inherit;
     background:var(--success);opacity:.06;pointer-events:none;}
   .svc-card.svc-card-done::after{content:'';position:absolute;inset:-1px;border-radius:inherit;
@@ -1196,8 +1201,7 @@
     padding:6px 4px 6px 12px;margin-bottom:6px;position:relative;}
   .svc-row input[type=text]{color:var(--ink);min-width:0;padding:6px 0;}
   .svc-group{position:relative;}
-  .svc-pin{background:none;border:none;color:var(--faint);padding:8px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;}
-  .svc-pin.on{color:#e0a800;}
+
   .svc-pin.on svg{fill:currentColor;}   /* закреплённый пункт: только булавка жёлтая, строка обычная */
   .svc-group-title{font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;
     letter-spacing:.5px;margin:16px 4px 8px;}
@@ -1218,6 +1222,11 @@
   .svc-sync-note{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fdecea;color:#c0392b;
     font-size:12.5px;text-align:center;cursor:pointer;}
   /* ---- Автосервис: строка пункта и панель деталей ---- */
+  #svcGroups .svc-group{position:relative;}
+  #svcGroups [data-svc-item]{touch-action:pan-y;}
+  .svc-row.svc-swiping{position:relative;z-index:1;}
+  #svcGroups .swp-bg.r .swp-lab{justify-content:flex-end;}
+  .svc-group-note{font-weight:500;text-transform:none;letter-spacing:0;}
   .svc-rowtext{flex:1;min-width:0;padding:6px 0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .svc-rt{display:block;font-size:14.5px;color:var(--ink);word-break:break-word;}
   .cl-row.done .svc-rt{color:var(--faint);text-decoration:line-through;}
@@ -14341,7 +14350,9 @@ async function sgbRunDeferred(id, gen){
     if(idx2 === -1){ sgbDeferred.delete(id); sgbHoldDel(id); return; }
     const local2 = notes[idx2];
     if(local2 !== local || sgbFp(local2) !== fp0 || local2.editedAt !== et0) continue;   // за время копирования заявку снова изменили — копируем заново
-    const fin = sgbDeferred.get(id) || job;   // самая свежая пришедшая версия
+    const fin = sgbDeferred.get(id);   // самая свежая пришедшая версия
+    if(!fin) return;   // пока копировали, замену отменили: пришло удаление или более новая версия уже применена
+    if(notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)){ sgbDeferred.delete(id); sgbHoldDel(id); return; }   // версию проверит транзакция
     sgbDeferred.delete(id);
     if((lastSyncedNotes.get(id) || 0) > fin.incomingEt){ sgbHoldDel(id); return; }   // уже применена более новая версия из облака — старую не возвращаем
     fillMissingPhotosFromLocal(fin.incoming, local2);
@@ -17369,7 +17380,7 @@ let carSyncErrorCode = '';
 let carLocalSaveFailed = false;   // отдельный локальный ключ не записался (quota и т.п.)
 let carLocalReadyUID = null;      // для какого UID отдельный ключ уже прочитан и слит — до этого в него не пишем
 let carSlowFlag = false, carSlowTimer = null; // отправка зависла (нет связи) — показываем «не синхронизировано»
-const SVC_PIN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v6l-2 4v2h10v-2l-2-4V4M8 4h8M12 16v5"/></svg>';
+const SVC_INTO_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const SVC_HANDLE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const SVC_RM_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const NAV_BACK_HTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
@@ -17513,6 +17524,7 @@ function svcSanitizeFolder(raw){
       photos: svcSanitizePhotos(it.photos),
       links: svcSanitizeLinks(it.links)
     });
+    if(it.done && Number(it.doneAt) > 0) clean[clean.length - 1].doneAt = Number(it.doneAt);   // когда отмечен выполненным
     if(it.pinned && !it.done) clean[clean.length - 1].pinned = true;   // «закреплён» — только у невыполненных
   });
   const km = Number(raw.mileage);
@@ -17576,37 +17588,42 @@ function svcSetItemDone(f, itemId, done){
   const it = f.items.splice(idx, 1)[0];
   it.done = !!done;
   if(done){
+    it.doneAt = Date.now();
     delete it.pinned; // выполненный пункт больше не закреплён
     const fd = f.items.findIndex(i => i.done); // только что отмеченный — первым в блоке «Выполнено»
     if(fd === -1) f.items.push(it); else f.items.splice(fd, 0, it);
   } else {
+    delete it.doneAt;
     const firstDone = f.items.findIndex(i => i.done);
     if(firstDone === -1) f.items.push(it); else f.items.splice(firstDone, 0, it);
   }
   svcTouch(f);
 }
-// Закрепление: невыполненный пункт встаёт в самый верх списка; повторное нажатие снимает закрепление (пункт уходит под жёлтые, первым из незакреплённых).
-function svcTogglePin(f, itemId){
+// Свайп вправо: невыполненный пункт встаёт в самый верх списка.
+function svcItemToTop(f, itemId){
   const idx = f.items.findIndex(i => i.id === itemId);
-  if(idx === -1) return false;
-  const it = f.items[idx];
-  if(it.done) return false;
-  if(it.pinned){
-    delete it.pinned;
-    // сняли булавку — пункт уходит под жёлтые и становится первым из незакреплённых (если других закреплённых нет — остаётся на месте)
-    if(f.items.some(x => x.pinned && !x.done)){
-      f.items.splice(idx, 1);
-      let at = 0; f.items.forEach((x, k) => { if(x.pinned && !x.done) at = k + 1; });
-      f.items.splice(at, 0, it);
-    }
-  }
-  else {
-    it.pinned = true;
-    f.items.splice(idx, 1);
-    f.items.unshift(it);   // закрепили — пункт встаёт наверх, над жёлтыми
-  }
+  if(idx < 1 || f.items[idx].done) return false;
+  f.items.unshift(f.items.splice(idx, 1)[0]);
   svcTouch(f);
   return true;
+}
+// Выполненные пункты папок ТО удаляются через 30 дней после галочки (список «Перед рейсом» не трогаем — он постоянный).
+// Только после сверки с сервером: телефон со старыми данными ничего не чистит. Пункту без даты (отмечен до этой версии)
+// дата ставится сейчас, месяц идёт с неё.
+const SVC_DONE_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+function svcPurgeDone(){
+  if(!currentUID || !serviceBaselineReady || !serviceWritesAllowed || svcDrag || svcSwipe) return;
+  const now = Date.now(), open = svcDetailTarget();
+  let changed = false;
+  serviceFolders.forEach(f => {
+    if(svcIsPretrip(f)) return;
+    let stamped = false;
+    f.items.forEach(it => { if(it.done && !it.doneAt){ it.doneAt = now; stamped = true; } });
+    const old = f.items.filter(it => it.done && now - it.doneAt >= SVC_DONE_KEEP_MS && !(open && open.it === it));
+    old.forEach(it => svcRemoveItem(f, it.id));   // фото — в обычную отложенную очередь
+    if(stamped || old.length){ svcTouch(f); changed = true; }
+  });
+  if(changed) svcSave();
 }
 function svcItemHasDetails(it){
   return !!(it && ((it.note && it.note.trim()) || (it.photos && it.photos.length) || (it.links && it.links.length)));
@@ -17785,18 +17802,14 @@ function svcGroupsHtml(f){
     mv.selected = new Set(Array.from(mv.selected).filter(x => valid.has(x)));
   }
   const isPt = svcIsPretrip(f);
-  const pinBtn = it => it.done ? '' : `<button class="svc-pin${it.pinned ? ' on' : ''}" data-svc-pin="${escapeHtml(it.id)}" type="button" aria-label="${it.pinned ? 'Открепить пункт' : 'Закрепить пункт наверху'}">${SVC_PIN_SVG}</button>`;
   const rowHtml = it => {
     const id = escapeHtml(it.id);
     const ind = [];
     if(isPt && !mv){
       // «Перед рейсом» — простой список: нажатие на текст правит название на месте, без экрана деталей
-      return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
-      <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
+      return `<div class="svc-row svc-row-to cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <div class="svc-rowtext" data-svc-ptedit="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span></div>
-      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
-      <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
     }
     if(it.photos && it.photos.length) ind.push('📷' + it.photos.length);
@@ -17811,49 +17824,72 @@ function svcGroupsHtml(f){
       <div class="svc-rowtext"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
     </div>`;
     }
-    return `<div class="svc-row cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
-      <input type="checkbox" data-svc-check="${id}" ${it.done ? 'checked' : ''}>
+    return `<div class="svc-row svc-row-to cl-row ${it.done ? 'done' : ''}${it.pinned ? ' pinned' : ''}" data-svc-row data-svc-key="${id}" data-svc-item="${id}">
       <div class="svc-rowtext" data-svc-detail="${id}"><span class="svc-rt">${escapeHtml(it.text) || '&nbsp;'}</span>${ind.length ? `<span class="svc-ind">${escapeHtml(ind.join(' · '))}</span>` : ''}</div>
-      ${pinBtn(it)}
       <button class="svc-handle" data-svc-handle type="button" aria-label="Изменить порядок">${SVC_HANDLE_SVG}</button>
-      <button class="rm" data-svc-rm="${id}" type="button" aria-label="Удалить пункт">${SVC_RM_SVG}</button>
     </div>`;
   };
   let html = '';
   if(active.length) html += `<div class="svc-group" data-svc-container="active">${active.map(rowHtml).join('')}</div>`;
-  if(done.length) html += `<div class="svc-group-title">Выполнено · ${done.length}</div><div class="svc-group" data-svc-container="done">${done.map(rowHtml).join('')}</div>`;
+  if(done.length) html += `<div class="svc-group-title">Выполнено · ${done.length}${isPt ? '' : '<span class="svc-group-note"> · удаляются через месяц</span>'}</div><div class="svc-group" data-svc-container="done">${done.map(rowHtml).join('')}</div>`;
   return html;
 }
-// Правка названия пункта «Перед рейсом» на месте: Enter или уход из поля — сохранить, Esc — отмена, пустое — без изменений.
-function svcPtStartEdit(box){
-  if(!box || box.querySelector('input')) return;
-  const itemId = box.getAttribute('data-svc-ptedit');
-  const f = svcFolderById(svcOpenFolderId);
-  const it = f && svcIsPretrip(f) ? f.items.find(i => i.id === itemId) : null;
-  if(!it) return;
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.className = 'svc-ptinput'; inp.value = it.text || '';
-  inp.maxLength = 200; inp.setAttribute('enterkeyhint', 'done'); inp.autocomplete = 'off';
-  box.textContent = ''; box.appendChild(inp);
-  let finished = false;
-  const finish = (save) => {
-    if(finished) return; finished = true;
-    const ff = svcFolderById(svcOpenFolderId);
-    const cur = ff && ff.items.find(i => i.id === itemId);
-    const val = inp.value.trim();
-    if(save && cur && val && val !== cur.text){
-      cur.text = val; svcTouch(ff); svcSave();
-    }
-    svcRerenderGroups();
-  };
+// Запись прямо в строке списка (ТО и «Перед рейсом»): нажал на текст — пишешь, курсор в конце. Enter или уход из поля — сохранить,
+// Esc — отмена, пустое — без изменений. У пункта ТО на время правки вместо точек стоит стрелка: она открывает заметку внутри.
+let svcRowEdit = null;   // { folderId, itemId, inp, row, box }
+function svcRowCommit(){   // записать введённое, не закрывая поле
+  const e = svcRowEdit;
+  if(!e) return;
+  const f = svcFolderById(e.folderId), cur = f && f.items.find(i => i.id === e.itemId);
+  const val = e.inp.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+  if(cur && val && val !== cur.text){ cur.text = val; svcTouch(f); svcSave(); }
+}
+function svcRowFinish(save){
+  const e = svcRowEdit;
+  if(!e) return;
+  if(save) svcRowCommit();
+  svcRowEdit = null;
+  if(document.activeElement === e.inp) e.inp.blur();   // поле должно само сообщить об уходе: по этому возвращается нижнее меню
+  const f = svcFolderById(e.folderId), cur = f && f.items.find(i => i.id === e.itemId);
+  // Возвращаем только эту строку: соседняя, на которую сейчас нажимают, остаётся на месте.
+  const t = document.createElement('span');
+  t.className = 'svc-rt'; t.textContent = (cur && cur.text) || '\u00a0';
+  if(e.inp.parentNode) e.inp.parentNode.replaceChild(t, e.inp);
+  e.row.classList.remove('svc-editing');
+  const a = e.row.querySelector('.svc-into'); if(a) a.remove();
+}
+function svcRowStartEdit(box){
+  const row = box && box.closest('[data-svc-item]'), old = box && box.querySelector('.svc-rt');
+  const f = svcFolderById(svcOpenFolderId), it = f && row && f.items.find(i => i.id === row.getAttribute('data-svc-item'));
+  if(!it || !old) return;
+  svcRowFinish(true);
+  const inp = document.createElement('textarea');
+  inp.className = 'svc-rowinput'; inp.rows = 1; inp.value = it.text || '';
+  inp.setAttribute('enterkeyhint', 'done'); inp.autocomplete = 'off';
+  if(svcIsPretrip(f)) inp.maxLength = 200;
+  box.replaceChild(inp, old);
+  row.classList.add('svc-editing');
+  if(!svcIsPretrip(f)){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'svc-into'; b.setAttribute('aria-label', 'Открыть заметку'); b.innerHTML = SVC_INTO_SVG;
+    b.addEventListener('pointerdown', (ev) => ev.preventDefault());   // поле не теряет фокус раньше нажатия
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); svcRowFinish(true); openSvcDetail(it.id); });
+    row.insertBefore(b, row.querySelector('.svc-handle'));
+  }
+  svcRowEdit = { folderId: f.id, itemId: it.id, inp, row, box };
+  const size = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 'px'; };
+  inp.addEventListener('input', size);
   inp.addEventListener('keydown', (ev) => {
-    if(ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
-    else if(ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+    if(ev.key === 'Enter'){ ev.preventDefault(); inp.blur(); }
+    else if(ev.key === 'Escape'){ ev.preventDefault(); svcRowFinish(false); }
   });
-  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('focusout', () => { if(svcRowEdit && svcRowEdit.inp === inp) svcRowFinish(true); });
+  size();
   inp.focus();
   try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
+  setTimeout(() => { if(svcRowEdit && svcRowEdit.inp === inp) row.scrollIntoView({ block: 'nearest' }); }, 350);   // клавиатура уже открылась
 }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') svcRowCommit(); });
 function svcPretripBarHtml(f){
   const total = f.items.length, done = f.items.filter(i => i.done).length;
   const ready = total > 0 && done >= total;
@@ -17861,6 +17897,9 @@ function svcPretripBarHtml(f){
       <span class="svc-ptstate${ready ? ' ready' : ''}">${ready ? '✓ ' : ''}${done}/${total} выполнено</span>
     </div>`;
 }
+// Куда переезжает пункт из «Перед рейсом» длинным свайпом: в ТО, которое открывали последним, иначе в первое в списке.
+let svcTabToId = null;
+function svcTabTo(){ return serviceFolders.find(f => !svcIsPretrip(f) && String(f.id) === svcTabToId) || svcSortedFolders()[0] || null; }
 function svcFolderHtml(f){
   if(svcIsPretrip(f)){
     const pmv = svcMoveCur();
@@ -17910,6 +17949,7 @@ function svcFolderHtml(f){
 function svcRerenderGroups(){
   const f = svcFolderById(svcOpenFolderId);
   const box = document.getElementById('svcGroups');
+  svcRowFinish(true);
   if(!f || !box){ renderService(); return; }
   box.innerHTML = svcGroupsHtml(f);
   const ptBar = document.getElementById('svcPtBar');
@@ -18079,6 +18119,7 @@ function svcSetSyncError(code){
   if(currentSection === 'service') svcRenderSyncNote();
 }
 function renderService(){
+  svcRowFinish(true);   // экран меняется — введённое в строке не теряем
   const body = document.getElementById('svcBody');
   if(!body) return;
   if(svcPhotoQueue.length) svcpqRun();
@@ -18108,8 +18149,9 @@ function svcRerenderIfVisible(){
   svcDetailOnRemote();
   carDetailOnRemote();
   const ae = document.activeElement;
-  const typing = ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#serviceSection');
-  if(svcDrag || typing){ svcRenderPending = true; return; }
+  const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('#serviceSection');
+  if(svcDrag || svcSwipe || typing){ svcRenderPending = true; return; }
+  svcRenderPending = false;
   renderService();
 }
 function svcOpenFolder(id, flashItemId){
@@ -18117,7 +18159,9 @@ function svcOpenFolder(id, flashItemId){
   svcFlushLocalSave();
   carOpen = false;
   svcMove = null;
+  svcPurgeDone();
   svcOpenFolderId = String(id);
+  if(svcOpenFolderId !== SVC_PRETRIP_ID) svcTabToId = svcOpenFolderId;
   svcFlashItemId = flashItemId || null;
   searchQuery = '';
   document.getElementById('searchInput').value = '';
@@ -18279,37 +18323,14 @@ svcSectionEl.addEventListener('click', (e) => {
   }
   if(e.target.closest('[data-svc-delete]')){ svcConfirmDeleteFolder(); return; }
   if(e.target.closest('#svcNewItemBtn')){ svcDoAddItem(); return; }
-  const pinB = e.target.closest('[data-svc-pin]');
-  if(pinB){
-    const f = svcFolderById(svcOpenFolderId);
-    if(!f) return;
-    svcFlushLocalSave();
-    if(svcTogglePin(f, pinB.getAttribute('data-svc-pin'))){ svcSave(); svcRerenderGroups(); }
-    return;
-  }
-  const rm = e.target.closest('[data-svc-rm]');
-  if(rm){
-    const f = svcFolderById(svcOpenFolderId);
-    if(!f) return;
-    const rid = rm.getAttribute('data-svc-rm');
-    const rit = f.items.find(i => i.id === rid);
-    const doRemove = () => {
-      const ff = svcFolderById(f.id);
-      if(!ff) return;
-      svcRemoveItem(ff, rid);
-      svcSave();
-      svcRerenderGroups();
-    };
-    // Пустой обычный пункт удаляем сразу; с фото/заметкой/ссылками — только после подтверждения.
-    if(rit && svcItemHasDetails(rit) && !svcIsPretrip(f)){
-      showConfirm('Удалить пункт «' + (rit.text.trim() || 'без названия') + '» вместе с фото, заметкой и ссылками? Это действие нельзя отменить.', doRemove);
-    } else doRemove();
-    return;
-  }
   const ptEdit = e.target.closest('[data-svc-ptedit]');
-  if(ptEdit){ svcPtStartEdit(ptEdit); return; }
+  if(ptEdit){ svcRowStartEdit(ptEdit); return; }
   const det = e.target.closest('[data-svc-detail]');
-  if(det){ openSvcDetail(det.getAttribute('data-svc-detail')); return; }
+  if(det){
+    if(e.target.closest('.svc-ind')){ svcRowFinish(true); openSvcDetail(det.getAttribute('data-svc-detail')); }   // значок фото/ссылки — сразу внутрь
+    else svcRowStartEdit(det);
+    return;
+  }
   const open = e.target.closest('[data-svc-open]');
   if(open) svcOpenFolder(open.getAttribute('data-svc-open'), open.getAttribute('data-svc-flash'));
 });
@@ -18343,7 +18364,7 @@ svcSectionEl.addEventListener('focusout', (e) => {
   if(svcRenderPending){
     setTimeout(() => {
       const ae = document.activeElement;
-      const typing = ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#serviceSection');
+      const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.closest && ae.closest('#serviceSection');
       if(svcRenderPending && !svcDrag && !typing){ svcRenderPending = false; renderService(); }
     }, 0);
   }
@@ -18351,6 +18372,103 @@ svcSectionEl.addEventListener('focusout', (e) => {
 
 // ---- перетаскивание за ручку (общее для пунктов и для папок) ----
 let svcDrag = null;
+// Свайп по пункту: вправо — «Наверх», влево — «Удалить» (сразу, с кнопкой «Отменить»). Вид тот же, что у карточек грузов.
+let svcSwipe = null, svcSwipedAt = 0;
+svcSectionEl.addEventListener('touchstart', (e) => {
+  if(svcSwipe){ if(svcSwipe.on) svcSwipeEnd(false); else svcSwipe = null; }
+  if(e.touches.length !== 1 || svcDrag || svcMoveCur() || !e.target.closest) return;
+  const row = e.target.closest('#svcGroups [data-svc-item]');
+  if(!row || e.target.closest('.svc-handle') || row.classList.contains('svc-editing')) return;
+  const f = svcFolderById(svcOpenFolderId), it = f && f.items.find(i => i.id === row.getAttribute('data-svc-item'));
+  if(!it) return;
+  svcSwipe = { card: row, id: it.id, folderId: f.id, done: !!it.done, x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
+}, { passive: true });
+svcSectionEl.addEventListener('touchmove', (e) => {
+  const g = svcSwipe;
+  if(!g) return;
+  const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+  if(!g.on){
+    if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if(Math.abs(dx) <= Math.abs(dy) * 1.5 || (dx > 0 && g.done) || !e.cancelable){ svcSwipe = null; return; }   // прокрутка; выполненный наверх не ставим
+    g.on = true;
+    const th = Math.max(64, (g.card.offsetWidth || 300) * 0.22);
+    const sf = svcFolderById(g.folderId), del = { cls: 'z2', ic: '🗑', t: 'Удалить', th };
+    // Квадратиков нет: влево — «Завершить» (у выполненного «Вернуть»), глубже — «Удалить». И в ТО, и в «Перед рейсом».
+    g.finish = dx < 0;
+    g.override = dx > 0 ? [null, { cls: 'zb', ic: '↑', t: 'Наверх', th }]
+      : [null, g.done ? { cls: 'zb', ic: '↩', t: 'Вернуть', th } : { cls: 'zg', ic: '✓', t: 'Завершить', th }, Object.assign(del, { th: (g.card.offsetWidth || 300) * 0.5 })];
+    // Из «Перед рейсом» движение подальше — пункт переезжает в ТО (обратно из ТО такого движения нет).
+    const to = dx > 0 && sf && svcIsPretrip(sf) ? svcTabTo() : null;
+    if(to){ g.toId = String(to.id); g.override.push({ cls: 'zp', ic: '→', t: 'В ' + svcFolderTitle(to), th: (g.card.offsetWidth || 300) * 0.5 }); }
+    g.card.classList.add('svc-swiping');
+  }
+  e.preventDefault();
+  g.card.style.transition = 'none';
+  swpUpdate(g, dx);
+}, { passive: false });
+svcSectionEl.addEventListener('touchend', () => svcSwipeEnd(true));
+svcSectionEl.addEventListener('touchcancel', () => svcSwipeEnd(false));
+// Нажатие сразу после свайпа не ставит галочку и не открывает пункт.
+svcSectionEl.addEventListener('click', (e) => {
+  if(Date.now() - svcSwipedAt < 400 && e.target.closest && e.target.closest('#svcGroups')){ e.preventDefault(); e.stopPropagation(); }
+}, true);
+function svcSwipeToFolder(src, idx, toId){
+  const dst = svcFolderById(toId), it = src.items[idx];
+  if(!dst || !it) return;
+  const pinned = it.pinned, res = svcMoveItems(src.id, dst, [it.id]);
+  if(!res.ok){ showToast(res.message, 3500); return; }
+  svcItemToTop(dst, it.id);   // в ТО — сверху, чтобы сразу было видно
+  svcSave();
+  const uid = currentUID;
+  showToast('Теперь в ' + svcFolderTitle(dst), 6000, { label: 'Отменить', fn: () => {
+    const a = currentUID === uid ? svcFolderById(src.id) : null, b = a && svcFolderById(toId), cur = b && b.items.find(x => x.id === it.id);
+    if(!cur || cur.done || a.items.some(x => x.id === it.id)) return;   // пункт уже изменили — ничего не трогаем
+    a.items.splice(Math.min(idx, a.items.filter(x => !x.done).length), 0, cur);
+    if(pinned) cur.pinned = true;
+    b.items = b.items.filter(x => x !== cur);
+    svcTouch(a); svcTouch(b); svcSave();
+    svcRerenderIfVisible();
+  } });
+}
+function svcSwipeEnd(apply){
+  const g = svcSwipe;
+  svcSwipe = null;
+  if(!g || !g.on) return;
+  svcSwipedAt = Date.now();
+  const f = svcFolderById(g.folderId), idx = f ? f.items.findIndex(i => i.id === g.id) : -1;
+  if(!apply || !g.zone || idx === -1){
+    swpFinish(g);
+    setTimeout(() => { g.card.classList.remove('svc-swiping'); if(svcRenderPending) svcRerenderIfVisible(); }, 240);
+    return;
+  }
+  svcFlushLocalSave();
+  const redraw = () => { svcRerenderGroups(); if(svcRenderPending) svcRerenderIfVisible(); };   // пока двигали, могли прийти изменения из облака
+  if(g.finish && g.zone === 1){
+    svcSetItemDone(f, g.id, !g.done);
+    svcSave();
+    redraw();
+    return;
+  }
+  if(g.dir > 0 && g.zone === 2){ svcSwipeToFolder(f, idx, g.toId); redraw(); return; }
+  if(g.dir > 0){
+    if(svcItemToTop(f, g.id)) svcSave();
+    redraw();
+    return;
+  }
+  const it = f.items[idx];
+  svcRemoveItem(f, g.id);
+  svcSave();
+  redraw();
+  const uid = currentUID;
+  showToast('Удалено', 6000, { label: 'Отменить', fn: () => {
+    const ff = currentUID === uid ? svcFolderById(g.folderId) : null;
+    if(!ff || ff.items.some(x => x.id === it.id)) return;
+    ff.items.splice(Math.min(idx, ff.items.length), 0, it);
+    ff.items = ff.items.filter(x => !x.done).concat(ff.items.filter(x => x.done));
+    svcTouch(ff); svcSave();   // фото вернулись в данные — отложенная очередь удаления их сама отпустит
+    if(currentSection === 'service' && String(svcOpenFolderId) === String(ff.id)) svcRerenderGroups(); else svcRerenderIfVisible();
+  } });
+}
 function svcStartDrag(e, handle){
   const row = handle.closest('[data-svc-row]');
   if(!row) return;
@@ -19549,6 +19667,7 @@ function svcSubscribe(userRef, writesAllowed){
         ready = true;
         serviceBaselineReady = true;
         serviceWritesAllowed = !!writesAllowed;
+        setTimeout(() => { try{ svcPurgeDone(); svcRerenderIfVisible(); }catch(e){} }, 0);   // после применения снимка
         svcSetSyncError('');
         flushServiceFolders(); // накопленные до готовности локальные правки
         svcRetryPendingUploads(); // фото, не успевшие загрузиться до закрытия приложения
