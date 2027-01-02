@@ -1982,7 +1982,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-03 00:20 (защита заявок, этап Е: файлы и вопросы о конфликте)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-03 01:00 (Автосервис: удаление выполненных не зависит от часов телефона)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -18000,6 +18000,7 @@ function svcSetItemDone(f, itemId, done){
     if(fd === -1) f.items.push(it); else f.items.splice(fd, 0, it);
   } else {
     delete it.doneAt;
+    svcDoneForget([it]);
     const firstDone = f.items.findIndex(i => i.done);
     if(firstDone === -1) f.items.push(it); else f.items.splice(firstDone, 0, it);
   }
@@ -18014,22 +18015,119 @@ function svcItemToTop(f, itemId){
   return true;
 }
 // Выполненные пункты папок ТО удаляются через 30 дней после галочки (список «Перед рейсом» не трогаем — он постоянный).
-// Только после сверки с сервером: телефон со старыми данными ничего не чистит. Пункту без даты (отмечен до этой версии)
-// дата ставится сейчас, месяц идёт с неё.
+// Часам телефона не верим: они могли врать и сейчас, и когда ставили галочку. Нужны оба условия по времени сервера (с запасом):
+// дата галочки старше срока, и сам телефон видел пункт выполненным в подтверждённой облаком папке не меньше 30 дней.
+// Отметки наблюдения: id пункта -> [doneAt, время сервера]; на диске по аккаунту. Сняли галочку или сменилась дата — отсчёт заново.
+// Само удаление — транзакцией: только если в облаке ровно та папка, что здесь. Любое сомнение — не удаляем, попробуем в другой раз.
 const SVC_DONE_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+const SVC_DONE_PREFIX = 'vreyse_svcDone_';
+let svcDoneUid = null, svcDoneMarks = new Map();
+let svcPurgeBusy = false, svcPurgeNow = null;   // { id, et, fp, drop } — папка, из которой сейчас удаляем
+function svcDoneLoad(){
+  if(svcDoneUid === currentUID) return;
+  svcDoneUid = currentUID; svcDoneMarks = new Map();
+  if(!currentUID) return;
+  try{
+    const o = JSON.parse(localStorage.getItem(SVC_DONE_PREFIX + currentUID) || '{}');
+    Object.keys(o).forEach(id => { const e = o[id]; if(Array.isArray(e) && e.length === 2 && e.every(x => typeof x === 'number')) svcDoneMarks.set(id, e); });
+  }catch(e){}
+}
+function svcDoneSave(){
+  const key = SVC_DONE_PREFIX + svcDoneUid;
+  try{ const o = {}; svcDoneMarks.forEach((e, id) => { o[id] = e; }); localStorage.setItem(key, JSON.stringify(o)); }
+  catch(e){ try{ localStorage.removeItem(key); }catch(e2){} }   // не записалось — после перезапуска отсчёт заново
+}
+// Пункт снова в работе (здесь или на другом телефоне) — прежнее наблюдение недействительно сразу, даже если галочка с той же
+// датой потом вернётся от телефона, который был без сети.
+function svcDoneForget(items){
+  svcDoneLoad();
+  let hit = false;
+  (items || []).forEach(it => { if(it && !it.done && svcDoneMarks.delete(String(it.id))) hit = true; });
+  if(hit) svcDoneSave();
+}
+function svcFolderFp(f){ return sgbHash(sgbStable(svcFolderForCloud(f))); }
+function svcFolderSynced(f){ return lastSyncedServiceFolders.get(String(f.id)) === (f.editedAt || f.createdAt || 0); }
+// Папку с начала удаления изменили, или пункт сейчас открыт либо редактируется.
+function svcPurgeTouched(p){
+  const f = svcFolderById(p.id), open = svcDetailTarget();
+  return !f || svcFolderFp(f) !== p.fp || !!svcDrag || !!svcSwipe || !!svcMove
+    || !!(open && p.drop.has(String(open.it.id))) || !!(svcRowEdit && p.drop.has(String(svcRowEdit.itemId)));
+}
 function svcPurgeDone(){
-  if(!currentUID || !serviceBaselineReady || !serviceWritesAllowed || svcDrag || svcSwipe) return;
-  const now = Date.now(), open = svcDetailTarget();
-  let changed = false;
-  serviceFolders.forEach(f => {
-    if(svcIsPretrip(f)) return;
-    let stamped = false;
-    f.items.forEach(it => { if(it.done && !it.doneAt){ it.doneAt = now; stamped = true; } });
-    const old = f.items.filter(it => it.done && now - it.doneAt >= SVC_DONE_KEEP_MS && !(open && open.it === it));
-    old.forEach(it => svcRemoveItem(f, it.id));   // фото — в обычную отложенную очередь
-    if(stamped || old.length){ svcTouch(f); changed = true; }
-  });
-  if(changed) svcSave();
+  if(!currentUID || !serviceBaselineReady || !serviceWritesAllowed || svcDrag || svcSwipe || svcPurgeBusy) return;
+  if(!serviceFolders.some(f => !svcIsPretrip(f) && f.items.some(it => it.done))) return;
+  svcPurgeRun().catch(() => {});
+}
+async function svcPurgeRun(){
+  svcPurgeBusy = true;
+  const uid = currentUID, gen = authGeneration, same = () => currentUID === uid && authGeneration === gen && serviceBaselineReady && serviceWritesAllowed;
+  try{
+    const now = sgbTimeFresh() || await sgbServerTime();
+    if(!now || !same()) return;
+    svcDoneLoad();
+    const seen = new Set(); let changed = false;
+    serviceFolders.forEach(f => {
+      if(svcIsPretrip(f)) return;
+      f.items.forEach(it => {
+        if(!it.done) return;
+        const id = String(it.id), at = Number(it.doneAt) || 0, e = svcDoneMarks.get(id);
+        seen.add(id);
+        if(e && e[0] === at) return;
+        if(svcFolderSynced(f)){ svcDoneMarks.set(id, [at, now]); changed = true; }   // облако подтвердило: пункт выполнен
+        else if(e){ svcDoneMarks.delete(id); changed = true; }
+      });
+    });
+    Array.from(svcDoneMarks.keys()).forEach(id => { if(!seen.has(id)){ svcDoneMarks.delete(id); changed = true; } });
+    if(changed) svcDoneSave();
+    const cutoff = now - SVC_DONE_KEEP_MS - SGB_TIME_SLACK_MS;
+    const ripe = it => {
+      const e = it.done && svcDoneMarks.get(String(it.id)), at = Number(it.doneAt) || 0;
+      return !!e && e[0] === at && e[1] <= cutoff && at <= cutoff && !(it.photos || []).some(p => !p.url);   // фото только на этом телефоне — ждём загрузки
+    };
+    for(const id of serviceFolders.filter(f => !svcIsPretrip(f) && f.items.some(ripe)).map(f => String(f.id))){
+      if(svcFlushInFlight) await svcFlushInFlight;
+      if(!same()) return;
+      const f = svcFolderById(id);
+      if(!f || svcSaveTimer || !svcFolderSynced(f)) continue;   // есть неотправленная правка — сначала она
+      const drop = new Set(f.items.filter(ripe).map(it => String(it.id)));
+      if(!drop.size) continue;
+      const p = { id, et: (f.editedAt || f.createdAt || 0) + 1, fp: svcFolderFp(f), drop };   // метка на 1 мс новее: любая настоящая правка новее её
+      if(svcPurgeTouched(p)) continue;
+      const gone = f.items.filter(it => drop.has(String(it.id)));
+      svcPurgeNow = p;
+      let res = null, sent = false;   // true — удалено; null — не трогали; undefined — ответ не получен
+      try{
+        const ref = db.collection('users').doc(uid).collection('serviceFolders').doc(id);
+        res = await sgbWithTimeout(db.runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          const raw = snap.exists ? snap.data() : null, srv = raw && svcSanitizeFolder(Object.assign({}, raw, { id }));
+          if(!srv || !same() || svcPurgeTouched(p) || svcFolderFp(srv) !== p.fp) return null;
+          sent = true;
+          tx.set(ref, Object.assign({}, raw, { items: raw.items.filter(x => !(x && x.done && drop.has(String(x.id)))), editedAt: p.et }));
+          return true;
+        }), 20000);
+      }catch(e){ res = sent ? undefined : null; }
+      if(!same()) return;
+      if(res === null) continue;
+      const cur = svcFolderById(id);
+      if(cur && (cur.editedAt || 0) !== p.et && svcPurgeTouched(p)){
+        // Пока шло удаление, здесь появилась правка или пункт открыли: наша папка главнее, пункт возвращается вместе с ней.
+        cur.editedAt = Math.max(cur.editedAt || 0, p.et + 1);
+        svcSave();
+        continue;
+      }
+      if(res !== true) continue;   // ответа нет: итог покажет ближайший снимок из облака
+      if(cur && (cur.editedAt || 0) !== p.et){
+        cur.items = cur.items.filter(it => !drop.has(String(it.id)));
+        cur.editedAt = p.et;
+        lastSyncedServiceFolders.set(id, p.et);
+      }
+      gone.forEach(it => (it.photos || []).forEach(svcQueuePhotoDelete));   // фото — в обычную отложенную очередь
+      drop.forEach(x => svcDoneMarks.delete(x)); svcDoneSave();
+      svcSave();
+      svcRerenderIfVisible();
+    }
+  } finally { svcPurgeBusy = false; svcPurgeNow = null; }
 }
 function svcItemHasDetails(it){
   return !!(it && ((it.note && it.note.trim()) || (it.photos && it.photos.length) || (it.links && it.links.length)));
@@ -20001,11 +20099,14 @@ function svcApplyIncoming(id, rawData){
   const incoming = svcSanitizeFolder(Object.assign({}, rawData, { id }));
   if(!incoming) return false;
   const incomingEt = incoming.editedAt || incoming.createdAt || 0;
+  svcDoneForget(incoming.items);
   if(svcPendingDeletedIds.indexOf(id) !== -1){
     // Удалена на этом телефоне, сервер ещё присылает — не вставляем обратно.
     lastSyncedServiceFolders.set(id, incomingEt);
     return false;
   }
+  // Это итог нашего же автоудаления, а папку тем временем поправили здесь: правку не заменяем, её отправит svcPurgeRun().
+  if(svcPurgeNow && svcPurgeNow.id === id && incomingEt === svcPurgeNow.et && svcPurgeTouched(svcPurgeNow)) return false;
   const idx = serviceFolders.findIndex(f => String(f.id) === id);
   let touched = false;
   if(idx === -1){
