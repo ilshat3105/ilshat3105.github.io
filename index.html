@@ -1982,7 +1982,7 @@
     <div id="drawerEmail" style="margin:-16px 22px 16px;font-size:12.5px;color:var(--muted);word-break:break-all;"></div>
     <div id="drawerId" style="display:none;margin:-6px 22px 14px;font-size:14px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;">ID: <b id="drawerIdNum" style="color:var(--ink);letter-spacing:1px;"></b></div>
     <div id="emailVerifyBox" style="display:none;margin:-6px 22px 16px;padding:12px 14px;border-radius:12px;background:#fff4e0;border:1px solid #f2b200;line-height:1.4;color:#5a4300;"><div style="font-size:15px;font-weight:700;">Подтвердите почту</div><button type="button" id="emailVerifyResend" style="display:block;margin-top:6px;padding:4px 0;background:none;border:none;color:#2563eb;font-size:14px;font-weight:600;cursor:pointer;">Отправить письмо ещё раз</button></div>
-    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-02 23:40 (защита заявок, этап Д: версии, обрывки, старый список)</div>
+    <div id="appVersionLine" style="margin:-12px 22px 16px;font-size:16.5px;color:var(--muted);opacity:.7;user-select:none;-webkit-user-select:none;">Версия: 2027-01-03 00:20 (защита заявок, этап Е: файлы и вопросы о конфликте)</div>
     <div id="offlinePhotoStatus" style="display:none;margin:-8px 22px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;" title="Фото заявок сохраняются на телефоне, чтобы открываться без интернета"></div>
     <button class="active" data-view="notes">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 L3 14h7l-1 8 10-12h-7z"/></svg>
@@ -8337,7 +8337,7 @@ function loadPendingVersionCheckForUID(uid){
           notesPendingVersionCheck.set(String(e.id), {
             expectedServerEditedAt: e.expectedServerEditedAt != null ? e.expectedServerEditedAt : null,
             efp: typeof e.efp === 'number' ? e.efp : null,   // отпечаток той же серверной версии; null — неизвестен
-            draft: e.draft,
+            draft: e.draft, dfp: e.draft ? sgbFp(e.draft) : null,
             serverSeen: e.serverSeen || null,
             del: e.del || null
           });
@@ -8371,6 +8371,11 @@ function enqueuePendingVersionCheck(note, expectedServerEditedAt, efp){
   const id = String(note.id);
   note = Object.assign({}, note, { editedAt: Date.now() });
   let entry = notesPendingVersionCheck.get(id);
+  // Пока шла запись или висел вопрос, заявку могли поправить прямо на карточке. Здесь её заменит черновик — сначала копия.
+  const liveWas = entry && notes.find(n => String(n.id) === id);
+  // Черновик и заявка на экране — один объект, поэтому сравниваем с отпечатком, снятым при постановке в очередь.
+  if(liveWas && sgbFp(liveWas) !== (entry.dfp != null ? entry.dfp : sgbFp(entry.draft)) && sgbFp(liveWas) !== sgbFp(note))
+    sgbBackup({ reason: 'tx.live', noteId: id, num: liveWas.number, notes: [{ role: 'live', note: liveWas }] }).then(r => { sgbLog(r.ok ? 'ok' : 'fail', liveWas, { why: r.why, reason: 'tx.live' }); });
   if(entry){
     entry.draft = note;
     // Всегда берём expectedServerEditedAt именно из текущего вызова, а не
@@ -8390,6 +8395,7 @@ function enqueuePendingVersionCheck(note, expectedServerEditedAt, efp){
   } else {
     entry = { expectedServerEditedAt, efp: efp === undefined ? null : efp, draft: note, serverSeen: null };
   }
+  entry.dfp = sgbFp(note);   // только в памяти
   notesPendingVersionCheck.set(id, entry);
   const saved = savePendingVersionCheck();
   const liveIdx = notes.findIndex(n => String(n.id) === id);
@@ -14193,6 +14199,20 @@ async function sgbBytesEqual(a, b){
   for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return false;
   return true;
 }
+// Есть ли файл в облаке на самом деле: 'yes' | 'gone' | 'unknown'. Ссылка в заявке этого не доказывает.
+// «Нет» — только прямой ответ хранилища «не найден» (или пустой файл). Нет сети, нет доступа, ошибка — «неизвестно».
+async function sgbFileState(kind, id, url){
+  const uid = currentUID; if(!uid || navigator.onLine === false) return 'unknown';
+  let path = 'users/' + uid + '/photos/' + id + (kind === 'pdf' ? '.pdf' : '.jpg');
+  const m = /\/o\/([^?#]+)/.exec(url || '');
+  if(m) try{ path = decodeURIComponent(m[1]); }catch(e){ return 'unknown'; }
+  if(path.indexOf('users/' + uid + '/') !== 0) return 'unknown';
+  try{
+    const md = await sgbWithTimeout(storage.ref(path).getMetadata(), 10000);
+    if(!md || md.size == null || isNaN(Number(md.size))) return 'unknown';
+    return Number(md.size) > 0 ? 'yes' : 'gone';
+  }catch(e){ return e && e.code === 'storage/object-not-found' ? 'gone' : 'unknown'; }
+}
 // Собирает запись: заявки (как JSON-строки) + настоящее содержимое файлов, которых нет в уцелевшей версии.
 //   opts.notes: [{ role, note }], opts.skipKeys: Set('kind:id') — файлы уцелевшей версии (копировать не нужно),
 //   opts.mustKeep: Set('kind:id') — файлы, которые сразу после этого будут физически удалены: без их содержимого копия «не удалась».
@@ -14224,7 +14244,8 @@ async function sgbBuild(opts){
     // Файл есть в облаке (ссылка), байтов взять не удалось (нет сети) и в уцелевшей версии его нет: после замены
     // ссылка на него пропадёт, а копия его не держит — это безвозвратная потеря. Замену НЕ разрешаем (копия считается
     // неудачной; заявка остаётся как есть и повторяется позже). Файл в skipKeys остаётся в уцелевшей версии — можно.
-    if(r.url && !(opts.skipKeys && opts.skipKeys.has(k))) return { error: 'нет содержимого файла ' + k + ': он пропадёт при замене' };
+    // Исключение — файла в облаке точно уже нет: беречь ссылку незачем, иначе заявка застряла бы навсегда.
+    if(r.url && !(opts.skipKeys && opts.skipKeys.has(k)) && (await sgbFileState(r.kind, r.id, r.url)) !== 'gone') return { error: 'нет содержимого файла ' + k + ': он пропадёт при замене' };
     missing.push(k);   // байтов достать не удалось (файла нет ни на телефоне, ни в облаке) — копия создаётся, но с пометкой
   }
   const key = sgbRecKey(notesOut, files);
@@ -14335,7 +14356,11 @@ async function sgbRestoreNote(backupId, role){
 // Перед «Нет»: копия → если проверена, выполнить onOk; нет — onFail (ничего не заменено, вопрос задаётся заново).
 function sgbBackupThen(opts, onOk, onFail){
   const note = (opts.notes && opts.notes[0] && opts.notes[0].note) || null;
-  sgbBackup(opts).then(r => {
+  // Экран копий показывает из записи одну версию. Если черновик, очередь и карточка разные — каждой своя копия, иначе её не вернуть.
+  const groups = new Map();
+  (opts.notes || []).forEach(x => { if(x && x.note){ const k = sgbFp(x.note); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(x); } });
+  const jobs = groups.size > 1 ? Array.from(groups.values()).map(g => sgbBackup(Object.assign({}, opts, { notes: g }))) : [sgbBackup(opts)];
+  Promise.all(jobs).then(all => all.find(r => !r.ok) || all[0]).then(r => {
     if(r.ok){ sgbLog('ok', note, { backup: r.id, where: r.where, files: (r.rec && r.rec.files || []).length, reason: opts.reason }); onOk(r); }
     else { sgbLog('fail', note, { why: r.why, reason: opts.reason }); try{ showToast('Не получилось сохранить копию — ничего не заменено', 3500); }catch(e){} onFail(r); }
   });
@@ -14548,16 +14573,17 @@ async function sgbDeleteAfterCopy(id, job){
 // Удалили там — изменили здесь. Заявка остаётся на этом телефоне в корзине с пометкой «Требует решения»; отправка, повторы и
 // автоочистка её не трогают. Открытие показывает прежний вопрос: «Да» — новая заявка, «Нет» — убрать (копия остаётся).
 // stay — в облаке не удаление, а обрывок: заявка остаётся на своей вкладке.
-function sgbDelConflict(id, why, stay){
+// quiet — вопрос сейчас же задаст редактор, он же делает копию. Возвращает, записалась ли очередь на диск.
+function sgbDelConflict(id, why, stay, quiet){
   const n = notes.find(x => String(x.id) === id);
-  if(!n) return;
+  if(!n) return false;
   let e = notesPendingVersionCheck.get(id);
   if(!e) e = { expectedServerEditedAt: lastSyncedNotes.get(id) != null ? lastSyncedNotes.get(id) : null, efp: sgbBaseFp(id, lastSyncedNotes.get(id)), draft: Object.assign({}, n), serverSeen: null };
   e.serverSeen = { exists: false, editedAt: null, data: null, odd: !!stay };
   const first = !e.del;
   if(first) e.del = { tr: !!n.trashed, at: n.trashedAt || null, saved: false };
   notesPendingVersionCheck.set(id, e);
-  savePendingVersionCheck();   // сначала очередь, потом заявка: без записи в очереди она выглядела бы обычной правкой
+  const saved = savePendingVersionCheck();   // сначала очередь, потом заявка: без записи в очереди она выглядела бы обычной правкой
   n.syncConflict = true;
   if(!stay){
     n.trashed = true;
@@ -14568,9 +14594,10 @@ function sgbDelConflict(id, why, stay){
   sgbPersistNotes();
   if(first){
     diagSafe(() => DIAG.log('sync.conflict.deleted', 'warn', 'sgb', { id: n.id, num: n.number, now: true, msg: stay ? 'В облаке от заявки остался обрывок: своя осталась на месте, ждёт решения' : 'Заявка удалена на другом телефоне, здесь есть правка: ждёт решения в корзине', d: { why } }));
-    if(!stay) try{ showToast('Заявку удалили на другом телефоне. Ваша правка в «Корзине»', 5000); }catch(_){}
-    sgbDelCopies();
+    if(!stay && !quiet) try{ showToast('Заявку удалили на другом телефоне. Ваша правка в «Корзине»', 5000); }catch(_){}
+    if(!quiet) sgbDelCopies();
   }
+  return saved;
 }
 // Заявка снова появилась в облаке: возвращаем её на прежнее место, дальше — обычный конфликт версий.
 function sgbDelUnmark(id){
@@ -14602,6 +14629,7 @@ async function sgbDelCopies(){   // проверенная копия правк
 }
 // Ответ «Да» у удалённой заявки: наша версия становится новой рабочей заявкой, прежняя запись уходит совсем.
 function sgbDeletedKeepAsNew(note, id){
+  note = sgbNewestMine(note, id);
   clearPendingVersionCheck(id);
   notes = notes.filter(x => String(x.id) !== id);
   sgbSeenBump(id);
@@ -14612,6 +14640,89 @@ function sgbDeletedKeepAsNew(note, id){
   note.id = idSeq++ + '_' + Math.random().toString(36).slice(2, 8);
   note.createdAt = Date.now();
   commitEditingNoteLocally(note, -1);
+  sgbReviveAdd(note.id);
+}
+// Прежнюю заявку удалили, и её файлы другой телефон мог стереть. Ссылки в новой заявке проверяем по факту: файла нет, а байты
+// здесь есть — загружаем заново обычной загрузкой. Ответ «неизвестно» — ничего не меняем и проверим позже (список на диске).
+const SGB_REVIVE_PREFIX = 'vreyse_sgbRevive_';
+let sgbReviveBusy = false;
+function sgbReviveList(){ try{ const a = JSON.parse(localStorage.getItem(SGB_REVIVE_PREFIX + currentUID) || '[]'); return Array.isArray(a) ? a.map(String) : []; }catch(e){ return []; } }
+function sgbReviveSave(a){ try{ if(a.length) localStorage.setItem(SGB_REVIVE_PREFIX + currentUID, JSON.stringify(a)); else localStorage.removeItem(SGB_REVIVE_PREFIX + currentUID); }catch(e){} }
+function sgbReviveAdd(id){
+  const n = notes.find(x => String(x.id) === String(id));
+  if(!currentUID || !n || !sgbFileRefs(n).some(r => r.url)) return;
+  sgbReviveSave(Array.from(new Set(sgbReviveList().concat(String(id)))));
+  setTimeout(sgbReviveRun, 0);
+}
+async function sgbReviveRun(){
+  if(sgbReviveBusy || !currentUID) return;
+  const uid = currentUID, same = () => currentUID === uid;
+  sgbReviveBusy = true;
+  try{
+    for(const id of sgbReviveList()){
+      const find = () => notes.find(x => String(x.id) === id);
+      if(!find()){ if(initialCloudBaselineReady === true) sgbReviveSave(sgbReviveList().filter(x => x !== id)); continue; }
+      let later = false;
+      for(const r of sgbFileRefs(find()).filter(x => x.url)){
+        const st = await sgbFileState(r.kind, r.id, r.url);
+        if(!same()) return;
+        if(st === 'unknown'){ later = true; continue; }
+        if(st === 'yes') continue;
+        const blob = await sgbLocalBlob(r.kind, r.id);
+        const data = blob && r.kind === 'photo' ? await sgbBlobToDataUrl(blob).catch(() => null) : null;
+        if(!same()) return;
+        const n = find();
+        if(!n) break;
+        if(!blob || (r.kind === 'photo' && !data)){ diagSafe(() => DIAG.log('file.gone', 'warn', 'sgb', { id, now: true, msg: 'Файла нет ни в облаке, ни на этом телефоне', d: { kind: r.kind, file: r.id } })); continue; }
+        if(sgbNoteOpen(id) || notesPendingVersionCheck.has(id) || notesUnderTransaction.has(id)){ later = true; continue; }
+        if(r.kind === 'pdf'){ const pf = (n.pdfFiles || []).find(x => x && String(x.id) === r.id); if(!pf) continue; pf.url = null; }
+        else { const i = (n.photoIds || []).map(String).indexOf(r.id); if(i === -1) continue; n.photos[i] = data; }
+        n.editedAt = Date.now();
+        saveState();
+        if(r.kind === 'pdf') uploadPdf(r.id); else uploadPhotoAndReplace(n, r.id, data);
+      }
+      if(!later) sgbReviveSave(sgbReviveList().filter(x => x !== id));
+    }
+  } finally { sgbReviveBusy = false; }
+}
+// Неполные копии: файл снова доступен — дописываем его в ту же копию. Не записалось или не сошлось — прежняя копия остаётся.
+const SGB_FILL_EVERY_MS = 10 * 60 * 1000, SGB_FILL_MAX = 20;
+let sgbFillAt = -Infinity, sgbFillBusy = false;
+const sgbFillGone = new Set();
+async function sgbFillCopies(now){
+  if(sgbFillBusy || !currentUID || navigator.onLine === false || (!now && performance.now() - sgbFillAt < SGB_FILL_EVERY_MS)) return;
+  sgbFillAt = performance.now(); sgbFillBusy = true;
+  const uid = currentUID; let left = SGB_FILL_MAX;
+  try{
+    const list = (await sgbWithTimeout(sgbTx('readonly', st => st.getAll()), SGB_OP_TIMEOUT_MS)).filter(r => r && r.uid === uid && (r.missing || []).length).map(r => [r.id, r.noteId]);
+    for(const [rid, nid] of list){
+      if(left <= 0 || currentUID !== uid) break;
+      const run = (sgbBackupQueue.get(nid) || Promise.resolve()).then(async () => {
+        const rec = await sgbWithTimeout(sgbTx('readonly', st => st.get(rid)), SGB_OP_TIMEOUT_MS);
+        if(!rec) return;
+        const refs = new Map(); rec.notes.forEach(x => sgbFileRefs(JSON.parse(x.json)).forEach(r => { const k = r.kind + ':' + r.id; if(!refs.has(k) || r.url) refs.set(k, r); }));
+        const files = rec.files.slice(), missing = [];
+        for(const k of rec.missing){
+          const r = refs.get(k); let blob = null;
+          if(r && !sgbFillGone.has(k) && left-- > 0){
+            blob = await sgbLocalBlob(r.kind, r.id);
+            if(!blob && r.url) try{ const q = await sgbWithTimeout(fetch(r.url), 15000); const b = q && q.ok ? await q.blob() : null; if(b && b.size) blob = b; }catch(e){}
+            if(!blob && r.url && (await sgbFileState(r.kind, r.id, r.url)) === 'gone') sgbFillGone.add(k);
+          }
+          if(blob && blob.size) files.push({ kind: r.kind, id: r.id, url: r.url, size: blob.size, type: blob.type || '', blob }); else missing.push(k);
+        }
+        if(missing.length === rec.missing.length) return;
+        const next = Object.assign({}, rec, { files, missing, key: sgbRecKey(rec.notes, files) });
+        await sgbWithTimeout(sgbTx('readwrite', st => st.put(next)), SGB_OP_TIMEOUT_MS);
+        const got = await sgbWithTimeout(sgbTx('readonly', st => st.get(rid)), SGB_OP_TIMEOUT_MS);
+        if(!(await sgbVerify(next, got))){ await sgbWithTimeout(sgbTx('readwrite', st => st.put(rec)), SGB_OP_TIMEOUT_MS); return; }
+        sgbMissingSet = null;   // список недостающих файлов перечитается
+      }).catch(() => {});
+      sgbBackupQueue.set(nid, run);
+      await run;
+      if(sgbBackupQueue.get(nid) === run) sgbBackupQueue.delete(nid);
+    }
+  }catch(e){} finally { sgbFillBusy = false; }
 }
 // ---- просроченная корзина ----
 const SGB_PURGE_EVERY_MS = 10 * 60 * 1000;
@@ -14860,7 +14971,8 @@ function sgbReasonLabel(r){
   if(/^(conflict|editor)\.yes/.test(r)) return 'версия с другого телефона, ответ «Да»';
   if(/^incoming:/.test(r)) return 'пришла версия с другого телефона';
   if(/^tx\./.test(r)) return 'правка на карточке';
-  if(r === 'editor.ask') return 'правка, пока заявку удалили';
+  if(r === 'editor.ask') return 'правка, пока заявку изменили или удалили';
+  if(r === 'queue.nosave') return 'правка при заполненной памяти телефона';
   if(/^deleted\.edit/.test(r)) return 'удалена на другом телефоне, здесь была правка';
   if(/^deleted\./.test(r)) return 'удалена на другом телефоне';
   if(r === 'odd') return 'неполный документ из облака';
@@ -15120,13 +15232,27 @@ let notesUnderTransaction = new Map(); // id -> promise, только в пам�
 // всплывающего диалога — см. handleVersionConflict()).
 // «Да» в окне: ваша версия ложится поверх чужой. Сначала проверенная копия ЧУЖОЙ версии (с файлами), потом запись.
 // Пока копии нет, в очереди стоит прежняя база: если приложение закроют, запись без копии не пройдёт — вопрос зададут снова.
+// Самая свежая своя версия заявки, ждущей решения: пока висел вопрос, её могли снова сохранить или поправить на карточке.
+function sgbNewestMine(note, id){
+  const e = notesPendingVersionCheck.get(id);
+  if(!e) return note;
+  let best = note;
+  [e.draft, notes.find(n => String(n.id) === id)].forEach(x => { if(x && (x.editedAt || 0) > (best.editedAt || 0)) best = x; });
+  return best;
+}
 function sgbOverwriteKeepingTheirs(note, theirs, serverEt, oldBase, reason, oldFp){
+  note = sgbNewestMine(note, String(note.id));
+  const e0 = notesPendingVersionCheck.get(String(note.id)), d0 = e0 && e0.draft;
   if(oldFp === undefined) oldFp = null;
   if(!theirs){ commitNoteWithServerCheck(note, oldBase, true, 3, null, oldFp); return; }   // чужую версию не видели: сервер сам вернёт её, и вопрос повторится уже с ней
   // В показанную версию могли быть дописаны местные ссылки на фото: тогда берём отпечаток того, что лежит на сервере.
   const b = sgbBaseKnown(note.id), f = sgbFp(theirs);
   const ow = { theirs: JSON.parse(JSON.stringify(theirs)), serverEt, oldBase, reason, fp: b && b[0] === serverEt && (f === b[1] || (b[2] && f === b[2])) ? b[1] : f };
-  const go = () => commitNoteWithServerCheck(note, oldBase, true, 3, ow, oldFp);
+  const go = () => {
+    const e = notesPendingVersionCheck.get(String(note.id));
+    if(e && d0 && e.draft !== d0) return;   // пока ждали прежнюю запись, сохранили ещё раз: новая правка идёт своим путём
+    return commitNoteWithServerCheck(note, oldBase, true, 3, ow, oldFp);
+  };
   const flying = notesUnderTransaction.get(String(note.id));
   if(flying) flying.then(go, go); else go();
 }
@@ -15159,7 +15285,11 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
   // входе (см. реконсиляцию в auth.onAuthStateChanged) — раньше он писался
   // в очередь только в catch, и это самое опасное окно не было защищено.
   // При успешной транзакции запись снимается ниже через clearPendingVersionCheck().
-  enqueuePendingVersionCheck(note, expectedServerEditedAt, efp);
+  if(!enqueuePendingVersionCheck(note, expectedServerEditedAt, efp) && currentUID){   // память телефона полна: правка — хотя бы в копии
+    sgbBackup({ reason: 'queue.nosave', noteId: id, num: note.number, notes: [{ role: 'draft', note }] }).then(r => {
+      if(!r.ok) try{ showToast('Память телефона заполнена: не закрывайте приложение, пока заявка не отправится', 6000); }catch(e){}
+    });
+  }
   const dgTx = diagSafe(() => EDG.txStart(note, expectedServerEditedAt, liveUI, retriesLeft)) || null;
   // Снимок того, какой именно объект сейчас лежит в очереди как draft этой
   // заявки — именно его мы собираемся отправить. Если к моменту завершения
@@ -15263,8 +15393,17 @@ function commitNoteWithServerCheck(note, expectedServerEditedAt, liveUI, retries
       // (в облако она уйдёт обычной отправкой, она содержит и правку редактора, и карточную правку).
       const liveNow = liveIdx !== -1 ? notes[liveIdx] : null;
       if(liveNow && sgbFpSubmit != null && sgbFp(liveNow) !== sgbFpSubmit){
+        const fpLive = sgbFp(liveNow);
         return sgbBackup({ reason: 'tx.success.live-changed', noteId: id, num: note.number, notes: [{ role: 'live', note: liveNow }, { role: 'sent', note }] }).then(r => {
-          if(r.ok){ sgbLog('ok', liveNow, { backup: r.id, where: r.where, reason: 'tx.success' }); finishApply(); return; }
+          if(currentUID !== uid || authGeneration !== gen) return;
+          // Пока писалась копия, заявку могли снова сохранить из редактора: эта, более новая правка идёт следующей записью.
+          const e3 = notesPendingVersionCheck.get(id);
+          if(e3 && e3.draft !== submittedDraft){
+            notesUnderTransaction.delete(id);
+            return commitNoteWithServerCheck(e3.draft, newEt, liveUI, 3, null, sentFp);
+          }
+          const l3 = notes.find(n => String(n.id) === id);
+          if(r.ok && l3 && sgbFp(l3) === fpLive){ sgbLog('ok', liveNow, { backup: r.id, where: r.where, reason: 'tx.success' }); finishApply(); return; }
           sgbLog('fail', liveNow, { why: r.why, reason: 'tx.success' });
           clearPendingVersionCheck(id);
           persistSyncedNotesMap();
@@ -15370,10 +15509,11 @@ function handleVersionConflict(note, expectedServerEditedAt, err, liveUI){
     // устаревший локальный черновик висеть без дела.
     // Сначала проверенная резервная копия вашей версии (с файлами); не получилась — ничего не заменяем и спрашиваем заново.
     const idxB = notes.findIndex(n => String(n.id) === id);
-    const peB = notesPendingVersionCheck.get(id);
+    const peB = notesPendingVersionCheck.get(id), still = sgbStillSame(id);
     sgbBackupThen({ reason: 'conflict.no', noteId: id, num: note.number,
       notes: [{ role: 'draft', note }, { role: 'queued', note: peB && peB.draft }, { role: 'local', note: idxB !== -1 ? notes[idxB] : null }],
       skipKeys: new Set(sgbFileRefs(serverExists === false ? null : serverData).map(k => k.kind + ':' + k.id)) }, () => {
+    if(!still()) return;
     const idx = notes.findIndex(n => String(n.id) === id);
     { const pe = notesPendingVersionCheck.get(id); editorDropDraftFiles([note, pe && pe.draft, idx !== -1 ? notes[idx] : null], serverExists === false ? null : serverData); }
     if(serverExists === false){
@@ -15403,6 +15543,7 @@ function retryPendingVersionChecks(){
   Array.from(notesPendingVersionCheck.keys()).forEach(id => {
     const entry = notesPendingVersionCheck.get(id);
     if(!entry || entry.del) return;   // удалена на другом телефоне: ждёт решения пользователя, сама в облако не уходит
+    if(entry.serverSeen && entry.serverSeen.local) return;   // спор с собственной неотправленной правкой: ждёт ответа
     const liveIdx = notes.findIndex(n => String(n.id) === id);
     const currentDraft = liveIdx !== -1 ? notes[liveIdx] : entry.draft;
     commitNoteWithServerCheck(currentDraft, entry.expectedServerEditedAt, false, 3, null, entry.efp);
@@ -15411,39 +15552,56 @@ function retryPendingVersionChecks(){
 // Заявка, помеченная syncConflict (см. noteCardHtml), требует явного решения
 // пользователя — показывается при открытии именно этой заявки, а не само по
 // себе всплывающим диалогом (см. handleVersionConflict()).
-function presentSyncConflictChoice(note){
+// Пока после ответа «Нет» пишется копия, заявку могли снова поправить или сохранить. Тогда ответ относился к прежней правке:
+// ничего не заменяем, новая правка остаётся в очереди или на карточке.
+function sgbStillSame(id){
+  const e0 = notesPendingVersionCheck.get(id), d0 = e0 && e0.draft, n0 = notes.find(n => String(n.id) === id), f0 = n0 ? sgbFp(n0) : 0;
+  return () => {
+    const e = notesPendingVersionCheck.get(id), n = notes.find(x => String(x.id) === id);
+    return !(e && e.draft !== d0) && (n ? sgbFp(n) : 0) === f0;
+  };
+}
+// ed — вопрос задаёт редактор при закрытии: { draft, msg }. Правка к этому моменту уже в очереди на диске, поэтому вопрос
+// переживает закрытие приложения: заявка помечена, при её открытии он прозвучит снова.
+function presentSyncConflictChoice(note, ed){
   const id = String(note.id);
   const entry = notesPendingVersionCheck.get(id);
   const seen = entry && entry.serverSeen;
   const serverExists = seen ? seen.exists !== false : true;
   const serverEt = seen && seen.editedAt != null ? seen.editedAt : (entry ? entry.expectedServerEditedAt : (note.editedAt || note.createdAt || 0));
   const serverData = seen ? seen.data : null;
-  const msg = seen && seen.odd ? SGB_ODD_MSG : !serverExists
+  const mine = ed ? ed.draft : note, why = ed ? 'editor' : 'conflict';
+  const answered = yes => { if(ed){ sgbAskDrafts.delete(mine); diagSafe(() => EDG.choice(id, yes, serverExists ? 'changed' : 'deleted')); } };
+  const msg = ed && ed.msg ? ed.msg : seen && seen.odd ? SGB_ODD_MSG : !serverExists
     ? 'Эта заявка была удалена на другом телефоне, пока ждала подтверждения. Сохранить вашу версию как новую заявку?'
     : 'Эта заявка изменилась на другом телефоне, пока ждала подтверждения. Сохранить вашу версию поверх свежей? Свежие данные будут потеряны.';
-  const sgbAsk = () => showConfirm(msg, () => {
-    if(!serverExists){
-      sgbDeletedKeepAsNew(note, id);
-    } else {
-      sgbOverwriteKeepingTheirs(note, serverData, serverEt, entry ? entry.expectedServerEditedAt : serverEt, 'conflict.yes', entry ? entry.efp : null);
-    }
-  }, () => {
+  const no = () => {
     // «Нет» стирает вашу версию: сначала проверенная резервная копия (с файлами); не получилась — ничего не заменяем.
+    // Берём самую свежую из виденных: пока висел вопрос, могла прийти ещё одна или заявку могли удалить.
+    const cur = notesPendingVersionCheck.get(id) || entry, last = (cur && cur.serverSeen) || seen;
+    const exists = last ? last.exists !== false : true, data = last ? last.data : null;
+    const et = last && last.editedAt != null ? last.editedAt : serverEt;
+    const still = sgbStillSame(id);
     const idxB = notes.findIndex(n => String(n.id) === id);
-    sgbBackupThen({ reason: 'conflict.no', noteId: id, num: note.number,
-      notes: [{ role: 'draft', note }, { role: 'queued', note: entry && entry.draft }, { role: 'local', note: idxB !== -1 ? notes[idxB] : null }],
-      skipKeys: new Set(sgbFileRefs(serverExists ? serverData : null).map(k => k.kind + ':' + k.id)) }, () => {
+    sgbBackupThen({ reason: why + '.no', noteId: id, num: mine.number,
+      notes: ed ? [{ role: 'draft', note: mine }] : [{ role: 'draft', note }, { role: 'queued', note: entry && entry.draft }, { role: 'local', note: idxB !== -1 ? notes[idxB] : null }],
+      skipKeys: new Set(sgbFileRefs(exists ? data : null).map(k => k.kind + ':' + k.id)) }, () => {
+    answered(false);
+    if(!still()) return;
     const idx = notes.findIndex(n => String(n.id) === id);
-    if(!serverExists || serverData) editorDropDraftFiles([note, entry && entry.draft, idx !== -1 ? notes[idx] : null], serverExists ? serverData : null);
-    if(!serverExists){
+    if(!exists || data) editorDropDraftFiles([mine, entry && entry.draft, idx !== -1 ? notes[idx] : null], exists ? data : null);
+    if(!exists){
       if(idx !== -1) notes.splice(idx, 1);
       sgbSeenBump(id);
       lastSyncedNotes.delete(id);
-    } else if(serverData){
-      if(idx === -1) notes.unshift(serverData); else notes[idx] = serverData;
+    } else if(data){
+      if(idx === -1) notes.unshift(data); else notes[idx] = data;
       sgbSeenBump(id);
-      lastSyncedNotes.set(id, serverEt);
-      sgbRecordBase(id, serverEt, sgbFp(serverData), false);
+      // local — «свежая» версия сама ещё не отправлена с этого телефона: синхронизированной её не считаем
+      if(!last.local && lastSyncedNotes.get(id) !== et){
+        lastSyncedNotes.set(id, et);
+        sgbRecordBase(id, et, sgbFp(data), false);
+      }
     } else if(idx !== -1){
       notes[idx].syncConflict = false;
     }
@@ -15451,8 +15609,18 @@ function presentSyncConflictChoice(note){
     persistSyncedNotesMap();
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){}
     renderContent();
+    if(last && last.local) scheduleCloudSave();
     }, () => { sgbAsk(); });
-  });
+  };
+  const sgbAsk = () => showConfirm(msg, () => {
+    if(!serverExists){
+      sgbDeletedKeepAsNew(mine, id);
+    } else {
+      // Заменяем именно ту версию, которую показали; пришла ещё более новая — транзакция это увидит и спросит снова.
+      sgbOverwriteKeepingTheirs(mine, serverData, serverEt, entry ? entry.expectedServerEditedAt : serverEt, why + '.yes', entry ? entry.efp : null);
+    }
+    answered(true);
+  }, no);
   sgbAsk();
 }
 // «Сохранить»: штатное сохранение (closeEditor(true)). Если оно упало с ошибкой ДО закрытия —
@@ -15463,6 +15631,7 @@ function editorSaveAndClose(){
   const hadChanges = editorDirty();
   try{
     closeEditor(true);
+    if(editingNote === savedRef) return;   // не закрылся: правку пока негде надёжно сохранить
     // Подтверждение — только если что-то реально сохранялось и не открыт вопрос о конфликте с другим телефоном
     // (там пользователь сам выбирает, и запись появится только после его ответа).
     const conflictAsked = document.getElementById('confirmOverlay').classList.contains('show');
@@ -15569,7 +15738,7 @@ function editorRequestExit(){
     { yes: 'Сохранить', calm: true, no: 'Продолжить редактирование', guardMs: 450,
       third: { label: 'Выйти без сохранения', onClick: () => { editorDiscard(); } } });
 }
-function closeEditor(commit){
+function closeEditor(commit, copied){   // copied — очередь на диск не записалась, но проверенная копия правки уже есть
   diagSafe(() => EDG.close(commit));
   if(!editingNote.checklist) editingNote.text = bodyInput.value;
   // "Реально изменил" — сравнение текущего содержимого со снимком, снятым
@@ -15615,53 +15784,46 @@ function closeEditor(commit){
         // понятный выбор, без тихого победителя. Черновик (pendingNote) не
         // теряется ни в одной из веток диалога.
         const askId = String(editorBaseVersion.id);
-        sgbAskDrafts.add(editingNote);   // файлы черновика нужны, пока нет ответа
-        if(deletedElsewhere) sgbBackup({ reason: 'editor.ask', noteId: askId, num: editingNote.number, notes: [{ role: 'draft', note: editingNote }] }).catch(() => {});   // приложение могут закрыть, не ответив
-        const pendingNote = editingNote, baseEt = editorBaseVersion.editedAt, baseFp = editorBaseVersion.fp, theirs = deletedElsewhere ? null : JSON.parse(JSON.stringify(notes[idx]));
+        const pendingNote = editingNote, baseEt = editorBaseVersion.editedAt, baseFp = editorBaseVersion.fp;
         const msg = deletedElsewhere
           ? 'Эта заявка была удалена на другом телефоне, пока вы её редактировали. Сохранить вашу версию как новую заявку?'
           : 'Эта заявка была изменена на другом телефоне, пока вы её редактировали. Сохранить вашу версию поверх свежей? Свежие данные с другого телефона будут потеряны.';
-        const sgbAsk = () => showConfirm(msg, () => {
-          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), true, deletedElsewhere ? 'deleted' : 'changed'));
-          if(deletedElsewhere){
-            // Диалог выше явно обещает "как новую заявку" — старый ID уже
-            // подтверждённо удалён (подтверждение пришло с сервера, иначе
-            // deletedElsewhere не стал бы true), и его переиспользование
-            // было бы тихим воскрешением удалённой записи под тем же ID, а
-            // не новой заявкой. Выдаём новые id/createdAt тем же способом,
-            // что и в обычном пути новой заявки (isNewNote) выше. Это
-            // создание нового документа — проверять версию здесь нечего.
-            // Новая заявка — рабочая: без корзины, старой даты удаления и пометок.
-            sgbDeletedKeepAsNew(pendingNote, askId);
-          } else {
-            // Пользователь только что явно согласился перезаписать именно
-            // ту версию, которую видел (liveEt) — не исходную
-            // editorBaseVersion.editedAt, иначе транзакция ниже гарантированно
-            // снова увидела бы "конфликт" с версией, от которой начали
-            // редактировать. commitNoteWithServerCheck() всё равно сам
-            // атомарно перепроверит её на сервере прямо перед записью —
-            // здесь закрываем именно то окно гонки, которое локальная
-            // проверка выше не может закрыть одна.
-            sgbOverwriteKeepingTheirs(pendingNote, theirs, liveEt, baseEt, 'editor.yes', baseFp);
-          }
-          sgbAskDrafts.delete(pendingNote);
-        }, () => {
-          diagSafe(() => EDG.choice(String(editorBaseVersion.id || pendingNote.id), false, deletedElsewhere ? 'deleted' : 'changed'));
-          // Отмена — оставляем свежую версию как есть, черновик отбрасывается: файлы, добавленные только в
-          // этом сеансе и оставшиеся в черновике, больше нигде не нужны. Убранные из черновика файлы,
-          // которые были в заявке, лежат в 30-дневной очереди и вернутся в силу, если сохранённая версия на них ссылается.
-          // Но сначала проверенная копия черновика и этих файлов (они сразу удаляются физически). Не получилась —
-          // ничего не удаляем и не отбрасываем, вопрос задаётся заново.
-          const liveB = notes.find(n => String(n.id) === String(editorBaseVersion.id));
-          sgbBackupThen({ reason: 'editor.no', noteId: String(editorBaseVersion.id || pendingNote.id), num: pendingNote.number,
-            notes: [{ role: 'draft', note: pendingNote }],
-            skipKeys: new Set(sgbFileRefs(liveB).map(k => k.kind + ':' + k.id)),
-            mustKeep: new Set(filePlan.keptNew.map(k => k.kind + ':' + k.id)) }, () => {
-            sgbAskDrafts.delete(pendingNote);
-            editorDeleteFilesNow(filePlan.keptNew);
-          }, () => { sgbAsk(); });
+        // До вопроса кладём правку в очередь на диск: приложение могут закрыть, не ответив. После запуска заявка будет помечена
+        // и вопрос повторится при её открытии; сама в облако она не уйдёт.
+        const liveBefore = deletedElsewhere ? null : notes[idx];
+        let saved;
+        if(deletedElsewhere){
+          notes.unshift(Object.assign({}, pendingNote, { editedAt: Date.now() }));
+          saved = sgbDelConflict(askId, 'editor', false, true);
+        } else {
+          const theirs = JSON.parse(JSON.stringify(liveBefore));
+          enqueuePendingVersionCheck(pendingNote, baseEt, baseFp);
+          notesPendingVersionCheck.get(askId).serverSeen = { exists: true, editedAt: liveEt, data: theirs, local: lastSyncedNotes.get(askId) !== liveEt };
+          saved = savePendingVersionCheck();
+          flagSyncConflict(askId);
+          // «Свежая» версия — наша же правка с карточки, её нет в облаке: сохраняем и её.
+          if(lastSyncedNotes.get(askId) !== liveEt) sgbBackup({ reason: 'tx.live', noteId: askId, num: theirs.number, notes: [{ role: 'live', note: theirs }] });
+        }
+        if(!saved && !copied){
+          // Память телефона полна. Возвращаем всё как было, редактор не закрываем; закроем, только если удалась проверенная копия.
+          clearPendingVersionCheck(askId);
+          const at = notes.findIndex(n => String(n.id) === askId);
+          if(at !== -1){ if(liveBefore) notes[at] = liveBefore; else notes.splice(at, 1); }
+          try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(stateSnapshot())); }catch(e){}
+          sgbBackup({ reason: 'editor.ask', noteId: askId, num: pendingNote.number, notes: [{ role: 'draft', note: pendingNote }] }).then(r => {
+            if(editingNote !== pendingNote) return;
+            if(r.ok) closeEditor(true, true);
+            else showToast('Память телефона заполнена — заявка не закрыта, правка осталась в редакторе', 5000);
+          });
+          return;
+        }
+        sgbAskDrafts.add(pendingNote);   // файлы черновика нужны, пока нет ответа
+        if(deletedElsewhere) sgbBackup({ reason: 'editor.ask', noteId: askId, num: pendingNote.number, notes: [{ role: 'draft', note: pendingNote }] }).then(r => {
+          const e = notesPendingVersionCheck.get(askId);
+          if(!e || !e.del) return;
+          if(r.ok){ e.del.saved = true; savePendingVersionCheck(); } else sgbDelCopies();
         });
-        sgbAsk();
+        presentSyncConflictChoice(notes.find(n => String(n.id) === askId), { draft: pendingNote, msg });
         editorApplyFilePlan(filePlan, true, true);
         editorOverlay.classList.remove('show');
         palette.classList.remove('show');
@@ -21147,6 +21309,7 @@ window.addEventListener('online', () => {
   retryPendingPhotoUploads();
   retryPendingPhotoDeletes();
   retryPendingVersionChecks();
+  sgbReviveRun(); sgbFillCopies();
 });
 function setCloudSyncStatus(status){
   cloudSyncStatus = status;
@@ -22246,7 +22409,7 @@ function subscribeCloud(userRef, onBaselineReady, knownNoteIdsAtStart, writesAll
     retryPendingPhotoUploads();
     retryPendingPhotoDeletes();
     retryPendingVersionChecks();
-    sgbDelPlanRun(); sgbDelCopies(); sgbPurgeSoon(true);
+    sgbDelPlanRun(); sgbDelCopies(); sgbPurgeSoon(true); sgbReviveRun(); sgbFillCopies();
   }
   cloudUnsubscribes.push(userRef.onSnapshot(doc => {
     if(doc.metadata.hasPendingWrites) return; // эхо нашей же ещё не подтверждённой записи
